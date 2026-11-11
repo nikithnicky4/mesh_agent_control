@@ -1,0 +1,26 @@
+# --- secrets: API keys live ONLY in .env, never in git ---
+.env
+.env.*
+!.env.example
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# --- editors / OS ---
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# --- results ---
+# Raw results and LLM logs ARE tracked on purpose (reproducibility, never delete).
+# Only scratch files are ignored.
+*.tmp
+scratch/

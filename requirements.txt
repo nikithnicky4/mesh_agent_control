@@ -1,0 +1,18 @@
+# Pinned to the versions actually resolved on Python 3.14.4 (Windows), 2026-11-11.
+# Re-pin only deliberately: all final runs must use one fixed set of versions.
+
+# Simulator
+networkx==3.7        # topology graph + shortest paths
+simpy==4.1.2         # discrete-event simulation (virtual time)
+
+# Analysis / figures
+pandas==3.1.1        # CSV handling in experiments.analyze
+matplotlib==3.11.2   # figures in results/figures
+numpy==2.5.4         # confidence intervals, grid search
+
+# LLM access (one OpenAI-compatible client for mock / Ollama / GWDG / Groq)
+openai==3.49.0
+python-dotenv==1.2.4 # load LLM_BASE_URL, LLM_API_KEY, LLM_MODEL from .env
+
+# Tests
+pytest==9.2.0
