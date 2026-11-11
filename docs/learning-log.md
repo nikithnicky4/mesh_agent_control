@@ -25,3 +25,7 @@ Format per step: what we built, the concept behind it, one supervisor question +
   run against hostile input; leaking an API key into the repo would be the same class of
   mistake — trusting an environment that should not be trusted. Keys come from env vars
   only, `.env` is gitignored, and the provider/model id is recorded in every CSV instead.
+- **Practical note:** versions were installed *first* and `requirements.txt` was then pinned
+  to what pip actually resolved on Python 3.14.4 (networkx 3.7, simpy 4.1.2, pandas 3.1.1,
+  matplotlib 3.11.2, numpy 2.5.4). Guessing version numbers would have pinned combinations
+  that have no wheels for this Python and would fail on a clean clone.
