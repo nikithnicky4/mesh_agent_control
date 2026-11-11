@@ -29,3 +29,116 @@ Format per step: what we built, the concept behind it, one supervisor question +
   to what pip actually resolved on Python 3.14.4 (networkx 3.7, simpy 4.1.2, pandas 3.1.1,
   matplotlib 3.11.2, numpy 2.5.4). Guessing version numbers would have pinned combinations
   that have no wheels for this Python and would fail on a clean clone.
+
+---
+
+## Day 1 wrap-up — 2026-11-11
+
+**Honest scope:** today produced the repository and the environment, plus assumptions and
+methodology scaffolding. No simulator, no OGM/TQ code, no PDR plot. Everything below is about
+infrastructure and the research design — not about results, because there are none yet.
+
+### Concepts I learned today, in simple English
+
+1. **An experiment is only a result if it can be re-run.** Three things normally break that:
+   library versions that silently change behaviour, raw data that gets overwritten, and a
+   randomness source nobody wrote down. The answers in this repo are: pinned versions, raw CSVs
+   that are tracked in git and never deleted, and a fixed seed per run (seeds come later).
+2. **Pin versions *after* resolving them, not before.** I first wrote guessed pins (numpy 2.1.3,
+   matplotlib 3.9.2). Those are older than this Python (3.14.4) and have no prebuilt wheels for
+   it, so a clean clone would try to compile from source and fail. The right order is: install,
+   see what pip chose, then freeze those numbers.
+3. **The repository layout is part of the argument.** The paper claims the safety layer is
+   deterministic. If `validator.py` sits in `src/agents/` as plain Python with no LLM client
+   imported, that claim is visible in the code structure, not only in the prose.
+4. **Secrets and raw data are opposites.** Both appear while running experiments, but one must
+   never enter git and the other must never leave it. This is the same trust question as the
+   threat model: decide per source whether it is trusted, instead of treating "files in my
+   folder" as one category.
+5. **The LLM will not choose numbers.** The design has the agent pick an *action type* from a
+   fixed menu, and bounded rules pick the value. This came from related work (LLMNet) finding
+   LLMs weak at numeric tuning, and it has a second benefit: every applied value is auditable.
+6. **Simulated time must be separated from thinking time.** Assumption D1 pauses the simulation
+   clock while the agents are queried, and logs wall-clock latency separately. Otherwise a slow
+   API would show up as bad PDR, which would measure the provider, not the method.
+
+### How each part of today's code works, step by step
+
+- `pyproject.toml` — declares `package-dir = {"" = "src"}`, so the installable packages are
+  `meshsim`, `controllers`, `agents` (the `src/` folder itself is not an import name). The
+  `[tool.pytest.ini_options] pythonpath = ["src", "."]` block tells pytest to add both `src/`
+  and the repo root to `sys.path` before collecting tests, so tests import `meshsim` directly
+  while `python -m experiments.run` still works from the repo root.
+- `pip install -e .` — installs the project in editable mode: a link to `src/` is placed in the
+  venv, so edits take effect immediately and `import meshsim` works from any directory, not
+  only from the repo root.
+- `.gitignore` — pattern lines, each matched against paths. `.env` and `.env.*` are ignored,
+  then `!.env.example` re-includes the template (a later `!` rule overrides an earlier ignore).
+  `.venv/`, `__pycache__/`, `*.egg-info/` are environment or build artefacts, reproducible from
+  `requirements.txt`, so they are excluded. `results/` and `logs/` are *not* listed, so they are
+  tracked; the `.gitkeep` files exist only because git stores files, not empty directories.
+- `tests/test_environment.py` — three tests. `test_python_version_supported` asserts
+  `sys.version_info >= (3, 10)` because the code uses `X | None` type-hint syntax.
+  `test_required_libraries_import` imports networkx, simpy, pandas, matplotlib and numpy; an
+  `ImportError` fails the test, which is why `# noqa: F401` marks the unused imports as
+  intentional. `test_project_packages_importable` imports the three own packages, which is the
+  real check that the `src/` layout and the pythonpath configuration work.
+- `src/meshsim/__init__.py` and the sibling packages — a package is a directory with an
+  `__init__.py`. Theirs are empty apart from a docstring naming the planned modules, so the file
+  list already shows the architecture of Fig. 1 before any module exists.
+- `.env.example` — a committed template naming `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`,
+  `LLM_MODEL` and `LLM_TEMPERATURE`. The real `.env` is gitignored. One OpenAI-compatible client
+  will later switch between the mock LLM, local Ollama, GWDG and Groq by changing these values
+  only, so the provider is a configuration choice and not a code change.
+
+### Three questions my supervisor might ask
+
+1. **"Why does the validator have to be plain Python? Could a second LLM not check the plan?"**
+   Because the safety property must hold for *every* plan, including plans produced by a
+   prompt-injected agent (S7). An LLM checker is subject to the same attack as the planner, so
+   it adds a correlated failure rather than independent assurance. The validator checks
+   properties that are decidable by computation — the graph stays connected, no node becomes
+   isolated, overhead stays under budget, at most N changes per round — and then replays the
+   plan on a digital twin. The `agents_no_validator` ablation exists precisely to *measure*
+   what this layer buys.
+2. **"Your TQ is not real batman-adv TQ. Does that not invalidate the attack result?"**
+   The attack exploits one structural property: the routing metric is computed from
+   control-plane messages (OGMs) and therefore cannot observe data-plane forwarding. My
+   simplified TQ (share of expected OGMs received in a sliding window) keeps that property and
+   keeps TQ degrading under link loss. It omits batman-adv's hop and asymmetry penalties, which
+   change the *values* but not the blindness. It is recorded as assumption B2 with this
+   reasoning, and the paper states it as a limitation.
+3. **"Why simulate at 1 s resolution instead of using ns-3?"**
+   The object of study is the control loop, not the PHY/MAC layer. The decision interval is set
+   by the OGM interval (~1 s in batman-adv), so 1 s resolution represents every control
+   decision the agents can make. ns-3 would add packet-level fidelity I do not use, while
+   making the digital twin — a deep copy of simulator state replayed K seconds forward — much
+   harder to build, and the twin is a core part of the safety mechanism.
+
+### Self-test questions for revision
+
+- **Q1.** Why would pinning `numpy==2.1.3` have broken a clean clone on this machine?
+- **Q2.** Name the four safety properties the validator checks before a plan is applied, and say
+  for each one whether it can be decided without running the simulation forward.
+- **Q3.** The simulation clock is paused while the agents think, but decision latency is still
+  recorded. Which research question needs the paused clock, and which one needs the recorded
+  latency?
+
+### Answers
+
+- **A1.** numpy 2.1.3 predates Python 3.14, so no cp314 wheel exists for it. pip would fall back
+  to building from source, which needs a compiler toolchain, and the documented setup
+  (`pip install -r requirements.txt`) would fail for anyone reproducing the work. Pins must come
+  from a resolution that actually happened — here networkx 3.7, simpy 4.1.2, pandas 3.1.1,
+  matplotlib 3.11.2 and numpy 2.5.4 on Python 3.14.4.
+- **A2.** (i) the topology graph stays connected, (ii) no node becomes isolated, (iii) control
+  overhead stays below the budget, (iv) at most N changes per round. Properties (i), (ii) and
+  (iv) are decidable statically: connectivity and isolation from the graph after applying the
+  change, and the change count from the plan itself. Property (iii) is computed from the
+  configuration (OGM interval and the resulting neighbour set), but is best confirmed by the
+  digital twin, which is also what catches effects that appear only after running forward — for
+  example a blacklist that looks safe now but strands a node once routes re-converge.
+- **A3.** The paused clock is needed by **RQ2** (recovery: PDR and recovery time) and by RQ3's
+  time-to-isolate, so that those times measure the controller's decisions rather than the
+  provider's API speed. The recorded wall-clock latency is itself a metric of **RQ4** (safety
+  and cost: LLM calls, tokens, decision latency).
