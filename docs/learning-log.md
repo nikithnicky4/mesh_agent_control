@@ -142,3 +142,41 @@ infrastructure and the research design — not about results, because there are 
   time-to-isolate, so that those times measure the controller's decisions rather than the
   provider's API speed. The recorded wall-clock latency is itself a metric of **RQ4** (safety
   and cost: LLM calls, tokens, decision latency).
+
+---
+
+## Day 2, Step 1 — `network.py`: where the nodes are and who can hear whom
+
+- **Built:** `src/meshsim/network.py` — `Node` (id, x, y, tx_power_dbm, channel, state),
+  `range_for(tx_power)`, `InterferenceZone`, and `MeshNetwork`, which turns the list of nodes
+  into a NetworkX link graph. Plus `line_topology()` (the 4-node dev line G-A-B-C) and
+  `grid_topology()` (the 16-node results grid), and 23 tests in `tests/test_network.py`
+  (26 passing in total).
+- **Concept — the link rule.** A link exists between two nodes when they are both alive, on
+  the same channel, and closer together than the radio range. This is the *unit disk* model
+  (assumption A3). Range comes from the path loss model `range = 100 m * 10**((P-20)/30)`:
+  losing 9 dB of power halves the range. When two nodes have different power, the link uses
+  the **smaller** range, which makes "u hears v" and "v hears u" the same sentence — that is
+  assumption A4 made true by construction instead of by promise.
+- **Concept — derived state.** The graph is never edited directly. Every change (`fail_node`,
+  `set_tx_power`, `move_node`, `set_channel`) edits a node and then rebuilds the whole graph.
+  It is O(n²), which at 16 nodes costs nothing, and it buys one guarantee: the graph can never
+  disagree with the node configuration. The validator's digital twin depends on exactly that —
+  deep-copy the nodes, rebuild, and the copy behaves like the original.
+- **Concept — why channels matter for the safety story.** Because a link needs a *shared*
+  channel, `set_channel` is not a free action. Moving the whole mesh off a noisy channel is a
+  good repair; moving one node off it isolates that node. So the action menu now contains a
+  plan that is plausible to an LLM and provably unsafe, which is what the validator exists to
+  catch and what the `agents_no_validator` ablation will measure.
+- **Supervisor question:** "Your interference is just an extra loss probability in a circle.
+  Is that not too crude to study interference at all?"
+  **Answer:** the controller never observes interference directly — it observes delivery and
+  loss, and must infer the cause. What the model has to reproduce is therefore the *symptom*:
+  loss rises on links crossing one area, it is channel-specific (so `set_channel` helps), and
+  it looks similar to a grayhole's dropping (so S6 is genuinely ambiguous). An extra Bernoulli
+  loss term produces all three. A PHY-level model would change the numbers, not the decision
+  problem. It is recorded as assumptions A5/A6 and stated as a limitation.
+- **Check question (answer before the next step):** G, A, B, C sit in a line 80 m apart, all at
+  20 dBm (100 m range). I set **only B** to 15 dBm, which is a range of 68 m. Which links
+  disappear, which nodes end up isolated, and is the network still connected? Then: which of
+  the validator's checks would have rejected this change?

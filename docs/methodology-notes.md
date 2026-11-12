@@ -24,10 +24,36 @@ caps). Every prompt and model response was appended to `logs/llm/*.jsonl`. API c
 were read from environment variables only and the `.env` file was excluded from version
 control.
 
+## Mesh and link model
+
+Nodes were placed on a 2D plane and described by a position, a transmit power, a Wi-Fi
+channel and an operational state. A radio link was taken to exist between two live nodes
+when they used the same channel and their distance was below the radio range implied by
+their transmit power, where the range followed the log-distance path loss model with
+exponent n = 3 and a reference of 100 m at 20 dBm. Where two nodes differed in transmit
+power, the smaller of the two ranges was used, which made links symmetric by construction.
+Each link carried a packet loss probability composed of a base loss and an additional loss
+contributed by any circular interference zone covering either endpoint; a zone applied to a
+single channel, or to all channels when a broadband emitter was modelled. A node that failed
+stopped transmitting and was removed from the link graph entirely.
+
+The link graph was treated as derived state and recomputed from the node configuration after
+every change, so that a configuration change applied by a controller and a copy of the
+network taken by the validator could never disagree about connectivity. The same deep copy
+mechanism later served as the digital twin.
+
 ## Simulation parameters (filled in as they are implemented)
 
 | Parameter | Value | Source |
 |---|---|---|
+| Transmit power (default / range) | 20 dBm / 5-20 dBm | EU regulatory ceiling of 100 mW for 2.4 GHz Wi-Fi (to cite) |
+| Radio range at 20 dBm | 100 m | reference point of the range model |
+| Path loss exponent n | 3.0 | typical outdoor/suburban value (free space 2.0) (to cite) |
+| Wi-Fi channels | {1, 6, 11} | non-overlapping 2.4 GHz channels |
+| Base packet loss per link | 0.02 | chosen so that a healthy mesh has PDR < 1 |
+| Node spacing | 80 m | below the 100 m range, above half of it: neighbours link, next-but-one does not |
+| Development topology | line G-A-B-C (4 nodes) | failure of A isolates B and C, giving an unambiguous first PDR figure |
+| Results topology | 4x4 grid, 16 nodes, gateway at corner `n00` | diagonal 113 m > 100 m range, so every node has 2-4 neighbours |
 | OGM interval (default) | 1.0 s | batman-adv `orig_interval` default (to cite) |
 | Simulated run length | 300 s | project plan |
 | Fault injection time | t = 100 s | project plan |
