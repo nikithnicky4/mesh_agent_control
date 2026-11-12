@@ -232,3 +232,118 @@ infrastructure and the research design — not about results, because there are 
   lost with reason `link_loss` and only later as `no_route`. Why that order, and roughly
   how long does the first phase last? Then: if I halved the OGM interval to 0.5 s, which of
   the two phases would get shorter, and what would it cost?
+
+---
+
+## Day 2 wrap-up — 2026-11-12
+
+**Honest scope:** today closed the Day-1 milestone (simulator, OGM, TQ, routing, traffic,
+metrics, first PDR figure) and started Day 2 (`network.py`, 16-node grid topology). Still
+missing from Day 2: `scenarios.py`, telemetry probes, controllers, runner, digital twin.
+The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
+
+### Concepts I learned today, in simple English
+
+1. **Transmit power only changes the radius.** It does not make an existing link better. And
+   because a link needs both directions, the rule uses the *smaller* of the two ranges — so
+   weakening one node can break a link to a node that never changed.
+2. **One change can strand a node you did not touch.** Lowering B's power isolated B *and* C,
+   because B was C's only neighbour. This is why the validator's "no isolated node" check has
+   to look at the whole graph after the change, not just at the node being changed.
+3. **TQ is computed from broadcasts, so it cannot see forwarding.** A node that broadcasts
+   OGMs perfectly and drops every data packet keeps a TQ of 1.0. This is not a flaw in my
+   simplification — real batman-adv has the same blindness, and it is the gap the paper
+   attacks.
+4. **The shape of a data structure decides what the system can detect.** "Keep the last 10
+   OGMs" sounds equivalent to "keep 10 seconds of OGMs". It is not: a dead node sends nothing,
+   so a count-based window never updates and its TQ freezes at its last value forever. Only a
+   *time* window decays to zero on its own and makes a failure visible.
+5. **Maximising a product with a shortest-path algorithm.** Path TQ is a product; Dijkstra
+   minimises a sum. `cost = -log(TQ)` converts one into the other, because the log of a
+   product is the sum of the logs. One run from the gateway gives every node's route, and
+   because all routes are branches of one tree, forwarding cannot loop.
+6. **A model must not be more informed than reality.** My first routing version read the true
+   link graph, so a dead node vanished from routing instantly. That would have made detection
+   free and `set_ogm_interval` a decision with no downside — quietly destroying RQ2. Routing
+   now reads only what nodes have actually heard.
+7. **Invariants should fail loudly.** The reception window is pruned from the left, which
+   assumes timestamps arrive in order. A test recorded them backwards and got a silently wrong
+   TQ. `record_reception` now raises if time goes backwards.
+8. **Zero and "never" are different answers.** `recovery_time = 0.0` means recovered
+   immediately; `None` means never recovered. I printed them with `x or "never"` and a healthy
+   run was reported as never recovering — the exact confusion the metric was designed to avoid.
+
+### How each part of the code works, step by step
+
+- `network.py` — holds `Node` (id, position, tx power, channel, OGM interval, state,
+  behaviour) and `MeshNetwork`. A link exists iff both nodes are up, on the same channel, and
+  `distance < min(range_u, range_v)`, where `range = 100 m * 10**((P-20)/30)`. The link graph
+  is *derived*: every mutator edits a node and then rebuilds the whole graph, so the graph can
+  never disagree with the configuration — which is what makes `copy()` safe as a digital twin.
+- `protocol.py` — `TQTable` stores, per `(receiver, sender)`, the times at which OGMs were
+  heard. `tq()` prunes entries older than the 10 s window and divides what is left by how many
+  were expected (`window / sender's interval`, with a `min(window, now)` warm-up correction).
+  `compute_routes()` builds a directed graph of the *heard* links with `cost = -log(TQ)`, runs
+  one Dijkstra from the gateway on the reversed graph, and returns each node's path and its
+  path TQ (`exp(-cost)`).
+- `traffic.py` — `forward_packet()` walks the hop list. At each hop it checks whether the
+  forwarder is alive and whether it drops data (blackhole always, grayhole by probability),
+  then draws against the link loss. The source's own behaviour is never applied. It returns a
+  `PacketOutcome` with `delivered`, `hops`, `delay_s` and a `drop_reason` — the ground truth.
+- `metrics.py` — keeps every `PacketOutcome` rather than counters, because the paper needs PDR
+  over time, per source, and broken down by cause. It computes PDR in a window, per 5 s
+  bucket, mean delay over delivered packets, OGM overhead in bytes, and recovery time relative
+  to the *pre-fault* PDR (not 1.0, since a healthy mesh already loses a little).
+- `simulation.py` — the SimPy loop. One process per node broadcasts OGMs (with a random start
+  offset, like batman-adv's jitter); one process recomputes routes every second; one process
+  per source sends a packet per second after a 10 s warm-up; one process applies scheduled
+  faults. A single seeded RNG drives every draw, so a run is reproducible from its seed.
+- `experiments/demo_node_failure.py` — runs the line twice with the same seed, with and
+  without killing A at t=100 s, writes the raw per-packet CSV and a summary CSV, and plots
+  both PDR curves with the fault marked.
+
+### Three questions my supervisor might ask
+
+1. **"Your routing is computed centrally. Real batman-adv is distributed — does that not
+   invalidate the results?"** Each node's input is only its own locally measured TQ table,
+   which is exactly what a real node has. What is centralised is the *computation* of the
+   shortest-path tree rooted at the gateway, which is a performance shortcut, not extra
+   information: the same tree is what distributed hop-by-hop forwarding converges to, and
+   computing it once also guarantees loop-freedom instead of my having to simulate transient
+   loops. It is recorded as assumption B3.
+2. **"Why does a failure show up first as packet loss and only later as 'no route'?"**
+   Because routing uses measured TQ, not ground truth. When A dies, its neighbours still
+   believe in it until its receptions age out of the 10 s window; packets sent in that gap go
+   down a route into a node that is no longer there and are lost on the link. Only afterwards
+   does the route disappear and the loss is reported as "no route". That gap is the detection
+   delay, and it is what a shorter OGM interval buys — at the cost of more overhead.
+3. **"What does the blackhole test actually prove?"** That the symptom and the metric are
+   decoupled. In the same run, with the same seed, the path TQ to the gateway stays as good as
+   in a run with no attacker, while PDR for the nodes behind the attacker collapses. So no
+   threshold on TQ — however well tuned — can detect this, which is the argument for needing
+   end-to-end evidence and a diagnosis step at all.
+
+### Self-test questions for revision
+
+- **Q1.** Why would a count-based TQ window ("the last 10 OGMs") fail to notice a dead node,
+  and what does a time-based window do differently?
+- **Q2.** Path TQ is a product of per-hop values, but Dijkstra minimises a sum. What
+  transformation connects the two, and why must the resulting costs be non-negative?
+- **Q3.** If routing were computed from the true link graph instead of the TQ table, which
+  research question would become impossible to answer, and why?
+
+### Answers
+
+- **A1.** A failed node transmits nothing, so no new entries ever arrive. A count-based window
+  therefore keeps the last 10 *successful* receptions forever and its TQ stays frozen at its
+  old value — the failure is invisible. A time-based window drops entries older than 10 s, so
+  with nothing arriving the count falls to zero on its own and TQ decays to 0.
+- **A2.** `cost = -log(TQ)`: the log of a product is the sum of the logs, so maximising
+  `TQ1 * TQ2 * ...` is minimising `-log(TQ1) + -log(TQ2) + ...`, and the best path TQ is
+  recovered as `exp(-total_cost)`. Because TQ lies in (0, 1], `-log(TQ)` is always >= 0, which
+  is what Dijkstra requires — with a negative edge weight it would not be correct.
+- **A3.** **RQ2** (recovery), and with it the whole point of `set_ogm_interval`. A dead node
+  would disappear from routing the instant it failed, so detection would be instantaneous and
+  free. The OGM interval would then only ever add overhead with no benefit, so the trade-off
+  the controllers are supposed to manage would not exist in the model at all. RQ4's overhead
+  cost would also be meaningless, because nothing would be bought with it.
