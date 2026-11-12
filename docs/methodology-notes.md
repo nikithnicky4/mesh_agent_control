@@ -81,6 +81,30 @@ number generator supplied every random draw in a run -- OGM reception, link loss
 attacker drops and process offsets -- so that a run was reproducible from its seed
 alone. Time was advanced by SimPy and was independent of wall-clock time.
 
+## Scenarios
+
+Each scenario bundled the topology, the events that injected the fault, and the ground
+truth used for scoring: the cause label, the nodes switched off, and the identity of the
+attacker. The ground truth was never passed to a controller or an agent; it was read only
+when a diagnosis or an accusation was scored. All faults were injected at t = 100 s of a
+300 s run, identically in every arm, so that fault timing could not confound a comparison.
+
+S1 switched off a gateway neighbour (n01). Because the 4x4 grid is 2-connected, this did
+not partition the mesh: delivery fell sharply for one measurement bucket, while routes
+still pointed into the dead node, and returned once its OGMs aged out of the TQ window.
+S2 introduced a circular interference zone of radius 100 m around n22 adding 0.4 loss on
+channel 1; a 120 m radius was considered and rejected because the grid spans only 240 m, at
+which point the "area" would have covered most of the network. S4 and S5 used the same
+relay (n10, one of the two gateway neighbours) as a blackhole and as a grayhole dropping
+40% respectively, so that the two attacks differ only in intensity. A negative control with
+no injected fault was defined alongside them.
+
+Measured without any controller, on one seed: S1 recovered in 5 s, S2 never recovered,
+and the two attacks degraded delivery by 0.10 (grayhole) and 0.24 (blackhole) relative to a
+pre-fault PDR of 0.911. S2 and S5 produced similar aggregate delivery ratios, confirming
+that packet delivery alone does not separate interference from a grayhole, which is the
+ambiguity scenario S6 is built on.
+
 ## Planned: environment record and central parameter config
 
 *(agreed 2026-11-12, to be implemented with the experiment runner on D3 — before the
@@ -125,6 +149,11 @@ compatibility.
 | Per-hop delay | 10 ms | constant; no queueing (A2, A8) |
 | Warm-up before traffic | 10 s | one TQ window, excluded from all metrics |
 | Recovery threshold | PDR back to 95% of the pre-fault level | project plan |
+| Recovery must be sustained for | 2 buckets (10 s, one TQ window) | preregistration amendment A1, calibrated on the negative control |
+| Fault injection time / run length | t = 100 s / 300 s | project plan |
+| Attacker node (S4, S5) | n10, a gateway neighbour | carries a large share of traffic while leaving an alternative path |
+| Grayhole drop fraction | 0.4 | inside the 30-50% band of assumption C2 |
+| Interference zone (S2) | centre (160, 160) m, radius 100 m, +0.4 loss, channel 1 | one area of a 240 m grid; a 120 m radius would cover most of it |
 | Simulated run length | 300 s | project plan |
 | Fault injection time | t = 100 s | project plan |
 | Topology sizes | 4 nodes (development), 16 nodes (results) | project plan |

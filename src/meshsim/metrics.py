@@ -25,6 +25,10 @@ DEFAULT_BUCKET_S = 5.0
 # "Recovered" = PDR back to this share of the pre-fault level (project plan: 95%).
 RECOVERY_THRESHOLD = 0.95
 
+# ...and it must hold for this many consecutive buckets, so that one noisy bucket cannot
+# declare recovery. See the amendment in docs/preregistration.md §9 (2026-11-12).
+SUSTAINED_BUCKETS = 2
+
 
 @dataclass
 class MetricsCollector:
@@ -116,21 +120,41 @@ class MetricsCollector:
         *,
         bucket_s: float = DEFAULT_BUCKET_S,
         threshold: float = RECOVERY_THRESHOLD,
+        sustained_buckets: int = SUSTAINED_BUCKETS,
     ) -> float | None:
         """Seconds from the fault until PDR is back to ``threshold`` of its pre-fault level.
 
-        Returns None if it never recovers within the run -- which must stay
-        distinguishable from "recovered instantly", so it is None and not 0.0 or a
-        large sentinel number. The baseline is the PDR *before* the fault, not 1.0,
-        because a healthy mesh already loses a little to base loss (A5).
+        Recovery must be **sustained**: ``sustained_buckets`` consecutive buckets have
+        to reach the target, and the reported time is the start of the first of them.
+        A single bucket is not enough, because bucket-to-bucket noise crosses the
+        threshold by chance -- measured on S4, where one lucky bucket declared the
+        mesh "recovered" 15 s after a blackhole started, while the attacker was still
+        dropping every packet routed through it. Routing alone can never recover from
+        a blackhole, so any definition that says otherwise is measuring noise.
+
+        Returns None if recovery never happens within the run, which must stay
+        distinguishable from "recovered instantly" -- hence None and not 0.0 or a
+        large sentinel. The baseline is the PDR *before* the fault, not 1.0, because a
+        healthy mesh already loses a little to base loss (A5).
         """
         baseline = self.pdr(end_s=fault_time_s)
         if baseline <= 0.0:
             return None
         target = baseline * threshold
-        for bucket_start, value in self.pdr_series(bucket_s):
-            if bucket_start >= fault_time_s and value >= target:
-                return bucket_start - fault_time_s
+        after_fault = [
+            (start, value)
+            for start, value in self.pdr_series(bucket_s)
+            if start >= fault_time_s
+        ]
+        run = 0
+        for index, (bucket_start, value) in enumerate(after_fault):
+            if value < target:
+                run = 0
+                continue
+            run += 1
+            if run >= sustained_buckets:
+                first = after_fault[index - sustained_buckets + 1][0]
+                return first - fault_time_s
         return None
 
     # --- persistence -------------------------------------------------------------

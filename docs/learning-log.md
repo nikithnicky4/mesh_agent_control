@@ -476,3 +476,45 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   robustly capture the concept "recovered", which is why a sensitivity check over thresholds
   is planned; (c) **external** validity — the result may not generalise beyond that one
   topology, which is why 9-, 16- and 25-node grid and random topologies are run.
+
+---
+
+## Day 2, Step 4 — `scenarios.py`: S1, S2, S4, S5 on the 16-node grid
+
+- **Built:** `src/meshsim/scenarios.py` (a `Scenario` = topology + events + ground truth),
+  `tests/test_scenarios.py` and `tests/test_metrics.py` (84 tests pass), and
+  `experiments/demo_scenarios.py` → `results/figures/day2_scenarios.png`, a panel per
+  scenario against the no-fault run.
+- **Concept — ground truth lives with the fault.** The cause label (`failure`,
+  `interference`, `blackhole`, `grayhole`) and the attacker's identity sit in the same
+  object as the events that cause them, so the two cannot drift apart after an edit. The
+  agents never see any of it: it is read only when scoring a diagnosis (H1) or deciding
+  whether a blacklist was a false accusation (H3).
+- **What the mesh does on its own** (16-node grid, one seed, no controller, pre-fault PDR
+  0.911): S1 dips to 0.66 for one bucket and recovers in 5 s; S2 falls to ~0.74 and never
+  recovers; S4 falls to ~0.67; S5 to ~0.81. These are the baselines a controller must beat.
+- **Concept — why S2 and S5 look the same.** Interference (0.74) and a grayhole (0.81)
+  produce almost the same packet delivery ratio. PDR alone cannot tell them apart; only
+  evidence about *where* packets die can. That is exactly why S6 puts both faults in the
+  same run, and why the paper needs a diagnosis step rather than a threshold.
+- **A metric I had to fix on the day I froze it.** The preregistration defined recovery as
+  "the first 5 s bucket back above 95% of pre-fault PDR". On S4 that reported recovery after
+  15 s — while the blackhole was still dropping every packet routed through it. One lucky
+  bucket had crossed the line. Recovery now has to hold for 2 consecutive buckets.
+- **Concept — how to choose a metric parameter honestly.** I could have picked the rule that
+  made S4 look right. Instead the candidates were calibrated on the **negative control**, the
+  run with no fault at all, where recovery time should be ≈ 0 by construction and therefore
+  measures the rule's own noise floor: 1 bucket gave 0–5 s (too loose, S4 "recovers" mid
+  attack), 2 buckets 5–10 s (chosen), 4 buckets 0–45 s (too strict — it reports a 45 second
+  outage when nothing ever broke). The 4-bucket rule would have flattered S4 and was rejected
+  anyway. This is what a control run is *for*: it calibrates the instrument, not the result.
+- **Supervisor question:** "You changed a definition on the same day you froze it. Is the
+  preregistration worth anything?" **Answer:** yes, because of *how* it changed. The change
+  is recorded as amendment A1 with its date, its reason, the evidence that triggered it and
+  the calibration table — and it happened before any controller existed, so no comparison
+  could have been influenced. A freeze does not forbid changes; it forbids *silent* ones, and
+  it is exactly why the change is visible at all instead of being quietly absorbed.
+- **Check question (answer before the next step):** in the S4 panel of the figure, PDR
+  collapses to about 0.05 around t=175-215 s and then climbs back to 0.8 — although nothing
+  repaired the blackhole and no controller is running. What moved? And why does that make
+  "time to isolate the attacker" a better metric for RQ3 than "recovery time"?

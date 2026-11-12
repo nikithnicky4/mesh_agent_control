@@ -23,6 +23,11 @@ no `scenarios.py` (S1-S7 still built by hand), no probes, controllers, runner, t
 - `traffic.py` / `metrics.py` — drop reasons (no_route / link_loss / blackhole / grayhole) are
   the ground truth for scoring a diagnosis; recovery time is `None` for "never", not `0.0`.
 - `simulation.py` — **new module, not in BASE.md**: keeps time out of the other files.
+- `scenarios.py` — S1/S2/S4/S5 + negative control; ground truth (cause label, attacker id)
+  lives with the events so the two cannot drift. No controller: 16-node grid, seed 1, pre-fault
+  PDR 0.911 -> S1 recovers in 5 s, S2 never, S4 0.67, S5 0.81. S2 and S5 are nearly equal in
+  PDR, which is the ambiguity S6 is built on.
+- `metrics.py` — recovery now requires 2 sustained buckets (preregistration amendment A1).
 - `experiments/demo_node_failure.py` + `results/` — the D1 figure and its raw data; `docs/` —
   A3/A4/A5/B1/B2/B3/C2 `implemented`, A6/A7/A8/B5 added, methodology notes extended.
 
@@ -34,10 +39,10 @@ random still missing from `network.py`. Validator must run in **shadow mode** or
 unmeasurable. See `docs/preregistration.md` (frozen) and `docs/threats-to-validity.md`.
 
 ## Exact next step
-`src/meshsim/scenarios.py`: a `Scenario` = topology + `ScheduledEvent` list + ground-truth
-label, covering S1 failure, S2 interference, S4 blackhole, S5 grayhole on the 16-node grid,
-fault at t=100 s of a 300 s run. Then `tests/test_scenarios.py` asserting each one really
-produces its symptom, and one PDR figure per scenario at 16 nodes.
+`src/agents/tools.py`: the telemetry API `get_link_stats(node)`, `get_neighbors(node)` and
+`probe_path(src, dst, n)`, returning JSON-shaped dicts from measured state only (never the
+true graph, never ground truth), with free-text fields marked untrusted (C4). That closes
+D2; S3 and S6 follow on D6.
 
 ## Waiting on you
 1. Unanswered check question: only **A** at 15 dBm — links lost, nodes isolated, connected?

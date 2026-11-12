@@ -45,7 +45,7 @@ Fixed now so that no definition can be chosen after seeing the data.
 |---|---|
 | **PDR** | delivered data packets / sent data packets in one run, warm-up (first 10 s) excluded. A packet a down node never sent is not counted as lost. |
 | **Pre-fault PDR** | PDR over `[warmup, fault_time)`, i.e. `[10 s, 100 s)`. |
-| **Recovery time** | time from `fault_time` until the first 5 s bucket whose PDR ≥ **0.95 × pre-fault PDR**. **Censoring rule:** a run that never reaches it is recorded as the maximum possible value, `run_end − fault_time = 200 s`, and counted separately as censored. Censored runs are all tied at the maximum, so rank-based tests remain valid; the censored count is always reported next to the median. |
+| **Recovery time** | time from `fault_time` until PDR reaches **0.95 × pre-fault PDR** and *stays there for 2 consecutive 5 s buckets* (= 10 s, one TQ window); the reported value is the start of the first of those buckets. See amendment A1. **Censoring rule:** a run that never reaches it is recorded as the maximum possible value, `run_end − fault_time = 200 s`, and counted separately as censored. Censored runs are all tied at the maximum, so rank-based tests remain valid; the censored count is always reported next to the median. **Noise floor:** the negative control (no fault at all) yields recovery times of 5–10 s, so any recovery time in that band must be read as "no measurable degradation", not as a fast repair. |
 | **Diagnosis accuracy** | per run: number of agent diagnoses whose `cause` equals the scenario's ground-truth label / number of diagnoses made. A run in which a fault was injected but no diagnosis was ever produced scores **0.0** (failing to diagnose is not neutral). |
 | **Time to isolate** | time from `fault_time` until an *applied* action blacklists the true attacker. Censored at 200 s, as above. |
 | **False accusation** | count per run of *applied* blacklist actions naming an honest node. |
@@ -133,4 +133,35 @@ Pilot runs are written to `results/raw/pilot/` and are excluded from all analyse
 
 ## 9. Amendments
 
-*(none yet — any change after the freeze date is appended here with a date and a reason)*
+### A1 — 2026-11-12 — recovery must be *sustained* (same day as the freeze)
+
+**Change.** §3: recovery time now requires PDR to hold at or above the target for **2
+consecutive 5 s buckets**, instead of a single bucket. The reported time is the start of the
+first of them. Implemented as `SUSTAINED_BUCKETS = 2` in `src/meshsim/metrics.py`.
+
+**Why.** On the first 16-node scenario runs, S4 (blackhole) reported recovery at 15 s while
+the attacker was still dropping every packet routed through it: one noisy 5 s bucket crossed
+the threshold by chance. Routing alone can never recover from a blackhole, so a definition
+that says it did is measuring noise, and H2 would have been scored on it.
+
+**How the new value was chosen — not by looking at S4.** Candidate rules were calibrated on
+the **negative control** (no fault injected), where recovery time should be ≈ 0 by
+construction, so it measures the rule's own noise floor:
+
+| rule | negative control (5 seeds) | verdict |
+|---|---|---|
+| 1 bucket (5 s held) | 0–5 s | too loose: S4 "recovers" during an ongoing attack |
+| **2 buckets (10 s held)** | **5–10 s** | **chosen**: one TQ window, noise floor stays small |
+| 4 buckets (20 s held) | 0–45 s | too strict: reports 45 s of "recovery" when nothing broke |
+
+The 4-bucket rule would have suited S4 better, and was rejected anyway, because the negative
+control shows it mistakes ordinary fluctuation for a 45 s outage.
+
+**Status.** Legitimate under the freeze rule: no controller exists, no comparison has been
+run, and no hypothesis could have been affected. Any further change to this definition after
+the pilot would be an amendment of the same kind; after the main runs begin, none is allowed.
+
+**Residual finding, to report rather than fix.** Even with the sustained rule, S4 under no
+controller sometimes shows a recovery time (routes drift away from the attacker by chance)
+and sometimes does not. This is a property of the attack, not of the metric: it is the reason
+RQ3 measures *time to isolate the attacker* rather than inferring isolation from PDR.
