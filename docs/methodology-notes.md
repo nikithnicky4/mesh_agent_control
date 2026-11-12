@@ -81,6 +81,30 @@ number generator supplied every random draw in a run -- OGM reception, link loss
 attacker drops and process offsets -- so that a run was reproducible from its seed
 alone. Time was advanced by SimPy and was independent of wall-clock time.
 
+## Planned: environment record and central parameter config
+
+*(agreed 2026-11-12, to be implemented with the experiment runner on D3 — before the
+controllers exist, because once three controllers are written the parameters multiply and a
+single parameter table stops being extractable.)*
+
+**Per-run environment record.** Every run will write one `environment` record next to its
+CSV containing: CPU model and core count, total RAM, OS and version, Python version, the
+version of every pinned library, the **git commit hash** (plus a dirty flag), the LLM
+provider, model id and temperature, and the UTC timestamp. Purpose: runs are spread over
+several days, so before any two runs are pooled it must be possible to prove they came from
+the same code and the same model (threat L2 in `docs/threats-to-validity.md`). It needs
+`psutil` for the RAM figure; `psutil` and `scipy` are not yet pinned in `requirements.txt`
+and must be added deliberately **before the pilot**, not after.
+
+**One central parameter config.** All simulation and controller parameters will live in a
+single file (`src/meshsim/parameters.py`, one frozen dataclass tree), which every module
+reads instead of defining its own module-level constant. It will expose `to_table()`,
+exporting the parameter table of the paper directly to `docs/parameter-table.md` and to
+`results/raw/parameters.csv`, so the table in the paper can never drift from the values the
+code actually ran with. The constants currently living in `network.py`, `protocol.py`,
+`traffic.py`, `metrics.py` and `simulation.py` will move there and be re-exported for
+compatibility.
+
 ## Simulation parameters (filled in as they are implemented)
 
 | Parameter | Value | Source |

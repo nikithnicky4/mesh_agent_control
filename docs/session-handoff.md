@@ -26,6 +26,13 @@ no `scenarios.py` (S1-S7 still built by hand), no probes, controllers, runner, t
 - `experiments/demo_node_failure.py` + `results/` — the D1 figure and its raw data; `docs/` —
   A3/A4/A5/B1/B2/B3/C2 `implemented`, A6/A7/A8/B5 added, methodology notes extended.
 
+## Added to the plan (2026-11-12)
+Per-run environment record (incl. git hash, model id) and ONE central parameter config
+(`src/meshsim/parameters.py` with `to_table()`), both on **D3**, before controllers multiply
+the constants. `scipy` + `psutil` must be pinned before the pilot. Topologies 9/16/25 and
+random still missing from `network.py`. Validator must run in **shadow mode** or H4 is
+unmeasurable. See `docs/preregistration.md` (frozen) and `docs/threats-to-validity.md`.
+
 ## Exact next step
 `src/meshsim/scenarios.py`: a `Scenario` = topology + `ScheduledEvent` list + ground-truth
 label, covering S1 failure, S2 interference, S4 blackhole, S5 grayhole on the 16-node grid,

@@ -347,3 +347,132 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   free. The OGM interval would then only ever add overhead with no benefit, so the trade-off
   the controllers are supposed to manage would not exist in the model at all. RQ4's overhead
   cost would also be meaningless, because nothing would be bought with it.
+
+---
+
+## Day 2, Step 3 — Methodology: preregistration, statistics, validity
+
+- **Built:** `docs/preregistration.md` (frozen 2026-11-12, before any comparison exists) and
+  `docs/threats-to-validity.md` (24 threats in four types plus 5 LLM-specific ones). No code
+  today; these are the documents the seminar grades.
+
+### The five concepts, in simple English
+
+1. **A falsifiable hypothesis.** A hypothesis is only scientific if you can say *in advance*
+   what result would prove you wrong. "Agents are better" is not a hypothesis — there is no
+   outcome that could contradict it, because "better" can always be redefined afterwards.
+   "In S6, the median diagnosis accuracy of agents is higher than that of tuned rules;
+   refuted if it is not higher" is one: it names the scenario, the metric, the comparison and
+   the result that kills it. Writing it down *before* the runs is what stops the unconscious
+   version of cheating — looking at the data, noticing the one scenario where you won, and
+   describing that as what you meant all along. The freeze date and the git commit are the
+   evidence that the order was right.
+
+2. **Control runs.** Before testing whether a treatment works, you test whether your
+   *measuring apparatus* works. Four kinds, each answering a different "what if":
+   - **A/A** — compare `fixed` against `fixed` with different seeds. There is no treatment,
+     so any "significant difference" means the pipeline, the seeding or the statistics are
+     broken. It is a test of the experiment, not of the system.
+   - **Positive control** — a blackhole dropping 100 % on the only path. If the probes cannot
+     see *that*, the detection pipeline is blind and every negative result afterwards would
+     be meaningless.
+   - **Negative control** — no fault at all. The agents should do nothing and accuse nobody.
+     This is where a false accusation is most damning, because there is nothing to find.
+   - **Perturbation** — change topology seeds and run order. If the conclusion flips, it was
+     an artefact of the arrangement, not an effect.
+   The rule is: if a control fails, **stop and fix** — do not run the main experiment and
+   explain the control away afterwards.
+
+3. **Mann–Whitney U.** A test for "do these two groups differ?" that does not assume the data
+   are normally distributed. It works on **ranks**: pool the numbers from both groups, sort
+   them, and ask how often a value from group A beats a value from group B. If the groups are
+   really the same, A should win about half the time. Why it is the right choice here: our
+   recovery times are skewed and censored (many runs stuck at the 200 s maximum), so a mean
+   and a t-test would be nonsense, while ranks handle both fine. "Two-sided" means we test
+   for a difference in either direction, which is stricter than testing only for the
+   direction we hope for. The output is a p-value: the probability of seeing a difference at
+   least this large if the two groups were really identical.
+
+4. **Effect size (Vargha–Delaney A12).** A p-value says *whether* there is a difference, not
+   *how big* it is — with enough runs a meaningless difference becomes "significant". A12
+   answers the size question in a directly readable way: **the probability that a random run
+   from group A gives a higher value than a random run from group B**. A12 = 0.5 means no
+   difference at all; 0.71 means A wins about 71 % of the time (a large effect); 0.56 is
+   small. Rule I now follow: never write "faster" or "better" without the test *and* the
+   effect size next to it.
+
+5. **The four validity types.** Four different ways a study can be wrong, asked in order:
+   - **Conclusion validity** — is the *statistical* conclusion right? (power, multiple
+     comparisons, wrong test for skewed data, significance confused with meaning)
+   - **Internal validity** — is the difference really caused by the *controller*, or by
+     something else that differed at the same time? (unequal tuning effort, run order,
+     leftover state between runs, LLM latency leaking into PDR)
+   - **Construct validity** — do my measurements measure the *concept* I claim? (my TQ is not
+     real batman-adv TQ; "unsafe" is defined by my own validator, which is circular unless it
+     also evaluates the runs where it does not block)
+   - **External validity** — how far does it *generalise*? (simulation not hardware, unit-disk
+     radios, one attacker model, one LLM)
+   The useful part is the order: a result can be statistically perfect (1), caused by the
+   right thing (2), measuring the wrong concept (3) and still not generalise (4).
+
+### How the new documents are structured
+
+- `docs/preregistration.md` — §1 scope of the claim; §2 H1–H4 as a table with a refutation
+  rule each; §3 operational metric definitions (including the censoring rule for recovery
+  time: never-recovered runs are capped at 200 s and counted separately, so ranks stay
+  valid); §4 the run matrix (360 primary + 135 secondary runs, 225 LLM-driven, with the call
+  budget worked out); §5 statistics (median/IQR/range, Mann–Whitney U, A12, alpha 0.05, Holm
+  within each hypothesis family); §6 the four control runs with pass criteria; §7 what is
+  explicitly exploratory; §8 the pilot and the rule that design changes happen after the
+  pilot and never after the main runs; §9 amendments.
+- `docs/threats-to-validity.md` — four tables plus an LLM-specific one, each row
+  threat → mitigation → status (`mitigated` / `planned` / `accepted`). `accepted` is used
+  where there is no mitigation and the honest move is to state a limitation.
+
+### Three questions my supervisor might ask
+
+1. **"Why freeze the hypotheses before you have any results? You cannot know what you will
+   find."** That is exactly the point. Freezing costs me nothing if I am right and protects
+   the reader if I am not: it makes the difference between a prediction and a description
+   visible. Everything I notice afterwards can still be reported — labelled exploratory (§7),
+   which is an honest claim of a weaker kind rather than a dishonest claim of a strong one.
+2. **"What would make you abandon the main experiment?"** A failed control run. Specifically:
+   if A/A shows a significant difference between `fixed` and `fixed`, the apparatus is
+   broken; if the positive control's 100 % blackhole is not detected by the probes, the
+   telemetry cannot see what the whole paper is about. In both cases the main runs would
+   produce numbers that mean nothing, so the rule is stop and fix.
+3. **"Your validator defines what counts as unsafe, and your validator also blocks unsafe
+   plans. Is that not circular?"** It would be, if the validator only ran when it was
+   enabled. It runs in **shadow mode** for every controller — always evaluating and recording
+   a verdict, blocking only for `agents` — so "unsafe changes applied" is measured with the
+   same yardstick in both arms of H4. The properties themselves (connectivity, no isolated
+   node, overhead budget, max changes per round) are stated independently of any agent and
+   are decidable by computation.
+
+### Self-test questions for revision
+
+- **Q4.** My recovery-time metric returns "never recovered" for many runs. Why can I not just
+  drop those runs, and what do I do instead?
+- **Q5.** I run 10 Mann–Whitney tests for H2 and one of them gives p = 0.03. Why might that
+  not be a result, and what do I report?
+- **Q6.** Name the validity type each of these threatens: (a) the rule baseline was tuned for
+  ten minutes and the prompts for two days; (b) recovery is defined as 95 % of pre-fault PDR
+  and the whole result flips at 99 %; (c) every run used a 16-node grid.
+
+### Answers
+
+- **A4.** Dropping them would delete exactly the worst outcomes, which biases the median of
+  the arm that fails most — the controller that never recovers would look *better*. Instead
+  every censored run is capped at the maximum possible value (`run_end − fault_time` = 200 s)
+  and the number of censored runs is reported next to the median. Because all censored runs
+  are tied at the top, a rank-based test still orders them correctly.
+- **A5.** With 10 tests at alpha 0.05, a false positive is more likely than not by chance
+  alone. Holm correction is applied within the H2 family: the smallest p must clear
+  0.05/10 = 0.005, the next 0.05/9, and so on. A p of 0.03 would not survive, so it is
+  reported as "no difference detected", together with the median and A12 — not as a weaker
+  positive claim.
+- **A6.** (a) **internal** validity — the difference may come from unequal tuning effort
+  rather than from the controller; (b) **construct** validity — the measurement does not
+  robustly capture the concept "recovered", which is why a sensitivity check over thresholds
+  is planned; (c) **external** validity — the result may not generalise beyond that one
+  topology, which is why 9-, 16- and 25-node grid and random topologies are run.

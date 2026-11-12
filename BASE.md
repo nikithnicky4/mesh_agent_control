@@ -90,13 +90,60 @@ control overhead, diagnosis correct (y/n vs ground truth), time to isolate attac
 false accusations, unsafe plans blocked, LLM calls, tokens, decision latency.
 
 ## Experiment protocol
-- Config = (scenario, controller, seed). 10 seeds per combination.
+- Config = (scenario, controller, seed). 30 seeds for non-LLM controllers; LLM controllers
+  30 if the budget allows, minimum 20. The final number is fixed in docs/preregistration.md
+  BEFORE the main runs, with the reason.
+- Run order is randomised across controllers (not all of one controller first).
 - Temperature 0, one fixed model version for all final runs; model name via env var.
 - Simulation time pauses while agents think; real latency logged separately.
 - Raw results → `results/raw/*.csv`; figures → `results/figures/`;
   every prompt/response → `logs/llm/*.jsonl`. Never delete raw data.
 - One command reproduces everything: `python -m experiments.run --all` then
   `python -m experiments.analyze`.
+
+## Methodology requirements (seminar lecture 4 – the grader checks these)
+**Hypotheses, fixed before any main run** in `docs/preregistration.md` (with refutation rule):
+- H1 (RQ1): in S6 overlap, agents diagnose the correct cause more often than tuned rules.
+  Refuted if median diagnosis accuracy is not higher.
+- H2 (RQ2): across S1–S5, agents have lower recovery time than fixed and tuned rules.
+  Refuted if median recovery time is not lower.
+- H3 (RQ3): agents isolate the blackhole/grayhole faster than tuned rules, with no
+  false accusation in the negative control. Refuted otherwise.
+- H4 (RQ4): removing the validator increases unsafe changes applied and lowers PDR.
+  Refuted if there is no difference.
+Also freeze: metrics with operational definitions, number of runs, statistics.
+
+**Statistics:** report median and range (plus IQR); two-sided Mann–Whitney U test per
+comparison; effect size Vargha–Delaney A12; alpha = 0.05; say how multiple comparisons
+are handled (Holm correction). Never call something "better" without test + effect size.
+
+**Control runs – run BEFORE the main experiment; if one fails, stop and fix:**
+- A/A: fixed vs fixed, different seeds → no significant difference.
+- Positive control: blackhole that drops 100% on the only path, rules and agents must both
+  notice it via probes → probe/detection pipeline really works.
+- Negative control: no fault at all → agents make no harmful changes, zero false
+  accusations, PDR stays stable.
+- Perturbation: other topology seeds and run order → same conclusion.
+
+**Pilot:** small run (2 scenarios × 3 seeds × short duration) before the main runs;
+change the design after the pilot, never after the main runs.
+
+**Validity built in:** same simulator, topology, traffic, budget and machine for all
+controllers; rule baseline tuned on separate seeds with the same effort as our prompts;
+ground-truth cause label per scenario for diagnosis accuracy; topologies varied
+(9, 16, 25 nodes; grid and random); scope stated (simulated batman-adv-like mesh).
+
+**Environment & parameters:** every run writes an environment record (CPU, RAM, OS,
+Python and library versions, git commit hash, LLM provider/model id, date).
+All parameters live in ONE config file and are exported as the paper's parameter table.
+
+**Threats to validity:** keep `docs/threats-to-validity.md` with the four types
+(conclusion, internal, construct, external): threat + mitigation, updated as we go.
+LLM-specific threats: non-determinism even at temperature 0, model version drift,
+prompt sensitivity, simulation vs reality.
+
+**Ethics:** simulation only, own environment; prompt-injection experiments only against
+our own agents.
 
 ## Repository layout
 ```
@@ -142,6 +189,10 @@ development, plus a real provider selected by env var. API keys only from env va
 8. Write `docs/methodology-notes.md` as we go (tools, parameters, settings, past tense),
    so I can turn it into the Methodology section.
 9. Keep code simple and readable over clever. Python 3.10+, type hints, docstrings.
+10. **Two session documents.** `docs/session-handoff.md` = short state of the project so a
+    fresh session can continue (overwrite each time). `docs/learning-log.md` = my study
+    notes (append, never delete). When I say "wrap up", update both and commit.
+    When a new session starts, read CLAUDE.md, then `docs/session-handoff.md`.
 
 ## 10-day milestones
 - D1: repo, env, 4-node sim, OGM + TQ + routing, PDR plot with a node failure.
@@ -149,9 +200,9 @@ development, plus a real provider selected by env var. API keys only from env va
 - D3: fixed, rules, best_static controllers; experiment runner + CSV output.
 - D4: tools API, mock LLM, single agent end to end.
 - D5: monitor + planner + validator + digital twin; prompt/response logging.
-- D6: S3, S6, ablations; small dry run of the full matrix with the mock LLM.
+- D6: S3, S6, ablations; preregistration + control runs (A/A, positive, negative) + pilot.
 - D7: Methodology outline (seminar upload 18.11); real-model smoke test; cost estimate.
-- D8: full runs (10 seeds).
-- D9: analysis, plots, tables, confidence intervals.
+- D8: full runs (seed count from preregistration), randomised order.
+- D9: analysis: medians, Mann–Whitney U, A12 effect sizes, plots, parameter table.
 - D10: README, Dockerfile, reproducibility check from a clean clone, short demo video
   of the agents isolating a blackhole. Stretch: S7.
