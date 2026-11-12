@@ -180,3 +180,55 @@ infrastructure and the research design — not about results, because there are 
   20 dBm (100 m range). I set **only B** to 15 dBm, which is a range of 68 m. Which links
   disappear, which nodes end up isolated, and is the network still connected? Then: which of
   the validator's checks would have rejected this change?
+
+---
+
+## Day 2, Step 2 — `protocol.py`, `traffic.py`, `metrics.py`, `simulation.py`: Day 1 finished
+
+- **Built:** the rest of the Day-1 milestone. `protocol.py` (OGM receptions, the TQ
+  metric, the routing table), `traffic.py` (one packet walking to the gateway, including
+  attacker drops), `metrics.py` (PDR, delay, overhead, recovery time, per-packet CSV) and
+  `simulation.py` (the SimPy event loop). Plus `experiments/demo_node_failure.py`, which
+  produced `results/figures/day1_node_failure.png` — the first real figure. 54 tests pass.
+- **Concept — what TQ actually measures.** Each node counts how many OGMs it heard from
+  each neighbour in the last 10 seconds, divided by how many it should have heard. That
+  is all. It is computed from *broadcasts*, so it says nothing about whether a neighbour
+  forwards anyone's *data*. A blackhole keeps broadcasting, keeps a TQ of 1.0, and drops
+  every packet. There is now a test that asserts exactly this, with PDR collapsing while
+  the path TQ stays as good as in a run with no attacker. That test is the paper's thesis
+  in executable form.
+- **Concept — why the window is measured in seconds, not in messages.** My first instinct
+  was "keep the last 10 OGMs". That silently breaks: a dead node sends nothing, so no new
+  entries arrive, so its TQ stays frozen at its last value forever and the failure is
+  never noticed. With a time window the old receptions simply fall out and TQ decays to
+  zero on its own. The data structure has to make the failure visible.
+- **Concept — maximising a product with a shortest-path algorithm.** Path TQ is the
+  product of the per-hop TQs, and Dijkstra minimises a sum. Taking `cost = -log(TQ)` turns
+  one into the other: TQ 1.0 costs 0, a bad link costs a lot, and the best product is the
+  smallest total cost. Running it once from the gateway on the reversed graph gives every
+  node's route in one pass, and because all routes are branches of one tree rooted at the
+  gateway, forwarding cannot loop.
+- **Concept — routing must see only what the nodes heard.** My first version built routes
+  from the true link graph. That is wrong, and in a way that would have quietly destroyed
+  an RQ: a failed node would vanish from routing instantly, detection would be free, and
+  `set_ogm_interval` would have no downside to trade off. Routing now reads the TQ table
+  only, so a dead node keeps being used until its OGMs age out, and packets sent in the
+  meantime die on a link that no longer exists. That delay *is* the thing the OGM interval
+  controls.
+- **A bug worth remembering.** The reception window is a deque pruned from the left, which
+  assumes timestamps arrive in increasing order. A test recorded them backwards and got a
+  silently wrong TQ. The fix was not only to fix the test: `record_reception` now raises if
+  time goes backwards. An invariant the code depends on should fail loudly, not quietly.
+- **Supervisor question:** "Your PDR drops to exactly zero after the failure. Is that not
+  suspiciously clean?"
+  **Answer:** it is the topology, not a bug. G-A-B-C is a line, so A is the only path from
+  B and C to the gateway; when A dies there is no alternative route to find, and A itself
+  stops sending. The 4-node line was chosen for exactly this reason — an unambiguous first
+  figure. The 16-node grid used for the results has 2-4 neighbours per node, so there the
+  controller's job (finding the alternative path) is a real one, and PDR will fall part way
+  rather than to zero.
+- **Check question (answer before the next step):** at t=100 s node A dies. The TQ window
+  is 10 s and the OGM interval 1 s. In the raw CSV, packets from B are first recorded as
+  lost with reason `link_loss` and only later as `no_route`. Why that order, and roughly
+  how long does the first phase last? Then: if I halved the OGM interval to 0.5 s, which of
+  the two phases would get shorter, and what would it cost?

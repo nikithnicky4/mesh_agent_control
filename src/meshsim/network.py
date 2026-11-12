@@ -60,6 +60,12 @@ DEFAULT_CHANNEL = 1
 # Loss on a healthy link. Small but non-zero, so PDR is never a trivial 1.0.
 DEFAULT_BASE_LOSS = 0.02
 
+# OGM broadcast period. 1.0 s is the batman-adv `orig_interval` default (B1); the
+# bounds are the range the planner's bounded rules may pick from (D3).
+DEFAULT_OGM_INTERVAL_S = 1.0
+OGM_INTERVAL_MIN_S = 0.5
+OGM_INTERVAL_MAX_S = 5.0
+
 
 class NodeState(str, Enum):
     """Operational state of a node.
@@ -70,6 +76,23 @@ class NodeState(str, Enum):
 
     UP = "up"
     DOWN = "down"
+
+
+class NodeBehaviour(str, Enum):
+    """How a *live* node treats data packets it is asked to forward.
+
+    This is the data plane only. All three kinds broadcast OGMs normally, which is
+    the whole point of the attack: the routing metric is computed from the control
+    plane and therefore cannot see any of this (C2).
+
+    HONEST    forwards everything it receives.
+    BLACKHOLE forwards no data at all (drop probability 1.0).
+    GRAYHOLE  forwards most data but drops a fraction, which looks like interference.
+    """
+
+    HONEST = "honest"
+    BLACKHOLE = "blackhole"
+    GRAYHOLE = "grayhole"
 
 
 def range_for(tx_power_dbm: float) -> float:
@@ -90,19 +113,33 @@ def range_for(tx_power_dbm: float) -> float:
 
 @dataclass
 class Node:
-    """One mesh node: a position, a radio configuration and a state."""
+    """One mesh node: a position, a radio configuration, a state and a behaviour.
+
+    The three settings a controller may change are ``tx_power_dbm``, ``channel`` and
+    ``ogm_interval_s`` -- they are exactly the first three actions of the planner's
+    menu. ``state`` is set by the failure scenario and ``behaviour`` by the attack
+    scenarios; neither is something a controller can write.
+    """
 
     id: str
     x: float
     y: float
     tx_power_dbm: float = DEFAULT_TX_POWER_DBM
     channel: int = DEFAULT_CHANNEL
+    ogm_interval_s: float = DEFAULT_OGM_INTERVAL_S
     state: NodeState = NodeState.UP
+    behaviour: NodeBehaviour = NodeBehaviour.HONEST
+    data_drop_probability: float = 0.0
 
     @property
     def is_up(self) -> bool:
         """True if the node currently transmits and forwards anything at all."""
         return self.state is NodeState.UP
+
+    @property
+    def drops_data(self) -> bool:
+        """True for an attacker node, i.e. one that is honest on the control plane only."""
+        return self.behaviour is not NodeBehaviour.HONEST
 
     @property
     def position(self) -> tuple[float, float]:
@@ -279,6 +316,42 @@ class MeshNetwork:
             raise ValueError(f"channel {channel} not in {ALLOWED_CHANNELS}")
         self.node(node_id).channel = channel
         self.rebuild_links()
+
+    def set_ogm_interval(self, node_id: str, interval_s: float) -> None:
+        """Change how often a node broadcasts OGMs, within the bounds of the menu (D3).
+
+        Shorter interval -> faster detection of a change, more control overhead. The
+        link graph does not depend on it, so no rebuild is needed.
+        """
+        if not OGM_INTERVAL_MIN_S <= interval_s <= OGM_INTERVAL_MAX_S:
+            raise ValueError(
+                f"OGM interval {interval_s} s outside allowed range "
+                f"[{OGM_INTERVAL_MIN_S}, {OGM_INTERVAL_MAX_S}]"
+            )
+        self.node(node_id).ogm_interval_s = interval_s
+
+    def set_behaviour(
+        self,
+        node_id: str,
+        behaviour: NodeBehaviour,
+        *,
+        drop_probability: float | None = None,
+    ) -> None:
+        """Make a node an attacker (scenarios only -- no controller may call this).
+
+        A blackhole drops everything it forwards; a grayhole drops
+        ``drop_probability`` of it (0.3-0.5 in the scenarios, C2).
+        """
+        node = self.node(node_id)
+        node.behaviour = behaviour
+        if behaviour is NodeBehaviour.BLACKHOLE:
+            node.data_drop_probability = 1.0
+        elif behaviour is NodeBehaviour.GRAYHOLE:
+            if drop_probability is None:
+                raise ValueError("a grayhole needs an explicit drop_probability")
+            node.data_drop_probability = drop_probability
+        else:
+            node.data_drop_probability = 0.0
 
     def move_node(self, node_id: str, x: float, y: float) -> None:
         """Put a node at a new position (the mobility scenario S3 steps it along)."""

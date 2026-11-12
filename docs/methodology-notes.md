@@ -42,6 +42,45 @@ every change, so that a configuration change applied by a controller and a copy 
 network taken by the validator could never disagree about connectivity. The same deep copy
 mechanism later served as the digital twin.
 
+## Routing protocol
+
+A simplified form of batman-adv was implemented. Every live node broadcast an
+originator message (OGM) at its own interval, with a random initial offset so that
+broadcasts were not synchronised. Each neighbour received a broadcast independently
+according to the link loss probability. Link quality (TQ) was then measured locally
+at each receiver as the number of OGMs actually received from a neighbour divided by
+the number expected within a sliding time window of 10 s. A time-based window was
+used rather than a count of the last N messages, so that a node which stopped
+transmitting decayed out of its neighbours' tables instead of retaining its last
+value indefinitely.
+
+Routes were recomputed once per second. The path metric was the product of the per-hop
+TQ values, maximised by minimising the sum of their negative logarithms, which allowed
+a single Dijkstra run rooted at the gateway to produce every node's best path; because
+all routes were prefixes of one shortest-path tree, hop-by-hop forwarding was loop-free
+by construction. The routing computation used only the measured TQ tables and not the
+true link graph, so a failed node continued to be used as a next hop until its
+receptions aged out of the window. The detection delay that this produces is the
+mechanism by which the OGM interval trades reaction speed against control overhead.
+
+## Traffic, attackers and measurement
+
+Each non-gateway node sent one data packet per second to the gateway along its current
+route. A packet was lost on a hop with the link's loss probability, and each
+intermediate node decided whether to forward it: honest nodes always forwarded,
+blackhole nodes never did, and grayhole nodes dropped a configured fraction. Attacker
+behaviour applied to forwarded traffic only, never to a node's own packets, and was
+confined to the data plane: attackers continued to broadcast OGMs normally, so their
+TQ was unaffected. Every packet outcome was recorded with its cause of loss
+(``no_route``, ``link_loss``, ``blackhole``, ``grayhole``), which provided the ground
+truth against which a diagnosis was later scored.
+
+Runs began with a 10 s warm-up during which OGMs flowed but no data was sent, so that
+the TQ window could fill before measurement began. A single seeded pseudo-random
+number generator supplied every random draw in a run -- OGM reception, link loss,
+attacker drops and process offsets -- so that a run was reproducible from its seed
+alone. Time was advanced by SimPy and was independent of wall-clock time.
+
 ## Simulation parameters (filled in as they are implemented)
 
 | Parameter | Value | Source |
@@ -54,7 +93,14 @@ mechanism later served as the digital twin.
 | Node spacing | 80 m | below the 100 m range, above half of it: neighbours link, next-but-one does not |
 | Development topology | line G-A-B-C (4 nodes) | failure of A isolates B and C, giving an unambiguous first PDR figure |
 | Results topology | 4x4 grid, 16 nodes, gateway at corner `n00` | diagonal 113 m > 100 m range, so every node has 2-4 neighbours |
-| OGM interval (default) | 1.0 s | batman-adv `orig_interval` default (to cite) |
+| OGM interval (default / range) | 1.0 s / 0.5-5.0 s | batman-adv `orig_interval` default (to cite); range is the planner's action bound |
+| TQ sliding window | 10 s (10 OGMs at the default interval) | chosen so TQ resolves to steps of 0.1 and decays within ~10 s |
+| Route recomputation interval | 1.0 s | one decision round |
+| OGM size | 52 bytes | batman-adv OGM 26 bytes plus headers (to cite) |
+| Data packet size / rate | 512 bytes / 1 packet per second per source | project plan |
+| Per-hop delay | 10 ms | constant; no queueing (A2, A8) |
+| Warm-up before traffic | 10 s | one TQ window, excluded from all metrics |
+| Recovery threshold | PDR back to 95% of the pre-fault level | project plan |
 | Simulated run length | 300 s | project plan |
 | Fault injection time | t = 100 s | project plan |
 | Topology sizes | 4 nodes (development), 16 nodes (results) | project plan |
