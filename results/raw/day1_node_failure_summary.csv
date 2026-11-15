@@ -1,3 +1,3 @@
 run,seed,topology,packets_sent,packets_delivered,pdr,mean_delay_s,ogm_transmissions,control_overhead_bytes,overhead_ratio,pdr_before_fault,pdr_after_fault,recovery_time_s
-no_fault,1,line_4,870,832,0.9563,0.0199,1200,62400,0.1229,0.9741,0.9483,0.0
+no_fault,1,line_4,870,832,0.9563,0.0199,1200,62400,0.1229,0.9741,0.9483,10.0
 node_A_fails,1,line_4,670,263,0.3925,0.02,1000,52000,0.1316,0.9741,0.0,
