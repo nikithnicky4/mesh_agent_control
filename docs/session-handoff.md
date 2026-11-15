@@ -1,50 +1,85 @@
-# Session handoff — Day 2, 2026-11-12 (deadline 21.11.2026)
+# Session handoff — Day 3/4, 2026-11-15 (deadline 21.11.2026)
 
 ## Finished today
-Day-1 milestone **closed** (OGM, TQ, routing, traffic, metrics, first PDR figure) and most of
-Day 2: `network.py`, `protocol.py`, `traffic.py`, `metrics.py`, `simulation.py`,
-`scenarios.py`. Then the methodology requirements from BASE.md lecture 4:
-`docs/preregistration.md` **frozen** (H1-H4, metric definitions, 360+135 run matrix,
-Mann-Whitney U + A12 + Holm) and `docs/threats-to-validity.md` (29 threats). 3 -> **84** tests.
+Milestones **D3 and D4 closed** in four commits. D2's last piece first
+(`agents/tools.py`: `get_link_stats`, `get_neighbors`, `probe_path`, `snapshot`), then the
+central parameter registry and per-run environment record, then the three baselines
+(`fixed`, `rules`, `best_static`), the **validator + digital twin**, the control loop, the
+resumable runner and both tuning searches, and finally the LLM layer (one
+OpenAI-compatible client + deterministic mock, versioned prompts, `single_agent` closing
+the loop end to end). 84 -> **208** tests.
 
 ## Current state
-Works: `.venv\Scripts\python.exe -m pytest -q` -> 84 passed. Two figures, both from real runs:
-`day1_node_failure.png` (4-node line, A fails -> PDR 0.000, never recovers) and
-`day2_scenarios.png` (16-node grid, no controller, pre-fault PDR 0.911 -> S1 recovers in 5 s,
-S2 never, S4 0.67, S5 0.81). The paper's core claim is an executable test: under a blackhole
-PDR collapses while path TQ stays as good as in a run with no attacker.
-Missing: telemetry probes (last piece of D2), all controllers, runner, twin, LLM, S3/S6, the
-9/25-node and random topologies, and `scipy` + `psutil` in `requirements.txt`.
+`.venv\Scripts\python.exe -m pytest -q` -> **208 passed**. One command runs the offline
+arms: `python -m experiments.run --controllers fixed,rules,best_static,single_agent
+--scenarios S1,S2,S4,S5,N0 --seeds 1,2,3 --out results/raw/pilot/runs` (60 runs in ~9 s).
+`python -m experiments.parameters_table` regenerates `docs/parameter-table.md` (52
+parameters) and the environment record.
+
+Working: simulator (D1/D2), telemetry tools, parameters registry, environment record,
+3 baselines + `single_agent`, validator (8 properties) with the twin, control loop,
+runner (resumable, randomised order, per-run decision logs), rule tuning, best_static
+grid search. Pilot output in `results/raw/pilot/` with a README saying why it is **not** a
+result (mock LLM, 2 of 6 arms missing, 3 seeds).
+
+Missing: `agents` and `agents_no_validator` (monitor + planner, **D5** — the registry
+raises `NotImplementedError` naming D5), S3 and S6, the 9/25-node and random topologies,
+`experiments/analyze.py` (D9), the real-model smoke test, S7.
+
 Bare `python` is the broken Store alias — always `.venv\Scripts\python.exe`.
 
 ## Decisions a fresh session must not undo
-- **Routing reads only the TQ table**, never the true link graph. A dead node stays in use
-  until its OGMs age out; that delay is what `set_ogm_interval` trades against overhead.
-  Reading the true graph would make detection free and quietly destroy RQ2.
-- **TQ uses a 10 s *time* window**, not a count of the last N OGMs: a silent node must decay
-  to 0 instead of freezing at its last value.
-- **Ground truth lives in `scenarios.py`** (cause label, attacker id) and never reaches a
-  controller or an agent — it is read only when scoring H1 and H3.
-- **Recovery needs 2 sustained buckets** (preregistration amendment A1), calibrated on the
-  negative control, not on S4. Never-recovered is `None`, distinct from `0.0`.
-- `simulation.py` is a module beyond BASE.md's layout; it keeps time out of the other files.
-- S2 interference: radius **100 m**, **+0.4** loss around n22 (120 m would cover most of a
-  240 m grid). Attacker for S4/S5 is **n10**, a gateway neighbour.
+- **Telemetry reads measured state only.** No tool may touch `Node.state`,
+  `Node.behaviour`, the true link graph or a packet's drop reason. A probe reports only
+  that nothing arrived. `tests/test_tools.py` serialises a whole snapshot in S1/S2/S4/S5
+  and asserts no cause word appears; if that test ever fails, every diagnosis number is void.
+- **Probes and the twin have their own RNGs** (`seed + 10000`, `seed + 20000`). Measuring
+  must not shift the run's random draws, or controllers that probe differently face
+  different faults.
+- **The twin runs with the data plane switched off.** It is a deep copy, so it *could*
+  predict PDR perfectly and diagnose the attack — which would make the validator an oracle
+  and the agents redundant. It answers structural questions only.
+- **Blacklist = "not as a next hop"** (B6). The node keeps its own route. Otherwise
+  isolating the attacker would delete its own traffic from PDR (6.7%, more than the 5%
+  recovery margin) and recovery could never be recorded in S4/S5.
+- **The validator is attached to every arm, in shadow mode for the non-agent arms.**
+  Without that, "unsafe changes applied" is identically zero wherever there is no safety
+  layer and H4 is unmeasurable.
+- **No simulated time passes while a controller observes, thinks or acts**, and every arm
+  gets the same `DECISION_BUDGET` (12). Tested via identical packet counts across arms.
+- **Tuning uses seeds 11-15 only**, disjoint from every measured seed, asserted by a test.
+- **The parameter table is generated from the code**, never written by hand; a test fails
+  while any numeric simulator constant is missing from the registry.
+- **Startup configurations are checked statically but not replayed**, because `fixed`
+  deploys its defaults unvalidated and judging one arm's deployment choice more strictly
+  makes the arms incomparable.
+- Prompts are **versioned files**; a wording change means a new file, never an edit.
+- The **mock LLM is a test double**, deliberately cruder than the tuned rules. No number
+  produced with `env_llm_model = mock` is a result.
 
-## Added to the plan (D3, before controllers multiply the constants)
-Per-run environment record (CPU/RAM/OS/versions/**git hash**/model id) and ONE central
-parameter config `src/meshsim/parameters.py` with `to_table()` for the paper's parameter
-table. The validator must run in **shadow mode** for every controller, or H4 is unmeasurable.
-
-## Exact next step
-`src/agents/tools.py`: `get_link_stats(node)`, `get_neighbors(node)`, `probe_path(src, dst, n)`
-returning JSON-shaped dicts from measured state only — never the true graph, never ground
-truth — with free-text fields marked untrusted (C4). That closes D2; S3 and S6 come on D6.
+## Exact next step (D5)
+`src/agents/monitor.py` and `src/agents/planner.py` plus prompts `monitor.v1.md` and
+`planner.v1.md`, wired by `build_agent_controller` into `agents` and
+`agents_no_validator` — the two arms differ **only** in the validator's `enforce` flag the
+registry already sets, so H4 compares two arms that share every line of decision code.
+A rejected plan returns to the planner with the verdict's reason (one retry, counted as an
+extra call against the 12-invocation budget). Everything else it needs exists:
+`SingleAgentController` is the template for parsing, cost accounting and logging.
 
 ## Waiting on you
-1. Check question: only **A** at 15 dBm — links lost, nodes isolated, connected? And part 4:
-   why is it strictly worse than the B case?
-2. Check question: in the S4 panel PDR collapses to ~0.05 at t=175-215 s, then returns to 0.8
-   with no controller and no repair. What moved?
-3. Accept `simulation.py` as an extra module, or fold it in?
-4. Confirm B2 (simplified TQ), open since Day 1, now implemented and tested.
+1. **A design decision, before the main runs.** `best_static` chose the *longest* OGM
+   interval (5 s) in every scenario, including the negative control, because our simplified
+   TQ (B2) omits batman-adv's per-hop penalty: at 0.5 s the measurement noise on TQ (~3%)
+   exceeds the 2% per-hop loss difference, so routing picks paths by noise, while at 5 s TQ
+   is almost always 1.0 and ties break by hop count. **I recommend adding the per-hop
+   penalty** — it is what the real protocol does and it removes an artifact that makes a
+   long OGM interval look free. It changes every number produced so far, which is why it
+   must be decided now and not after the main runs.
+2. **Carried over from Day 2** (still open): accept `simulation.py` as an extra module
+   (now joined by `twin.py`, `loop.py`, `registry.py` on the same grounds), and confirm
+   **B2** (simplified TQ) — question 1 is part of that confirmation.
+3. **Check questions** (one per step, oldest first, all in `docs/learning-log.md`):
+   15 dBm isolation; what moved in the S4 panel at t≈215 s; which two results a
+   true-link-graph telemetry would destroy; what stops a post-hoc `GRAYHOLE_DROP` change;
+   which hypothesis an overhead budget of 2.0 would make unmeasurable; what is wrong with
+   the sentence "the agents applied no unsafe changes".
