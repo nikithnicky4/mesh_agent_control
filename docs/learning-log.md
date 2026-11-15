@@ -560,3 +560,46 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   ago as still present, with TQ ≈ 0.5. I could have made `get_link_stats` read the true link
   graph and report it as gone immediately. Name the two results that would have been
   destroyed by that "improvement" — one about RQ2, one about the OGM interval action.
+
+## Day 3, Step 2 — one parameter file, and a record of what produced each run
+
+- **Built:** `src/meshsim/parameters.py` (42 parameters in 9 groups, `to_table()` →
+  `docs/parameter-table.md`), `experiments/environment.py` (per-run machine/commit/model
+  record), `experiments/parameters_table.py` (one command regenerates both),
+  `tests/test_parameters.py`. 101 → **113** tests. `scipy` and `psutil` are now pinned.
+- **Concept — a registry, not a copy.** The project plan asks for all parameters in one
+  file. The obvious way is to paste the values there, and it is wrong: within a week the
+  paper's table says "OGM interval 1.0 s" while the code uses 0.5 s, and nothing can
+  detect it. Instead each entry *names* the module and attribute (`meshsim.network`,
+  `DEFAULT_OGM_INTERVAL_S`) and reads the value live. The table is generated from the code,
+  so it cannot disagree with it — and a test monkey-patches the constant to prove the table
+  follows.
+- **Concept — a test that guards the method, not the code.** `unregistered_constants()`
+  walks the simulator modules and lists every numeric constant the registry does not
+  mention; the test asserts that list is empty. So adding a constant anywhere breaks the
+  suite until it is either in the paper's table or exempted *with a written reason*. It
+  tests nothing about behaviour; it stops a silent parameter from entering the experiment.
+- **Concept — tuning seeds must be disjoint.** `TUNING_SEEDS = 11..15` exists only for
+  fitting the rule thresholds, the anomaly trigger and the `best_static` grid;
+  `PRIMARY_SEEDS = 1..10` carries every reported run. A test asserts they do not overlap. A
+  baseline tuned on the seeds it is then measured on is a hindsight controller, and beating
+  it would prove nothing — it would also be unfair *to* the baseline in the other direction.
+- **Concept — a budget has to forbid something.** The validator's overhead budget is a
+  factor (1.5× the all-defaults OGM rate), not a byte count, so it does not depend on run
+  length or node count. Halving the interval mesh-wide costs 2.0× and is rejected; halving
+  it on half the mesh costs 1.5× and is allowed. A test asserts 1.0 < factor < 2.0, because
+  a budget that nothing can violate is decoration, and H4 would then be unmeasurable.
+- **What the record deliberately omits:** the API key, the machine name and the user name.
+  Every run's record lands in `results/raw`, which goes into a public repository; none of
+  the three is needed to reproduce a run, and a test asserts the hostname never appears.
+  What *is* recorded includes `git_dirty` — a result produced from uncommitted code is not
+  reproducible, and the record says so instead of hiding it.
+- **Supervisor question:** "Why does `git_dirty` matter if you have the commit hash?"
+  **Answer:** because the hash describes the last commit, not the code that ran. With
+  uncommitted changes the hash is a lie of omission: the run cannot be reproduced from it.
+  Recording the flag means the analysis can refuse, or at least mark, every run whose code
+  was not committed — which is the rule I now have to live by for the final runs.
+- **Check question (answer before the next step):** the parameter table is generated from
+  the code, and the preregistration is frozen. What should happen if I change
+  `GRAYHOLE_DROP` from 0.4 to 0.5 after the main runs have started — and which of the two
+  documents stops me?

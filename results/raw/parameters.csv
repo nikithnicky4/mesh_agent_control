@@ -1,0 +1,43 @@
+group,name,value,unit,source,defined_in
+Radio,"Transmit power, default",20,dBm,EU regulatory ceiling of 100 mW for 2.4 GHz Wi-Fi (to cite),meshsim.network.DEFAULT_TX_POWER_DBM
+Radio,"Transmit power, minimum",5,dBm,lower bound of the set_tx_power action,meshsim.network.TX_POWER_MIN_DBM
+Radio,"Transmit power, maximum",20,dBm,upper bound of the set_tx_power action,meshsim.network.TX_POWER_MAX_DBM
+Radio,Range at reference power,100,m,reference point of the log-distance range model (A3),meshsim.network.REFERENCE_RANGE_M
+Radio,Reference power of the range model,20,dBm,reference point of the range model (A3),meshsim.network.REFERENCE_TX_POWER_DBM
+Radio,Path loss exponent n,3,-,typical outdoor/suburban value; free space is 2.0 (to cite),meshsim.network.PATH_LOSS_EXPONENT
+Radio,Wi-Fi channels,"{1, 6, 11}",-,non-overlapping 2.4 GHz channels,meshsim.network.ALLOWED_CHANNELS
+Radio,"Wi-Fi channel, default",1,-,all nodes start on the same channel,meshsim.network.DEFAULT_CHANNEL
+Radio,Base packet loss per link,0.02,-,chosen so a healthy mesh has PDR < 1 (A5),meshsim.network.DEFAULT_BASE_LOSS
+Topology,Node spacing,80,m,"below the 100 m range, above half of it: neighbours link, next-but-one does not",meshsim.network.DEFAULT_SPACING_M
+Protocol,"OGM interval, default",1,s,batman-adv orig_interval default (to cite),meshsim.network.DEFAULT_OGM_INTERVAL_S
+Protocol,"OGM interval, minimum",0.5,s,lower bound of the set_ogm_interval action,meshsim.network.OGM_INTERVAL_MIN_S
+Protocol,"OGM interval, maximum",5,s,upper bound of the set_ogm_interval action,meshsim.network.OGM_INTERVAL_MAX_S
+Protocol,OGM size,52,B,batman-adv OGM 26 B plus 802.11 and batman-adv headers (to cite),meshsim.protocol.OGM_SIZE_BYTES
+Protocol,TQ sliding window,10,s,10 OGMs at the default interval; TQ resolves to steps of 0.1 (B2),meshsim.protocol.DEFAULT_TQ_WINDOW_S
+Protocol,Minimum usable TQ,0,-,0 = any OGM heard inside the window makes a link usable,meshsim.protocol.DEFAULT_MIN_TQ
+Traffic,Data packet size,512,B,project plan,meshsim.traffic.DATA_SIZE_BYTES
+Traffic,Per-hop delay,0.01,s,"constant per hop; no queueing (A2, A8)",meshsim.traffic.PER_HOP_DELAY_S
+Telemetry,Probes per telemetry call,5,-,a 40 % grayhole is visible: p(all 5 arrive) = 0.08 (T1),agents.tools.DEFAULT_PROBE_COUNT
+Telemetry,Probe packet size,64,B,reported separately from control overhead (T2),agents.tools.PROBE_SIZE_BYTES
+Telemetry,Probe RNG seed offset,10000,-,"separate random stream, so measuring cannot perturb the run (T6)",agents.tools.PROBE_SEED_OFFSET
+Metrics,PDR bucket width,5,s,one point per bucket in the PDR-over-time figure,meshsim.metrics.DEFAULT_BUCKET_S
+Metrics,Recovery threshold,0.95,-,PDR back to 95 % of the pre-fault level (project plan),meshsim.metrics.RECOVERY_THRESHOLD
+Metrics,Recovery sustained for,2,buckets,"preregistration amendment A1, calibrated on the negative control",meshsim.metrics.SUSTAINED_BUCKETS
+Scenario,Run length,300,s,project plan,meshsim.scenarios.RUN_DURATION_S
+Scenario,Fault injection time,100,s,project plan,meshsim.scenarios.FAULT_TIME_S
+Scenario,"Attacker node (S4, S5)",n10,-,"a gateway neighbour: carries much traffic, leaves an alternative path",meshsim.scenarios.ATTACKER_ID
+Scenario,Grayhole drop fraction,0.4,-,inside the 30-50 % band of assumption C2,meshsim.scenarios.GRAYHOLE_DROP
+Scenario,Interference zone radius,100,m,one area of a 240 m grid; 120 m would cover most of it,meshsim.scenarios.INTERFERENCE_RADIUS_M
+Scenario,Interference extra loss,0.4,-,degrades paths through the zone without cutting them,meshsim.scenarios.INTERFERENCE_EXTRA_LOSS
+Control,Controller check interval,5,s,"one metrics bucket (D2: event-triggered, not every second)",meshsim.parameters.CONTROLLER_INTERVAL_S
+Control,Anomaly trigger: relative PDR drop,0.1,-,"calibrated on the negative control, tuning seeds",meshsim.parameters.ANOMALY_PDR_DROP
+Control,Anomaly trigger: minimum packets,10,-,below this a single loss is a large ratio,meshsim.parameters.ANOMALY_MIN_PACKETS
+Control,Max changes per approved plan,2,-,validator property; keeps effects attributable,meshsim.parameters.MAX_CHANGES_PER_ROUND
+Control,Control overhead budget,1.5,x default,validator property; 2.0 would allow halving the interval mesh-wide,meshsim.parameters.OVERHEAD_BUDGET_FACTOR
+Control,Digital twin replay horizon,20,s,two TQ windows: long enough for routing to react,meshsim.parameters.TWIN_REPLAY_S
+Experiment,Agent invocation budget,12,per run,preregistration §4,meshsim.parameters.AGENT_INVOCATION_BUDGET
+Experiment,LLM temperature,0,-,project plan; determinism as far as the provider allows (D4),meshsim.parameters.LLM_TEMPERATURE
+Experiment,"Seeds, confirmatory runs","{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}",-,preregistration §4,meshsim.parameters.PRIMARY_SEEDS
+Experiment,"Seeds, secondary runs","{1, 2, 3, 4, 5}",-,preregistration §4,meshsim.parameters.SECONDARY_SEEDS
+Experiment,"Seeds, tuning only","{11, 12, 13, 14, 15}",-,"disjoint from the measured seeds, so no baseline is tuned on its own test set",meshsim.parameters.TUNING_SEEDS
+Experiment,Run order seed,2026,-,reproducible randomisation of the run order (threat I6),meshsim.parameters.RUN_ORDER_SEED

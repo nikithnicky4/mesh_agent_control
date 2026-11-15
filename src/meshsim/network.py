@@ -60,6 +60,12 @@ DEFAULT_CHANNEL = 1
 # Loss on a healthy link. Small but non-zero, so PDR is never a trivial 1.0.
 DEFAULT_BASE_LOSS = 0.02
 
+# Distance between adjacent nodes in the generated topologies. Below the 100 m range
+# and above half of it, so direct neighbours are linked and next-but-one neighbours
+# are not -- which is what gives the grid 2-4 neighbours per node and therefore real
+# alternative paths to re-route onto.
+DEFAULT_SPACING_M = 80.0
+
 # OGM broadcast period. 1.0 s is the batman-adv `orig_interval` default (B1); the
 # bounds are the range the planner's bounded rules may pick from (D3).
 DEFAULT_OGM_INTERVAL_S = 1.0
@@ -402,7 +408,7 @@ class MeshNetwork:
 
 
 def line_topology(
-    spacing_m: float = 80.0,
+    spacing_m: float = DEFAULT_SPACING_M,
     *,
     base_loss: float = DEFAULT_BASE_LOSS,
 ) -> MeshNetwork:
@@ -425,7 +431,7 @@ def line_topology(
 def grid_topology(
     rows: int = 4,
     cols: int = 4,
-    spacing_m: float = 80.0,
+    spacing_m: float = DEFAULT_SPACING_M,
     *,
     base_loss: float = DEFAULT_BASE_LOSS,
 ) -> MeshNetwork:

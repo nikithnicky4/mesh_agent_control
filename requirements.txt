@@ -9,6 +9,8 @@ simpy==4.1.2         # discrete-event simulation (virtual time)
 pandas==3.1.1        # CSV handling in experiments.analyze
 matplotlib==3.11.2   # figures in results/figures
 numpy==2.5.4         # confidence intervals, grid search
+scipy==1.18.1        # Mann-Whitney U test (preregistration 5)
+psutil==7.2.2        # CPU/RAM in the per-run environment record
 
 # LLM access (one OpenAI-compatible client for mock / Ollama / GWDG / Groq)
 openai==3.49.0
