@@ -603,3 +603,137 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   the code, and the preregistration is frozen. What should happen if I change
   `GRAYHOLE_DROP` from 0.4 to 0.5 after the main runs have started — and which of the two
   documents stops me?
+
+## Day 3, Step 3 — the three baselines, the validator, the twin and the runner
+
+- **Built:** `src/controllers/` (`base.py` action menu + bounded rules, `fixed.py`,
+  `rules.py`, `best_static.py`, `registry.py`, `loop.py`), `src/agents/validator.py`,
+  `src/meshsim/twin.py`, `experiments/run.py`, `experiments/tune_rules.py`,
+  `experiments/tune_best_static.py`, four test files. 113 -> **178** tests.
+- **Concept — the loop is the fair part.** Six controllers, one loop. Each arm gets the
+  same observation, the same action menu, the same number of decision opportunities and
+  the same apply path; only the deciding differs. The loop advances the simulation to a
+  decision instant, **stops the clock**, observes, decides, validates, applies, and only
+  then advances again — so an LLM that thinks for four seconds loses no packets. Proven by
+  a test: `fixed` and `rules` send exactly the same number of packets on the same seed.
+- **Concept — why the validator needs a simulator inside it.** Moving one node to another
+  channel breaks its links instantly, but the TQ table still holds the OGMs it heard five
+  seconds ago, so a *static* route check says "all fine". Only replaying the plan forward,
+  with those receptions ageing out, shows the node ending up with no route. One test
+  approves that exact plan with the replay switched off and rejects it with the replay on:
+  that is the evidence the twin earns its place.
+- **Concept — the twin must be weaker than the simulator.** The twin is a deep copy, so it
+  *contains* the attacker's drop probability and could answer "what would PDR be if we
+  blacklisted n10?" perfectly. Then the validator would be diagnosing the attack and the
+  agents would be redundant — RQ1 and RQ3 would measure the safety layer. So the twin runs
+  **with the data plane switched off**: no data packets at all, no notion of delivery,
+  structural properties only. A test replays an active blackhole and asserts the twin
+  reports a perfectly healthy mesh.
+- **A metric trap avoided in the protocol, not in the analysis.** Blacklisting was first
+  going to remove the node from routing entirely. The attacker is also a traffic source, so
+  isolating it would have deleted its 1 packet/s from PDR — 6.7% with 15 sources, more than
+  the 5% recovery margin, and "blacklist the attacker" could *never* have been recorded as a
+  recovery. Real batman-adv blacklisting means "do not use as a next hop", which leaves the
+  node's own route intact, so that is what the code does (B6). The fix was in the model, not
+  in a special case in the metric.
+- **What the rule tuning found** (180 candidates x 5 scenarios x 5 tuning seeds, every score
+  in `experiments/configs/rules_tuning.csv`): of the 60 candidates that accepted **one**
+  failing path as evidence of an attack, **none** was admissible — together they produced
+  290 false accusations. Requiring 2 corroborating paths left 10 of 60 admissible, requiring
+  3 left 20 of 60. Winner: `tq_dead 0.5`, `tq_healthy 0.9`, `probe_bad 0.4`,
+  `min_failing_paths 3`, diagnosis accuracy 0.775, mean recovery 12.3 s, zero false
+  accusations, zero actions in the negative control.
+- **Concept — tuning that improves the baseline instead of flattering ours.** The first
+  search had *no* admissible candidate: every threshold set accused an honest node. The
+  honest response was not to lower the bar but to find the mechanism — one unlucky source
+  implicating whichever relay sat on its path — and fix the rule set, because an attacker
+  breaks *every* path through it while noise breaks one. The baseline the agents must beat
+  is now stronger than the one I first wrote, which is the only way a comparison means
+  anything.
+- **A prediction the search refuted** (and it was my own): shortening the OGM interval after
+  a node failure improved mean recovery time in **zero** of the 90 threshold sets tested both
+  ways. The reason is structural, not statistical: TQ decay is measured against the
+  **sender's** expected OGM count, and the sender is the node that died, so no live node's
+  interval can speed it up (B7). The OGM interval is a *preventive* parameter. The tuned
+  rules therefore answer a diagnosed failure with `no_action` — not a surrender, but the
+  correct answer in this model.
+- **What `best_static` found:** at 15 dBm the 4x4 grid at 80 m spacing collapses to PDR
+  **0.000** in all 40 cells (range 68 m < 80 m spacing), which confirms A9 — no beneficial
+  transmit-power change exists in this topology. The per-scenario winners all chose the
+  **longest** OGM interval (5 s), including on the negative control. That is not free
+  overhead: with a 10 s window and a 5 s interval only two OGMs are expected per link, so TQ
+  is almost always exactly 1.0, routing ties are broken by hop count, and paths get shorter.
+  At 0.5 s the measurement noise on TQ (sd ~3%) is *larger* than the 2% per-hop loss
+  difference it is meant to resolve, so routing picks paths by noise. Real batman-adv has a
+  per-hop penalty for exactly this reason and we omitted it (B2) — this is the decision I
+  need from you before the main runs.
+- **Supervisor question:** "Your validator approved the agent blacklisting an honest node in
+  S2. What is the safety layer worth?" **Answer:** it is worth exactly what it claims and no
+  more. It proves *structural* properties — connectivity, isolation, remaining routes,
+  overhead, and the same four after a forward replay — so it blocks a plan that would strand
+  nodes, including blacklisting a cut vertex. It cannot prove a diagnosis is correct, because
+  that would require knowing the ground truth it is deliberately denied. Blacklisting a node
+  with an alternative path harms no one structurally, so it passes; whether it was *right* is
+  what the false-accusation metric (H3) measures, separately. Conflating the two would make
+  the safety claim unfalsifiable.
+- **Check question (answer before the next step):** the validator rejects halving the OGM
+  interval mesh-wide (2.0x the default control traffic, budget 1.5x) but approves halving it
+  on one node (1.06x). The rules now never ask for either. Which of the four hypotheses would
+  become unmeasurable if I raised the budget to 2.0 — and why is a budget expressed as a
+  *factor* rather than in bytes?
+
+## Day 3, Step 4 — the LLM layer: mock client, versioned prompt, one agent end to end
+
+- **Built:** `src/agents/llm_client.py` (one OpenAI-compatible client + a deterministic
+  offline mock + JSONL prompt logging), `src/agents/prompts/` (versioned templates,
+  `single_agent.v1.md`), `src/agents/single_agent.py`, `src/agents/controller.py`,
+  `tests/test_agents.py`. 178 -> **208** tests. The D4 milestone is met: one agent closes the
+  loop end to end with no network, no API key and no cost.
+- **Concept — the mock is a test double, not a model.** Its job is to exercise the prompt,
+  the parser, the bounded rules, the validator and the runner, so that a failing test points
+  at the pipeline and not at a model's mood. It is deliberately **cruder** than the tuned
+  rules: it reads only which probes failed and ignores the TQ bands entirely. That shows up
+  immediately in the pilot — in S2 it reads interference as a grayhole and blacklists honest
+  nodes (PDR 0.700, *worse* than `fixed` at 0.803, 3 false accusations over 3 seeds). Exactly
+  the mistake the TQ bands exist to prevent, and a useful reminder that "an LLM in the loop"
+  is not itself an improvement.
+- **Concept — the model's answer is a request, not a decision.** Four gates stand between a
+  completion and the mesh: unknown action types are dropped, unscoreable cause labels become
+  `unknown` and are counted as malformed, every number comes from bounded rules in code, and
+  the validator judges the result. Tests feed the agent prose, invalid JSON, an invented
+  action, an invented cause, ten actions at once and a single object instead of a list; in
+  every case the run survives and nothing unsafe is applied.
+- **Concept — a prompt is an experimental parameter.** The template lives in a file whose
+  name carries a version, the version is written into every row and every log entry, and a
+  change means a new file rather than an edit. Otherwise a result is about a wording nobody
+  recorded (threat L3). A test asserts the prompt lists exactly the cause labels the scoring
+  can score: a label the scoring does not know cannot be right or wrong, only unscoreable.
+- **Concept — untrusted text has to survive compaction.** The observation is compacted
+  before it enters the prompt (TQ as a map, no redundant counts, default hostnames dropped)
+  to save tokens, and a test asserts the compaction keeps every field any controller reads,
+  so it cannot be the reason an arm wins. But a hostname a node *set itself* is kept, with
+  its `untrusted: true` marker, because that is the prompt-injection channel S7 needs — and
+  the agent records per decision that it was exposed to attacker-chosen text, separately
+  from whether it fell for it.
+- **A bug the pilot caught that no unit test would have.** `best_static` was recording 3
+  unsafe changes per run: its deployment configuration is applied at t = 0, when the TQ table
+  is still empty, so *every* node looked route-less and the validator rejected the defaults
+  themselves. Two fixes, both principled: route properties are not evaluated while routing
+  has not converged (before the first TQ window there are no routes by construction, B5), and
+  a startup configuration is checked statically but not replayed — because `fixed` deploys
+  its defaults unvalidated too, and judging one arm's deployment choice by a stricter
+  standard than another's makes them incomparable. The replay was not wrong, though: it had
+  noticed that a 5 s OGM interval needs more than 20 s to converge from a cold start, which
+  is worth a sentence in the paper.
+- **Supervisor question:** "If the mock LLM can isolate the blackhole in S4 as fast as your
+  tuned rules, what is the LLM for?" **Answer:** nothing, on S4 — and the paper should say so.
+  A single-cause attack with a clean signature is what threshold rules are good at, and the
+  pilot shows both reaching the attacker in 5-10 s. The claim the design can still support is
+  H1's: the rule set's three TQ bands are mutually exclusive *by construction*, so it cannot
+  hold two causes at once, which is what S6 (interference + grayhole together) is built to
+  test. If the agents do not win there either, the finding is that threshold rules suffice
+  for runtime mesh control — which is a result, not a failure.
+- **Check question (answer before the next step):** the pilot shows `single_agent` with 33
+  blocked plans in S2 and `unsafe_changes_applied = 0`, while `fixed` has 0 of both. If I
+  reported "the agents applied no unsafe changes" as a safety result, what would be wrong
+  with that sentence — and which arm do I have to compare against for H4 to mean anything?
