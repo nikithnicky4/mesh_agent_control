@@ -102,11 +102,15 @@ class Simulation:
         self.metrics = MetricsCollector()
         self.routing = RoutingTable(gateway=self._gateway_id())
         self.events_applied: list[tuple[float, str]] = []
+        self._started = False
 
     # --- public API -----------------------------------------------------------
 
-    def run(self) -> RunResult:
-        """Run until ``duration_s`` of simulated time has passed."""
+    def start(self) -> None:
+        """Register the processes. Idempotent, so calling it twice is harmless."""
+        if self._started:
+            return
+        self._started = True
         for node_id in self.network.node_ids():
             self.env.process(self._ogm_process(node_id))
         self.env.process(self._routing_process())
@@ -115,13 +119,32 @@ class Simulation:
         if self.events:
             self.env.process(self._event_process())
 
-        self.env.run(until=self.config.duration_s)
+    def advance_to(self, time_s: float) -> None:
+        """Run forward to ``time_s`` of simulated time and stop there.
+
+        Split out of :meth:`run` so that a run can be paused: the controller loop
+        (D3) advances the simulation, stops, observes, decides, applies, and advances
+        again. While it is stopped **no simulated time passes at all**, which is what
+        makes the comparison between a rule baseline and an LLM agent fair -- the
+        agent's seconds of thinking must not cost it packets (project plan D1).
+        """
+        self.start()
+        if time_s > self.env.now:
+            self.env.run(until=time_s)
+
+    def result(self) -> RunResult:
+        """The state of the run as it stands now."""
         return RunResult(
             metrics=self.metrics,
             network=self.network,
             routing=self.routing,
             events_applied=self.events_applied,
         )
+
+    def run(self, until: float | None = None) -> RunResult:
+        """Run until ``duration_s`` (or ``until``) of simulated time has passed."""
+        self.advance_to(self.config.duration_s if until is None else until)
+        return self.result()
 
     # --- processes ------------------------------------------------------------
 

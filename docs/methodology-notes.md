@@ -157,5 +157,8 @@ compatibility.
 | Simulated run length | 300 s | project plan |
 | Fault injection time | t = 100 s | project plan |
 | Topology sizes | 4 nodes (development), 16 nodes (results) | project plan |
+| Probes per telemetry call | 5 | enough that a 40% grayhole is visible (p(all 5 arrive) = 0.08), few enough to stay cheap |
+| Probe packet size | 64 bytes | reported separately from control overhead (T2) |
+| Probe RNG seed | run seed + 10000 | separate stream, so measuring cannot perturb the run (T6) |
 | Seeds per configuration | 10 | project plan |
 | LLM temperature | 0 | project plan |

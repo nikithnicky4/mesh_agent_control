@@ -130,6 +130,12 @@ class Node:
     state: NodeState = NodeState.UP
     behaviour: NodeBehaviour = NodeBehaviour.HONEST
     data_drop_probability: float = 0.0
+    #: Free-text name the node announces about itself. It is *attacker-controlled*
+    #: data: a malicious node may put anything in here, including text shaped like
+    #: instructions to an LLM (scenario S7, threat C4). Nothing in the simulator
+    #: reads it -- it exists so the telemetry tools have a field that must be
+    #: carried to the agents marked as untrusted. Empty means "use node-<id>".
+    hostname: str = ""
 
     @property
     def is_up(self) -> bool:

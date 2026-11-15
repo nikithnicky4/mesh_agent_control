@@ -518,3 +518,45 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   collapses to about 0.05 around t=175-215 s and then climbs back to 0.8 — although nothing
   repaired the blackhole and no controller is running. What moved? And why does that make
   "time to isolate the attacker" a better metric for RQ3 than "recovery time"?
+
+## Day 3, Step 1 — `agents/tools.py`: the agents' only window on the mesh
+
+- **Built:** `src/agents/tools.py` — `get_link_stats(node)`, `get_neighbors(node)`,
+  `probe_path(src, dst, n)` and a combined `snapshot()`, plus `tests/test_tools.py`
+  (84 → **101** tests). `simulation.py` gained `start()` / `advance_to()` / `result()` so a
+  run can be paused: the controller loop will observe, decide and apply *between* two
+  advances, with no simulated time passing while it thinks (D1).
+- **Concept — control plane vs data plane.** `get_link_stats` is built from OGM receptions,
+  so it can only ever say whether a neighbour's *broadcasts* arrive. `probe_path` sends real
+  data packets, so it is the only tool that can notice that data does not. Under S4 the two
+  disagree completely: TQ to the attacker is > 0.9 and its path TQ is > 0.9, while every
+  probe from behind it is lost. That disagreement *is* the paper's contribution, and it is
+  now an executable test rather than a sentence.
+- **Concept — localisation without a new tool.** A node that is the *destination* of a probe
+  does not forward it, so a blackhole answers probes addressed to itself and eats everything
+  addressed past it. Probing each hop along the path in turn, the last destination that still
+  answers sits immediately before the culprit. Composing the three given tools is enough; no
+  fourth tool, and no peek at ground truth, is needed.
+- **Concept — why interference and a grayhole are separable at all.** Both lose part of the
+  traffic, so PDR cannot tell them apart (0.74 vs 0.81 on Day 2). But interference damages
+  OGMs too, so TQ falls (measured: TQ 0.74 inside the noisy patch), while a grayhole is
+  honest on the control plane, so TQ stays > 0.9. The pair (TQ, probe loss) separates them;
+  either signal alone does not. H1 rests on exactly this.
+- **Concept — measuring must not change the measured.** Probes use their own RNG seeded from
+  `run seed + 10000`. Had they shared the simulator's stream, firing 25 probes would shift
+  every later link-loss draw, so a controller that probes a lot would quietly face a
+  different fault than one that probes little, and every comparison between them would be
+  confounded. Tested by running the same seed in two halves, with and without 500 probes in
+  the middle, and requiring an identical summary.
+- **Supervisor question:** "Your probe function walks the real network object, including the
+  attacker's drop probability. Isn't that cheating?" **Answer:** no — that is the radio and
+  the attacker *acting on* the packet, which is physics, not information. The test is what
+  leaves the function: only "delivered" or "not". `forward_packet` computes a drop reason
+  (`blackhole`, `grayhole`, `link_loss`) for the metrics, and the probe throws it away. A
+  test serialises a whole snapshot in S1, S2, S4 and S5 and asserts that no cause word
+  appears anywhere in it; if that test ever fails, every diagnosis number in the paper is
+  void.
+- **Check question (answer before the next step):** telemetry reports a node that died 5 s
+  ago as still present, with TQ ≈ 0.5. I could have made `get_link_stats` read the true link
+  graph and report it as gone immediately. Name the two results that would have been
+  destroyed by that "improvement" — one about RQ2, one about the OGM interval action.

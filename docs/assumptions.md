@@ -34,7 +34,18 @@ its own limits. Status: `planned` = agreed in the project plan, not implemented 
 | C1 | The attacker is an **insider node** already part of the mesh (no key compromise, no Sybil, no jamming). | Matches the gap in related work: a routing-honest / data-dishonest node that TQ cannot detect. | planned |
 | C2 | **Blackhole** forwards OGMs normally but drops 100% of forwarded *data*; **grayhole** drops a fraction (30-50%). An attacker never drops the packets it generates itself. | Blackhole is the clear case, grayhole the ambiguous one that overlaps with interference (S6). Dropping its own traffic would harm nobody and is not part of the threat model. | implemented |
 | C3 | The attacker does not adapt to the controller (no game-theoretic reaction). | Keeps the result interpretable; adaptive attackers are future work. | planned |
-| C4 | Telemetry returned by tools is **untrusted**: values and free-text fields (hostname, log text) may be attacker-controlled (S7 prompt injection). | This is the security contribution of the safety layer. | planned |
+| C4 | Telemetry returned by tools is **untrusted**: values and free-text fields (hostname, log text) may be attacker-controlled (S7 prompt injection). | This is the security contribution of the safety layer. | implemented (carrier), planned (S7) |
+
+## T. Telemetry tools (what a controller or an agent may observe)
+
+| # | Assumption | Reason | Status |
+|---|---|---|---|
+| T1 | A probe is **one-way**: it counts as delivered when it reaches the destination; no reply path is simulated. | The monitoring host learns out of band what each node received. A real `ping` would need the reply to survive as well and would show roughly twice the loss of a data packet over the same path, which would make probe loss and PDR incomparable - and comparing them is exactly how a data-plane fault is told apart from a control-plane one. | implemented |
+| T2 | Probe packets cost **no airtime**: the model has no medium contention, so their only cost is their count, reported per run as `probe_packets_sent`. | Keeps the frozen definition of control overhead (OGM bytes, preregistration §3) untouched while still reporting what the measurement cost. A real deployment would pay airtime for probes; stated as a limitation. | implemented |
+| T3 | Telemetry is **instantaneous**: a whole snapshot is taken at one simulated instant, and no simulated time passes while a controller observes, thinks or applies (D1). | Otherwise the LLM arms would lose packets for being slow, i.e. the comparison would measure API speed rather than control quality. Real decision latency is logged separately for RQ4. | implemented |
+| T4 | A route between two **non-gateway** nodes is spliced from their two gateway routes at their first common node. | The routing table is one shortest-path tree rooted at the gateway, so this is the path that tree already implies - it invents no second routing computation. Needed because localising a fault means probing *intermediate* nodes, not only the gateway. | implemented |
+| T5 | Tools expose **no ground truth**: never `Node.state`, `Node.behaviour`, `data_drop_probability`, the true link graph, or a packet's drop reason. A probe reports that nothing arrived, never who ate it. | A tool that reported the cause would answer RQ1 for free. Enforced by a test that serialises a whole snapshot in every scenario and asserts no cause word appears in it. | implemented |
+| T6 | Probes draw from a **separate RNG** (run seed + 10000), never the simulation's own stream. | Otherwise the act of measuring would shift every later random draw, so a controller that probes more would face a different fault realisation than one that probes less, and the comparison would be confounded. Tested: a run with 500 extra probes at the half-way point produces an identical summary. | implemented |
 
 ## D. Agents and cost
 

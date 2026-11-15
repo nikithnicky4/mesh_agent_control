@@ -99,9 +99,18 @@ class TQTable:
         span = min(self.window_s, max(now, ogm_interval_s))
         return max(1, round(span / ogm_interval_s))
 
+    def received_count(self, receiver: str, sender: str, now: float) -> int:
+        """How many of ``sender``'s OGMs ``receiver`` still has inside the window.
+
+        Public because the telemetry tools report it next to the TQ value: "9 of 10
+        expected OGMs arrived" is evidence an agent can reason about, while the
+        ratio alone hides whether the window was full.
+        """
+        return len(self._prune((receiver, sender), now))
+
     def tq(self, receiver: str, sender: str, now: float, ogm_interval_s: float) -> float:
         """Link quality in [0, 1] that ``receiver`` currently attributes to ``sender``."""
-        received = len(self._prune((receiver, sender), now))
+        received = self.received_count(receiver, sender, now)
         expected = self.expected_count(now, ogm_interval_s)
         return min(1.0, received / expected)
 
