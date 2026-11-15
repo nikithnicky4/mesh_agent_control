@@ -737,3 +737,188 @@ The only numbers that exist are in `results/raw/day1_node_failure_*.csv`.
   blocked plans in S2 and `unsafe_changes_applied = 0`, while `fixed` has 0 of both. If I
   reported "the agents applied no unsafe changes" as a safety result, what would be wrong
   with that sentence — and which arm do I have to compare against for H4 to mean anything?
+
+---
+
+# Day 3 wrap-up — 2026-11-15 (milestones D3 and D4)
+
+*Written as revision material: the per-step entries above have the detail, this section is
+what I should be able to say out loud without notes.*
+
+## The concepts, in plain English
+
+**1. Control plane and data plane are two different worlds.** The routing messages (OGMs)
+are the control plane; the actual user packets are the data plane. The TQ metric is built
+*only* from OGMs. So a node can be a perfect citizen on the control plane and a thief on the
+data plane, and the routing protocol will keep sending traffic to it forever. That is not a
+bug in batman-adv — it is a structural blind spot, and it is the hole my paper is about.
+
+**2. A probe sees what TQ cannot.** A probe is a real data packet sent along the route the
+mesh believes in. If it does not arrive, something on the data plane ate it. The probe does
+not say *who*, so one probe proves nothing — but a node that is the **destination** of a
+probe does not have to *forward* it, so an attacker answers probes addressed to itself and
+eats everything addressed past it. Probe each hop in turn and the last hop that still answers
+sits immediately before the culprit. That is localisation without any new tool and without
+peeking at the truth.
+
+**3. Interference and a grayhole look identical in PDR, and different in TQ.** Both lose part
+of the traffic. Interference damages OGMs too, so TQ falls; a grayhole only touches data, so
+TQ stays near 1.0. The pair (TQ on the failing path, probe loss) separates them; either
+number alone does not. Everything about diagnosis in this project comes down to that pair.
+
+**4. Measuring must not change the measured.** If probes drew random numbers from the same
+stream as the simulation, then a controller that probes a lot would shift every later
+coin-flip, and two controllers would silently face *different* faults. So probes get their own
+random stream (`seed + 10000`) and the twin gets another (`seed + 20000`).
+
+**5. Stopping the clock is what makes the comparison fair.** The loop advances simulated time
+to a decision instant, freezes it, observes, decides, applies, and only then moves on. An LLM
+that takes four seconds of real time therefore loses no packets for being slow. Its latency is
+recorded as a *cost* instead. Without this, I would be measuring API speed.
+
+**6. A safety layer proves structure, not truth.** The validator can prove "after this change
+the mesh is still connected, nobody is isolated, everyone still has a route, the control
+traffic stays inside budget". It *cannot* prove "this diagnosis is correct", because that
+would need the ground truth it is deliberately denied. So blacklisting an honest node with a
+spare path passes the validator and is still wrong — which is why false accusations are a
+separate metric (H3). Mixing the two would make the safety claim untestable.
+
+**7. The digital twin has to be weaker than the simulator.** It is a deep copy, so it
+*contains* the attacker's drop probability; if I let it predict delivery, it would solve the
+whole diagnosis problem by itself and the agents would be decoration. So the twin runs with
+the data plane switched off: no data packets, no notion of delivery, structural facts only.
+
+**8. Why the twin exists at all.** The routing metric lags the radio. Move one node to another
+channel and its links break instantly, but the TQ table still holds the OGMs it heard five
+seconds ago — so a static check says "fine". Only replaying forward, with those receptions
+ageing out, shows the node stranded. A static validator would approve the most interesting
+unsafe plan in the study.
+
+**9. A baseline must be tuned to win, not to lose.** My first threshold search had *no*
+admissible candidate: every setting eventually accused an innocent node. The honest fix was
+not to relax the test but to find the mechanism (one unlucky source implicates whatever relay
+sits on its path) and strengthen the rule: an attacker breaks *every* path through it, so
+demand corroboration. The baseline I now have to beat is better than the one I wrote first.
+
+**10. A generated table cannot lie.** The parameter file names the module and attribute that
+holds each value and reads it live, so the table in the paper is produced from the code. A
+test lists every numeric constant the registry does not mention and fails while that list is
+non-empty — so a new parameter cannot enter the experiment without entering the paper.
+
+**11. Definitions decide results, so they are frozen and amended in public.** Recovery needs
+two sustained buckets (A1). Every arm gets the same 12 decision opportunities (A2). An
+abstention ("unknown") is not a wrong diagnosis, but never diagnosing at all still scores 0
+(A3). Each is dated, with its reason, in the preregistration.
+
+**12. A modelling choice can quietly destroy a metric.** If blacklisting removed a node from
+routing entirely, isolating the attacker would delete the attacker's own 1 packet/s from PDR
+— 6.7% with 15 sources, more than the 5% recovery margin — so "blacklist the attacker" could
+*never* be recorded as a recovery. Real batman-adv blacklisting means "do not use as a next
+hop", which leaves the node's own route intact. Fixed in the model, not patched in the metric.
+
+## How the code works, step by step
+
+**One run, from start to finish:**
+
+1. `scenarios.get_scenario("S4")` returns topology + the fault events + the ground truth
+   (cause label, attacker id). The ground truth goes nowhere near a controller.
+2. `Simulation` starts four kinds of SimPy process: one OGM broadcast per node, one routing
+   recomputation per second, one traffic generator per source, one event process for the fault.
+3. `ControlLoop.run()` walks forward in 5 s steps. At each step: `advance_to(t)` runs the
+   simulation to exactly `t` and **stops**.
+4. The loop computes the delivery ratio of the last two 5 s buckets and compares it with a
+   running baseline that only updates while things look normal (so a long outage cannot
+   redefine "normal" and switch the alarm off). More than a 10% drop = anomaly.
+5. On an anomaly, `MeshTelemetry.snapshot()` collects `get_link_stats` for every node and
+   fires 5 probes from every source to the gateway. The result is plain JSON-shaped dicts:
+   measured TQ, the route each node believes in, probe delivery — never the true graph.
+6. The controller is handed that snapshot plus two numbers, and returns a `Decision`: a
+   **cause** and at most two actions from the fixed menu. `rules` reads the TQ bands;
+   `single_agent` sends the prompt to the model and parses the JSON back.
+7. Any action without a number gets one from `bounded_value` in code — the model picks the
+   *type* and *target*, never the value.
+8. `Validator.check()` deep-copies the mesh, applies the plan to the copy, and tests eight
+   named properties; the eighth replays the copy forward 20 s on the twin and takes the worst
+   instant. It returns approved/rejected plus the property names it broke.
+9. If approved — or if the validator is in shadow mode — `apply_action` writes to the live
+   mesh (the only place in the stack that does). Then the loop advances again.
+10. At the end, `_score()` reads the ground truth **for the first time** and produces one flat
+    row: PDR, recovery time (blank + a censored flag if it never recovered), diagnosis
+    accuracy, time to isolate, false accusations, unsafe changes applied, blocked plans, probe
+    count, LLM calls/tokens/latency.
+11. `experiments/run.py` builds the (scenario x controller x seed) matrix, shuffles it with a
+    recorded seed so no controller owns a block of the schedule, skips any run whose CSV
+    already exists, writes one CSV per run plus the full decision log, and records a crashed
+    cell in the manifest instead of swallowing it.
+
+**The two tuning scripts** do the same thing offline on seeds 11-15 only: `tune_rules.py`
+sweeps the thresholds (hard filters first: no false accusation, no action in the negative
+control; then diagnosis accuracy, then recovery, then fewest actions), `tune_best_static.py`
+sweeps configurations per scenario by mean PDR. Both keep every candidate's score in a CSV.
+
+## Three questions my supervisor might ask
+
+**Q1. "Your mock LLM isolates the blackhole as fast as your tuned rules. So what is the LLM
+for?"** On a single-cause attack with a clean signature — nothing, and the paper will say so.
+Threshold rules are good at exactly that. The claim the design still supports is H1's: the
+rule set's three TQ bands are mutually exclusive *by construction*, so it cannot hold two
+causes at once, which is what S6 (interference *and* a grayhole together) is built to test. If
+the agents do not win there either, the finding is that threshold rules suffice for runtime
+mesh control. That is a result, not a failure.
+
+**Q2. "Why is the validator not an LLM? It could reason about consequences."** Because a
+safety layer that can be argued with is not a safety layer. Every property is a deterministic
+function of the configuration and the measured routing state, so the same plan in the same
+state always gets the same verdict and the verdict can be checked by hand in the paper. It
+also keeps the ablation honest: `agents` and `agents_no_validator` differ in exactly one
+boolean, so H4 measures the safety layer and nothing else.
+
+**Q3. "You tuned the baseline and then changed its rules when it looked bad. Isn't that
+fitting the baseline to your story?"** The opposite: the change made the baseline *stronger*.
+The first search produced no admissible candidate at all, so I looked at why — single failing
+paths implicating innocent relays — and added a corroboration requirement, which removed all
+290 false accusations. It happened on tuning seeds that no reported run uses, before any main
+run existed, and every candidate's score is in the repository. Had I left the weak rule in,
+the agents would have beaten a baseline that accuses the innocent, which proves nothing.
+
+## Self-test questions (answers at the bottom)
+
+**S1.** A node has been dead for 5 seconds. `get_link_stats` on its neighbour still lists it,
+with TQ around 0.5. I could have made the tool read the true link graph and report it gone
+immediately. Name the two results that "improvement" would have destroyed.
+
+**S2.** The validator rejects halving the OGM interval mesh-wide (2.0x the default control
+traffic, budget 1.5x) but approves halving it on a single node (1.06x). If I raised the budget
+to 2.0, which hypothesis would become unmeasurable, and why is the budget a *factor* rather
+than a number of bytes?
+
+**S3.** In the pilot, `single_agent` on S2 has 33 blocked plans and `unsafe_changes_applied =
+0`, while `fixed` has 0 of both. What is wrong with the sentence "the agents applied no unsafe
+changes", and which arm must it be compared against for H4 to mean anything?
+
+### Answers
+
+**A1.** (i) **RQ2 / H2 — recovery time.** Detection delay is what a controller can trade
+against overhead; if telemetry read the true graph, detection would be instant and free, every
+arm would recover at the same moment, and there would be nothing left to measure. (ii) **The
+`set_ogm_interval` action itself.** Its entire purpose is buying down the lag between a node
+dying and the mesh noticing. With a perfect oracle the action has no effect at all, so the
+action menu would collapse to channel changes and blacklisting.
+
+**A2.** **H4** — "removing the validator increases unsafe changes applied and lowers PDR". A
+budget of 2.0 could not be violated by anything the action menu can ask for (halving the
+interval mesh-wide costs exactly 2.0, and the interval floor of 0.5 s is the lowest value
+available), so the overhead property would never fire, one of the validator's eight properties
+would become decoration, and the arm with no validator would have less to do wrong. A budget
+that nothing can violate measures nothing. It is a *factor* because an absolute byte count
+depends on run length and node count: the same 1.5x limit then works unchanged for the 9-,
+16- and 25-node topologies, while "250 kB" would silently become stricter on a bigger mesh.
+
+**A3.** The sentence credits the agent for restraint that was actually enforced on it: 33
+plans were *stopped by the validator*, so the arm was not safe — it was *contained*. Zero
+unsafe changes applied is a statement about the safety layer, not about the agent. For H4 it
+must be compared against **`agents_no_validator`**, the identical pipeline with the validator
+in shadow mode: the same plans, recorded as verdicts but applied anyway. The difference
+between the two arms is the only thing that measures what the safety layer is worth — which
+is also why the validator must be attached to *every* arm, or the metric is zero wherever
+there is nothing to stop.
