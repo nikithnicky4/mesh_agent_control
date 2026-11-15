@@ -58,6 +58,18 @@ ANOMALY_PDR_DROP = 0.10
 #: loss is a 33 % "drop" and every controller would chase noise.
 ANOMALY_MIN_PACKETS = 10
 
+#: Weight of the newest measurement in the running baseline the check compares against.
+#: The baseline is updated **only while no anomaly is active**, so a long outage cannot
+#: slowly redefine "normal" downwards and switch the trigger off while the mesh is
+#: still broken.
+ANOMALY_BASELINE_ALPHA = 0.2
+
+#: Decision opportunities per run, for **every** controller, not only the LLM ones.
+#: The preregistration caps agent invocations at 12 to bound LLM cost; giving the
+#: baselines unlimited opportunities while the agents get 12 would hand the baselines
+#: an advantage that has nothing to do with how either decides. See amendment A2.
+DECISION_BUDGET = 12
+
 # --- The validator (box 4 of Fig. 1), deterministic Python --------------------
 
 #: Most configuration changes one approved plan may contain. A plan that rewires
@@ -228,6 +240,12 @@ PARAMETERS: tuple[Parameter, ...] = (
     Parameter("Anomaly trigger: minimum packets", "meshsim.parameters",
               "ANOMALY_MIN_PACKETS", "-", "below this a single loss is a large ratio",
               "Control"),
+    Parameter("Anomaly baseline smoothing", "meshsim.parameters",
+              "ANOMALY_BASELINE_ALPHA", "-",
+              "baseline updated only while no anomaly is active, so an outage cannot redefine normal",
+              "Control"),
+    Parameter("Decision opportunities per run", "meshsim.parameters", "DECISION_BUDGET",
+              "per run", "same cap for every controller (amendment A2)", "Control"),
     Parameter("Max changes per approved plan", "meshsim.parameters",
               "MAX_CHANGES_PER_ROUND", "-", "validator property; keeps effects attributable",
               "Control"),
@@ -236,6 +254,27 @@ PARAMETERS: tuple[Parameter, ...] = (
               "Control"),
     Parameter("Digital twin replay horizon", "meshsim.parameters", "TWIN_REPLAY_S",
               "s", "two TQ windows: long enough for routing to react", "Control"),
+    Parameter("Digital twin sample interval", "meshsim.twin", "TWIN_SAMPLE_INTERVAL_S",
+              "s", "the worst instant over the horizon decides, not the final one", "Control"),
+    Parameter("Digital twin RNG seed offset", "meshsim.twin", "TWIN_SEED_OFFSET",
+              "-", "separate stream, so validating a plan cannot perturb the run", "Control"),
+
+    # --- Tuned rule baseline (experiments/tune_rules.py) ----------------------
+    Parameter("Rules: TQ at or below which a neighbour is gone", "controllers.rules",
+              "RULES_TQ_DEAD", "-", "grid-searched on the tuning seeds", "Rules"),
+    Parameter("Rules: TQ at or above which a link is healthy", "controllers.rules",
+              "RULES_TQ_HEALTHY", "-", "grid-searched on the tuning seeds", "Rules"),
+    Parameter("Rules: failing-probe delivery ratio", "controllers.rules",
+              "RULES_PROBE_BAD", "-", "grid-searched on the tuning seeds", "Rules"),
+    Parameter("Rules: cooldown after a change", "controllers.rules",
+              "RULES_COOLDOWN_ROUNDS", "rounds",
+              "one action needs time to show its effect before the next", "Rules"),
+    Parameter("Rules: failing paths needed to accuse", "controllers.rules",
+              "RULES_MIN_FAILING_PATHS", "paths",
+              "corroboration: one failing path is noise, not an attacker", "Rules"),
+    Parameter("Rules: action on a diagnosed failure", "controllers.rules",
+              "RULES_FAILURE_ACTION", "-",
+              "grid-searched; 'none' means re-routing is left to recover by itself", "Rules"),
 
     # --- Agents and experiment ------------------------------------------------
     Parameter("Agent invocation budget", "meshsim.parameters", "AGENT_INVOCATION_BUDGET",
@@ -271,7 +310,9 @@ _SCANNED_MODULES = (
     "meshsim.metrics",
     "meshsim.scenarios",
     "meshsim.parameters",
+    "meshsim.twin",
     "agents.tools",
+    "controllers.rules",
 )
 
 

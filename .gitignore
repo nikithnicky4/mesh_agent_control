@@ -20,7 +20,17 @@ Thumbs.db
 desktop.ini
 
 # --- results ---
-# Raw results and LLM logs ARE tracked on purpose (reproducibility, never delete).
+# Raw results ARE tracked on purpose (reproducibility, never delete).
 # Only scratch files are ignored.
 *.tmp
 scratch/
+
+# --- LLM prompt logs ---
+# Every prompt and response is logged per run (logs/llm/<run_id>.jsonl). While the
+# pipeline is driven by the deterministic MOCK backend these files are large,
+# regenerable development artefacts, so they stay out of git. The logs of the final
+# runs with the frozen real model are the auditable record of the results and must be
+# committed deliberately:  git add -f logs/llm/<run_id>.jsonl
+logs/llm/*.jsonl
+# logs/runs/<run_id>.json (every decision, verdict and applied action) IS tracked:
+# it is the audit trail behind every number in the results, and it is small.

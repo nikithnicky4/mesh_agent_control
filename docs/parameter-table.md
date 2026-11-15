@@ -75,9 +75,24 @@ Generated from the code by
 | Controller check interval | 5 | s | one metrics bucket (D2: event-triggered, not every second) |
 | Anomaly trigger: relative PDR drop | 0.1 | - | calibrated on the negative control, tuning seeds |
 | Anomaly trigger: minimum packets | 10 | - | below this a single loss is a large ratio |
+| Anomaly baseline smoothing | 0.2 | - | baseline updated only while no anomaly is active, so an outage cannot redefine normal |
+| Decision opportunities per run | 12 | per run | same cap for every controller (amendment A2) |
 | Max changes per approved plan | 2 | - | validator property; keeps effects attributable |
 | Control overhead budget | 1.5 | x default | validator property; 2.0 would allow halving the interval mesh-wide |
 | Digital twin replay horizon | 20 | s | two TQ windows: long enough for routing to react |
+| Digital twin sample interval | 1 | s | the worst instant over the horizon decides, not the final one |
+| Digital twin RNG seed offset | 20000 | - | separate stream, so validating a plan cannot perturb the run |
+
+## Rules
+
+| Parameter | Value | Unit | Source |
+|---|---|---|---|
+| Rules: TQ at or below which a neighbour is gone | 0.5 | - | grid-searched on the tuning seeds |
+| Rules: TQ at or above which a link is healthy | 0.8 | - | grid-searched on the tuning seeds |
+| Rules: failing-probe delivery ratio | 0.4 | - | grid-searched on the tuning seeds |
+| Rules: cooldown after a change | 3 | rounds | one action needs time to show its effect before the next |
+| Rules: failing paths needed to accuse | 3 | paths | corroboration: one failing path is noise, not an attacker |
+| Rules: action on a diagnosed failure | none | - | grid-searched; 'none' means re-routing is left to recover by itself |
 
 ## Experiment
 

@@ -105,29 +105,109 @@ pre-fault PDR of 0.911. S2 and S5 produced similar aggregate delivery ratios, co
 that packet delivery alone does not separate interference from a grayhole, which is the
 ambiguity scenario S6 is built on.
 
-## Planned: environment record and central parameter config
+## Environment record and the central parameter file
 
-*(agreed 2026-11-12, to be implemented with the experiment runner on D3 — before the
-controllers exist, because once three controllers are written the parameters multiply and a
-single parameter table stops being extractable.)*
+**Per-run environment record.** Every run wrote one environment record, flattened into the
+run's own CSV row with an `env_` prefix: CPU model and core counts, total RAM, OS and
+version, Python version and implementation, the version of every tracked library, the
+**git commit hash** with a dirty flag, the LLM provider host, model id and whether a key was
+present, and a UTC timestamp. Runs were spread over several days, so before any two runs
+were pooled it was possible to prove they came from the same code and the same model
+(threat L2). The record deliberately omits the API key, the machine name and the user name:
+none is needed to reproduce a run, and all run records are published with the repository.
 
-**Per-run environment record.** Every run will write one `environment` record next to its
-CSV containing: CPU model and core count, total RAM, OS and version, Python version, the
-version of every pinned library, the **git commit hash** (plus a dirty flag), the LLM
-provider, model id and temperature, and the UTC timestamp. Purpose: runs are spread over
-several days, so before any two runs are pooled it must be possible to prove they came from
-the same code and the same model (threat L2 in `docs/threats-to-validity.md`). It needs
-`psutil` for the RAM figure; `psutil` and `scipy` are not yet pinned in `requirements.txt`
-and must be added deliberately **before the pilot**, not after.
+**One central parameter file.** All parameters of the experiment were collected in
+`src/meshsim/parameters.py` and exported to `docs/parameter-table.md` and
+`results/raw/parameters.csv` by one command. The file was built as a *registry* rather than
+a copy: each entry names the module and attribute that holds the value and reads it live, so
+the table in the paper is generated from the code and cannot drift from it. A governance
+test lists every numeric module-level constant in the simulator that the registry does not
+mention and fails while that list is non-empty, so a new parameter cannot enter the
+experiment without also entering the paper's table. Parameters with no other home - the
+controller check interval, the anomaly trigger, the validator's limits, the agent budget and
+the seed lists - were defined in that file.
 
-**One central parameter config.** All simulation and controller parameters will live in a
-single file (`src/meshsim/parameters.py`, one frozen dataclass tree), which every module
-reads instead of defining its own module-level constant. It will expose `to_table()`,
-exporting the parameter table of the paper directly to `docs/parameter-table.md` and to
-`results/raw/parameters.csv`, so the table in the paper can never drift from the values the
-code actually ran with. The constants currently living in `network.py`, `protocol.py`,
-`traffic.py`, `metrics.py` and `simulation.py` will move there and be re-exported for
-compatibility.
+## Controllers
+
+All controllers implemented one interface and were driven by one control loop, so the arms
+of the comparison differed only in how they decided. Each controller received the same
+observation (the telemetry snapshot plus the delivery ratio the gateway had counted over the
+last two 5 s buckets and a running baseline), was asked at most 12 times per run
+(`DECISION_BUDGET`), and returned a **diagnosed cause** together with at most
+`MAX_CHANGES_PER_ROUND` actions from a fixed menu (`set_ogm_interval`, `set_tx_power`,
+`set_channel`, `blacklist_neighbor`, `no_action`). A cause was part of the interface rather
+than of the agents alone, because diagnosis accuracy is compared *between* the agents and
+the tuned rules (H1). Where a planner named an action type without a value, the value was
+supplied by bounded rules in code (halve the OGM interval while a fault persists and relax
+it towards the default otherwise; raise transmit power only; rotate to the next allowed
+channel), so that every applied number was auditable and no model was asked to tune a
+parameter numerically.
+
+**fixed** never changed anything. **rules** read the TQ values along the paths whose probes
+were failing and used three contiguous bands: a near-zero link meant a node had gone silent
+(`failure`); a degraded but living link meant interference, answered by moving the whole mesh
+to another channel; links that were all healthy while probes failed meant a node that
+forwarded control messages and discarded data (`blackhole` if nothing arrived, `grayhole`
+otherwise), answered by blacklisting the relay common to the failing paths. An accusation
+required corroboration from at least `RULES_MIN_FAILING_PATHS` failing paths.
+**best_static** was told which scenario it was in - the only arm that was - and applied the
+configuration a grid search had found best for that scenario, then never acted again; it is
+reported as a hindsight ceiling and is not part of any hypothesis test.
+
+**Tuning.** The rule thresholds were chosen by grid search on the tuning seeds (11-15),
+which are disjoint from every seed used in a reported run. Candidates that produced any
+false accusation, or any action in the negative control, were discarded outright; the
+remainder were ranked by mean diagnosis accuracy, then by mean recovery time, then by the
+number of actions applied. Every candidate's score was written to
+`experiments/configs/rules_tuning.csv`. The best_static grid (OGM interval 0.5-5 s x
+transmit power 15/20 dBm x channel 1/6) was searched the same way, on the same seeds,
+maximising mean PDR per scenario, and recorded in
+`experiments/configs/best_static_search.csv`.
+
+## Validator and digital twin
+
+The validator was plain Python with no model call, so that the same plan in the same state
+always received the same verdict. It checked eight named properties: `action_legal`,
+`gateway_protected`, `plan_size`, `connectivity`, `no_isolated_node`, `routes_exist`,
+`overhead_budget` and `twin_replay`. The first seven were evaluated on a deep copy of the
+mesh with the plan applied; the control-traffic budget was expressed as a multiple of the
+all-defaults OGM rate (1.5x), which made it independent of node count and run length.
+
+The eighth property replayed the plan forward on a **digital twin** - a deep copy of the
+network and the TQ table, continued from the current simulated instant for 20 s and sampled
+every second, the worst sample deciding. The replay was necessary because the routing metric
+lags the radio: moving a single node to another channel breaks its links immediately, but
+the TQ table still holds the OGMs it received seconds earlier, so a static route check
+approves the plan and only a forward replay sees the node end up with no route. The twin ran
+**with the data plane switched off**, so it had no notion of delivery and could not
+distinguish an attacker from an honest relay; the validator read only structural facts from
+it. This was deliberate: a twin asked to predict delivery would have diagnosed the attack
+itself, and the agents would then have been measuring the safety layer.
+
+The validator was attached to every arm. For the baselines and the no-validator ablation it
+ran in **shadow mode**: it recorded a verdict and the loop applied the plan regardless, and
+an action applied against a verdict was counted as an unsafe change applied. Without that,
+the metric would have been identically zero for every arm that has no safety layer and H4
+would have had nothing to compare.
+
+## Control loop and experiment runner
+
+One run proceeded as follows: the simulation was advanced to the next decision instant and
+**stopped**; the delivery ratio of the last two buckets was compared against a running
+baseline that was updated only while no anomaly was active; if it had fallen by more than
+10 % the telemetry snapshot was taken and the controller was asked; its plan was validated
+and, if approved (or if the validator was in shadow mode), applied; then the simulation was
+advanced again. No simulated time passed while a controller observed, decided or acted, so
+the wall-clock cost of an LLM call could not reduce its PDR - decision latency was recorded
+separately as a cost.
+
+The runner built the matrix of (topology, scenario, controller, seed) cells, shuffled it with
+a recorded order seed so that no controller occupied a contiguous block of the schedule, and
+wrote **one CSV per run**; a cell whose file already existed was skipped, which made the
+matrix resumable. The full decision log of every run - every observation point, diagnosis,
+plan, verdict and applied action - was written to `logs/runs/<run_id>.json`. A cell that
+raised was recorded as failed in `results/raw/manifest.jsonl` and the remaining cells
+continued, so a missing row is visible in the analysis rather than silently absent.
 
 ## Simulation parameters (filled in as they are implemented)
 

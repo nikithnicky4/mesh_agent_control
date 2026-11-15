@@ -55,8 +55,13 @@ class SimConfig:
     per_hop_delay_s: float = PER_HOP_DELAY_S
     metrics_bucket_s: float = DEFAULT_BUCKET_S
     seed: int = 0
-    #: Which nodes send data. None = every live node except the gateway.
+    #: Which nodes send data. None = every live node except the gateway;
+    #: an empty sequence means no data plane at all (used by the digital twin).
     sources: Sequence[str] | None = None
+    #: Simulated time the run starts at. Non-zero only for the digital twin, which
+    #: continues a live run from the instant it was copied, so that the TQ window's
+    #: absolute timestamps stay meaningful.
+    start_time_s: float = 0.0
 
 
 @dataclass
@@ -94,7 +99,7 @@ class Simulation:
         self.network = network
         self.config = config or SimConfig()
         self.events = sorted(events, key=lambda event: event.time_s)
-        self.env = simpy.Environment()
+        self.env = simpy.Environment(initial_time=self.config.start_time_s)
         # A single seeded RNG for every random draw in the run (OGM reception, link
         # loss, attacker drops, process jitter), so a run is reproducible from its seed.
         self.rng = random.Random(self.config.seed)
@@ -103,6 +108,9 @@ class Simulation:
         self.routing = RoutingTable(gateway=self._gateway_id())
         self.events_applied: list[tuple[float, str]] = []
         self._started = False
+        #: Nodes no path may run *through* (see ``compute_routes``). A controller adds
+        #: to this set by applying a ``blacklist_neighbor`` action; nothing else writes it.
+        self.blacklist: set[str] = set()
 
     # --- public API -----------------------------------------------------------
 
@@ -180,7 +188,7 @@ class Simulation:
 
     def _event_process(self):
         """Apply each scheduled fault at its time."""
-        now = 0.0
+        now = self.config.start_time_s
         for event in self.events:
             if event.time_s > now:
                 yield self.env.timeout(event.time_s - now)
@@ -204,6 +212,7 @@ class Simulation:
             self.env.now,
             gateway=self._gateway_id(),
             min_tq=self.config.min_tq,
+            blacklist=self.blacklist,
         )
 
     def _send_data_packet(self, source: str) -> None:

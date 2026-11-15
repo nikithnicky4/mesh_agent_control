@@ -165,3 +165,37 @@ the pilot would be an amendment of the same kind; after the main runs begin, non
 controller sometimes shows a recovery time (routes drift away from the attacker by chance)
 and sometimes does not. This is a property of the attack, not of the metric: it is the reason
 RQ3 measures *time to isolate the attacker* rather than inferring isolation from PDR.
+
+### A2 — 2026-11-15 — the decision budget applies to **every** controller
+
+**Change.** §4 caps *agent* invocations at 12 per run. The control loop now gives every
+arm the same cap (`DECISION_BUDGET = 12` in `src/meshsim/parameters.py`): each
+controller is asked at most 12 times per run, however cheap it is to ask.
+
+**Why.** The cap exists to bound LLM cost. Left as written, it would also have bounded
+only the LLM arms' *opportunities to act*: at a 5 s check interval a 300 s run offers
+about 40 decision points, so `rules` would have had 40 chances to react and `agents`
+12. A difference in recovery time would then partly measure the cap rather than the
+method. Capping all arms equally removes that confound and can only disadvantage the
+baselines, which is the conservative direction for H2 and H3.
+
+**Status.** Legitimate: no main run exists, no comparison has been made, and the change
+is a property of the shared loop rather than of any arm.
+
+### A3 — 2026-11-15 — an abstention is not a wrong diagnosis
+
+**Change.** §3 defines diagnosis accuracy as correct diagnoses / diagnoses made. A
+decision now counts as a *diagnosis* only when the controller names a cause; a decision
+whose cause is `unknown` (a controller inside its cooldown, or one with no diagnosis
+step at all) counts as an **abstention** and enters neither numerator nor denominator.
+The rule that a fault run with **no** diagnosis at all scores **0.0** is unchanged, so
+silence is still not neutral. Abstentions are recorded per run in their own column.
+
+**Why.** Without this, a controller that answers once correctly and then stays quiet
+during its cooldown would score 1/4 while a controller that answers once correctly and
+is never asked again would score 1/1 — the metric would be measuring how often each arm
+happened to be polled. `fixed` still scores 0.0 on every fault run, because it never
+names a cause and the no-diagnosis rule applies.
+
+**Status.** Legitimate: decided before any main run, from the structure of the metric
+and not from any observed result.

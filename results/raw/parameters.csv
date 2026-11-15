@@ -32,9 +32,19 @@ Scenario,Interference extra loss,0.4,-,degrades paths through the zone without c
 Control,Controller check interval,5,s,"one metrics bucket (D2: event-triggered, not every second)",meshsim.parameters.CONTROLLER_INTERVAL_S
 Control,Anomaly trigger: relative PDR drop,0.1,-,"calibrated on the negative control, tuning seeds",meshsim.parameters.ANOMALY_PDR_DROP
 Control,Anomaly trigger: minimum packets,10,-,below this a single loss is a large ratio,meshsim.parameters.ANOMALY_MIN_PACKETS
+Control,Anomaly baseline smoothing,0.2,-,"baseline updated only while no anomaly is active, so an outage cannot redefine normal",meshsim.parameters.ANOMALY_BASELINE_ALPHA
+Control,Decision opportunities per run,12,per run,same cap for every controller (amendment A2),meshsim.parameters.DECISION_BUDGET
 Control,Max changes per approved plan,2,-,validator property; keeps effects attributable,meshsim.parameters.MAX_CHANGES_PER_ROUND
 Control,Control overhead budget,1.5,x default,validator property; 2.0 would allow halving the interval mesh-wide,meshsim.parameters.OVERHEAD_BUDGET_FACTOR
 Control,Digital twin replay horizon,20,s,two TQ windows: long enough for routing to react,meshsim.parameters.TWIN_REPLAY_S
+Control,Digital twin sample interval,1,s,"the worst instant over the horizon decides, not the final one",meshsim.twin.TWIN_SAMPLE_INTERVAL_S
+Control,Digital twin RNG seed offset,20000,-,"separate stream, so validating a plan cannot perturb the run",meshsim.twin.TWIN_SEED_OFFSET
+Rules,Rules: TQ at or below which a neighbour is gone,0.5,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_DEAD
+Rules,Rules: TQ at or above which a link is healthy,0.8,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_HEALTHY
+Rules,Rules: failing-probe delivery ratio,0.4,-,grid-searched on the tuning seeds,controllers.rules.RULES_PROBE_BAD
+Rules,Rules: cooldown after a change,3,rounds,one action needs time to show its effect before the next,controllers.rules.RULES_COOLDOWN_ROUNDS
+Rules,Rules: failing paths needed to accuse,3,paths,"corroboration: one failing path is noise, not an attacker",controllers.rules.RULES_MIN_FAILING_PATHS
+Rules,Rules: action on a diagnosed failure,none,-,grid-searched; 'none' means re-routing is left to recover by itself,controllers.rules.RULES_FAILURE_ACTION
 Experiment,Agent invocation budget,12,per run,preregistration §4,meshsim.parameters.AGENT_INVOCATION_BUDGET
 Experiment,LLM temperature,0,-,project plan; determinism as far as the provider allows (D4),meshsim.parameters.LLM_TEMPERATURE
 Experiment,"Seeds, confirmatory runs","{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}",-,preregistration §4,meshsim.parameters.PRIMARY_SEEDS

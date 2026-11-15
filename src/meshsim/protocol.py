@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from collections.abc import Collection
 from dataclasses import dataclass, field
 
 import networkx as nx
@@ -168,6 +169,7 @@ def compute_routes(
     *,
     gateway: str | None = None,
     min_tq: float = DEFAULT_MIN_TQ,
+    blacklist: Collection[str] = (),
 ) -> RoutingTable:
     """Build the routing table that maximises path TQ towards the gateway (B3).
 
@@ -183,6 +185,17 @@ def compute_routes(
     lost on a link that no longer exists. A shorter OGM interval shrinks that gap --
     at the price of more overhead -- which is the trade-off the controllers exist to
     manage.
+
+    **Blacklist semantics (B6).** ``blacklist`` holds nodes that must not be used as a
+    next hop. Only their *outgoing* edges in the reversed graph are dropped, so no
+    path may pass *through* a blacklisted node, while the node itself keeps a route to
+    the gateway -- its neighbours still forward the traffic it originates. That is
+    what batman-adv's own blacklist does, and the distinction matters for the
+    experiment: isolating an attacker must not also delete the attacker's own traffic
+    from the denominator of PDR, or "blacklist the attacker" would look like a loss of
+    delivery instead of a repair. Blacklisting an *honest* relay still hurts, because
+    every node that reached the gateway only through it now has no route at all --
+    which is the cost of a false accusation (H3) and what the validator must prevent.
     """
     gateway_id = gateway if gateway is not None else network.gateway_id
     if gateway_id is None:
@@ -191,9 +204,14 @@ def compute_routes(
     # Directed, because tq(u, v) is u's local estimate and tq(v, u) is v's; the two
     # are separate measurements even though the link itself is symmetric (A4).
     reverse = nx.DiGraph()
+    banned = set(blacklist)
     for receiver, sender in tq_table.links(now):
         quality = tq_table.tq(receiver, sender, now, network.node(sender).ogm_interval_s)
         if quality <= min_tq or quality <= 0.0:
+            continue
+        # A blacklisted node may not be used as a *next hop* by anybody, but it keeps
+        # its own route out: see the note on blacklist semantics in the docstring.
+        if sender in banned:
             continue
         # The usable hop is receiver->sender (the receiver heard that sender). It is
         # added reversed, so that one Dijkstra run from the gateway gives every
