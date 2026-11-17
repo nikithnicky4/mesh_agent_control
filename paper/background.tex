@@ -1,0 +1,378 @@
+%% Weekly submission (revision): Background.
+%% Seminar paper, 5766S Masterseminar Security Engineering, University of Passau.
+%%
+%% This is a revision of the Background submitted earlier. It keeps that text
+%% where it still holds and changes it where the project moved on:
+%%   - the routing subsection now covers batman-adv and its TQ metric, which the
+%%     whole study depends on and which the earlier version never introduced;
+%%   - reinforcement learning is reduced to the motivating contrast it actually
+%%     serves, since no part of this work uses it;
+%%   - the agent subsection no longer presents ReAct as the architecture, since
+%%     the design uses fixed roles and a deterministic checker, not a tool loop;
+%%   - a new subsection covers guardrails for agents that act on a system;
+%%   - "selective forwarding" is tied to the term grayhole, used throughout.
+%%
+%% Compiles on Overleaf with pdfLaTeX in a single pass: the bibliography is
+%% embedded, so BibTeX never has to run.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+
+\begin{document}
+
+\title{Background\\[2pt]
+\large Control of Mesh Networks Using LLM-Based Agents}
+
+\author{\IEEEauthorblockN{Nikith Boddu}
+\IEEEauthorblockA{Matriculation no.\ 115299\\
+University of Passau, Passau, Germany}}
+
+\maketitle
+
+\section{Background}
+
+This section explains the ideas the rest of the paper relies on: how wireless
+mesh networks work and route traffic, how a mesh routing protocol measures link
+quality, how such networks are evaluated, what LLM-based agents are, and which
+attacks a compromised node can carry out. It ends with the property that makes
+this paper necessary: a routing metric computed from control messages cannot
+observe whether a node forwards data.
+
+\subsection{Wireless Mesh Networks}
+
+A wireless mesh network (WMN) is a multi-hop wireless network built from three
+types of node~\cite{akyildiz}. Mesh routers form a wireless backbone and forward
+traffic for each other, mesh clients such as laptops, phones or sensors connect
+to these routers, and gateway routers connect the mesh to other networks such as
+the Internet. Fig.~\ref{fig:wmn} shows this structure.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  n/.style={draw, rounded corners=2pt, inner sep=3pt, font=\footnotesize,
+            minimum height=5mm},
+  gw/.style={n, very thick},
+  wl/.style={dashed, gray}
+]
+\node[n] (net) at (0,1.5) {Internet};
+\node[gw] (gwr) at (0,0.75) {Gateway router};
+\node[n] (r1) at (-2.6,0) {Mesh router};
+\node[n] (r2) at (-0.85,0) {Mesh router};
+\node[n] (r3) at (0.85,0) {Mesh router};
+\node[n] (r4) at (2.6,0) {Mesh router};
+\node[n] (c1) at (-2.6,-0.85) {Laptop};
+\node[n] (c2) at (0.85,-0.85) {Sensor};
+\node[n] (c3) at (2.6,-0.85) {Phone};
+
+\draw (net) -- (gwr);
+\draw[wl] (gwr) -- (r2);
+\draw[wl] (gwr) -- (r3);
+\draw[wl] (r1) -- (r2);
+\draw[wl] (r2) -- (r3);
+\draw[wl] (r3) -- (r4);
+\draw[wl] (r1) -- (c1);
+\draw[wl] (r3) -- (c2);
+\draw[wl] (r4) -- (c3);
+\end{tikzpicture}
+\caption{Architecture of a wireless mesh network, based on~\cite{akyildiz}.
+Dashed lines are wireless links; the backbone is multi-hop.}
+\label{fig:wmn}
+\end{figure}
+
+Because a WMN has no central cabling, a packet usually travels over several
+wireless links, or hops, before it reaches its destination~\cite{akyildiz}. Each
+router therefore acts both as an end point and as a relay for others. Most
+routers have more than one neighbour, so the network offers several possible
+paths between two nodes, and when a node or link fails traffic can be moved to
+another path without manual repair --- a property described as
+self-healing~\cite{akyildiz}. Together with their low setup cost, these
+properties make WMNs attractive for broadband home, community and enterprise
+networking~\cite{akyildiz}.
+
+The same properties create the main challenge. Wireless links change in quality,
+nodes may fail or run out of power, and every relay must cooperate for traffic to
+arrive. Choosing the path each packet takes is therefore central to the
+performance of a mesh, and that is the task of the routing protocol.
+
+\subsection{Routing and Link Quality}
+
+A routing protocol decides over which neighbour each packet is forwarded.
+Protocols for ad hoc and mesh networks fall into two groups~\cite{royer}.
+Proactive, or table-driven, protocols keep routes to all destinations up to date
+by exchanging control messages at regular intervals, so a route is available as
+soon as data has to be sent. Reactive, or on-demand, protocols search for a route
+only when a node has data to send, which saves control traffic but delays the
+first packets~\cite{royer}.
+
+Ad hoc On-Demand Distance Vector (AODV) routing is a widely used reactive
+protocol~\cite{aodv}: a source floods a route request, the destination answers
+along the reverse path, and a broken link on an active route triggers a route
+error and a new discovery. Optimized Link State Routing (OLSR) is
+proactive~\cite{olsr}: nodes exchange periodic HELLO messages and elect
+multipoint relays, which alone forward topology control messages. The IPv6
+Routing Protocol for Low-Power and Lossy Networks (RPL) targets constrained
+devices and arranges nodes into a destination-oriented directed acyclic graph
+rooted at a border router~\cite{rpl}.
+
+This paper studies \textbf{batman-adv}, the Better Approach To Mobile Ad hoc
+Networking (advanced), a proactive protocol implemented as a Linux kernel
+module~\cite{batmanadv}. It is the protocol the experiments model, and three of
+its mechanisms matter here. First, every node periodically broadcasts an
+\emph{originator message} (OGM), by default once per second. Second, each node
+measures a \emph{transmission quality} (TQ) value for every neighbour from the
+share of that neighbour's expected OGMs that actually arrived, so TQ falls when a
+link degrades and decays to zero when a neighbour stops transmitting. Third, the
+quality of a whole route is the product of the per-hop TQ values, reduced once
+per forwarding by a fixed hop penalty, so that a longer path is preferred only
+when its links are genuinely better; the next hop is the first hop of the best
+such route~\cite{batmanadv}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  n/.style={draw, circle, inner sep=1.5pt, minimum size=7mm, font=\small},
+  atk/.style={n, very thick, fill=black!10},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  lbl/.style={font=\footnotesize}
+]
+\node[n]   (s) at (0,0)   {S};
+\node[atk] (a) at (2.5,0) {A};
+\node[n]   (g) at (5,0)   {G};
+
+%% control plane, above
+\draw[arr] (0.45,0.75) -- node[lbl, above] {OGM} (2.05,0.75);
+\draw[arr] (2.95,0.75) -- node[lbl, above] {OGM} (4.55,0.75);
+\node[lbl, anchor=west] at (-0.6,1.35)
+     {control plane: OGMs forwarded honestly $\Rightarrow$ TQ stays high};
+
+%% data plane, below
+\draw[arr] (0.45,-0.75) -- node[lbl, below] {data} (2.05,-0.75);
+\draw[arr] (2.95,-0.75) -- (3.55,-0.75);
+\node[font=\large] at (3.85,-0.75) {$\times$};
+\node[lbl, anchor=west] at (4.1,-0.75) {dropped};
+\node[lbl, anchor=west] at (-0.6,-1.35)
+     {data plane: A discards what it was asked to forward};
+
+\draw[dotted] (s) -- (0,0.75);  \draw[dotted] (s) -- (0,-0.75);
+\draw[dotted] (a) -- (2.5,0.75); \draw[dotted] (a) -- (2.5,-0.75);
+\draw[dotted] (g) -- (5,0.75);  \draw[dotted] (g) -- (5,-0.75);
+\end{tikzpicture}
+\caption{Why a control-plane metric cannot see a forwarding attack. Node~A
+broadcasts its OGMs correctly, so every TQ value along the path stays high and
+the routing table reports a healthy mesh, while the data it is asked to relay
+never reaches the gateway~G.}
+\label{fig:blind}
+\end{figure}
+
+Two properties shared by all of these protocols matter for this paper. First,
+they follow fixed rules: a broken link is noticed only after missing control
+messages, timeouts or failed transmissions, and the protocol reacts the same way
+in every situation~\cite{aodv,olsr}. The thresholds and intervals that govern
+that reaction, such as the OGM interval, are set once at deployment and are not
+revisited as conditions change.
+
+Second, and more consequentially, they assume every node forwards packets as it
+advertises. TQ is computed \emph{only} from OGMs, which are control-plane
+messages, so it measures whether a neighbour's broadcasts arrive and never
+whether that neighbour relays anyone's data. A node can therefore broadcast
+perfectly, keep a TQ near its maximum, and discard every data packet it is asked
+to forward, as Fig.~\ref{fig:blind} shows. The routing metric is structurally
+blind to this behaviour; detecting it requires evidence from the data plane, such
+as end-to-end probes. The attacks that exploit this are described in
+Section~\ref{sec:attacks}.
+
+\subsection{Performance Metrics}
+
+Ad hoc and mesh networks are evaluated with quantitative metrics such as
+end-to-end delay, throughput and routing efficiency~\cite{corson}. This paper
+relies on four. The \emph{packet delivery ratio} (PDR) is the share of sent data
+packets that reach their destination. The \emph{end-to-end delay} is the time a
+packet needs from source to destination~\cite{corson}. The \emph{control
+overhead} is how much routing traffic a protocol sends in relation to the data it
+delivers~\cite{corson}; it is what prevents "send control messages more often"
+from appearing to be a free improvement. The \emph{recovery time} is the interval
+between a failure and the moment traffic again reaches its destination over a
+working path.
+
+Because this work also concerns an attacker and an autonomous controller, two
+further quantities are needed, and neither is standard in the routing literature:
+the \emph{time to isolate} an attacker, and the number of \emph{false
+accusations}, that is, honest nodes excluded from routing by the controller. The
+second exists because a controller that may act on the network can cause damage
+of its own, and a study that measured only delivery would not see it.
+
+\subsection{Software Agents and LLM-Based Agents}
+
+The routing protocols above follow rules written in advance. An alternative is to
+let software agents decide. In computer science an agent is a software system
+situated in an environment that can act autonomously in it to reach the goals it
+was given~\cite{wooldridge}: it observes, decides on an action and carries it out
+without a human approving each step. When several agents work together they form
+a multi-agent system, in which each agent usually has a partial view and a
+specific role such as observing, planning or checking~\cite{wooldridge}.
+
+One established way to build such agents is reinforcement learning (RL), in which
+an agent learns a policy by trial and error from numerical
+rewards~\cite{sutton}, for example with Q-learning~\cite{watkins}. RL is the
+natural comparison for this work and also the reason it is not used here: an RL
+agent learns only from experience, so it needs many interactions and a training
+phase before its decisions are reliable~\cite{sutton}, and it produces a policy
+rather than an explanation of what went wrong.
+
+A newer approach uses large language models. A large language model (LLM) is a
+neural network trained on text to predict the next word; such models follow
+instructions and solve new tasks from a few examples in their input, without
+task-specific training~\cite{brown}. They can also be connected to external
+tools: the model emits a structured call to a function and receives the result as
+new input~\cite{schick}, and agent designs such as ReAct alternate reasoning
+steps with tool calls in a loop~\cite{yao}. Applied to a network, one tool reads
+the state of links and nodes and another changes a setting.
+
+This is attractive for mesh control because the task is diagnostic rather than
+numeric: the symptom of lost traffic is the same for a failed node, a noisy
+channel and a malicious relay, and distinguishing them is a question of
+interpreting evidence. It is also risky, because an LLM's output can sound
+correct and be wrong, a failure known as hallucination~\cite{ji}. An agent acting
+on a network could therefore propose a harmful change, such as one that cuts off
+part of the mesh. One mitigation is to divide the work among several agents with
+different roles, so that one proposes and another reviews before anything is
+applied~\cite{wu}.
+
+\subsection{Guardrails for Agents that Act on a System}
+
+Review by a second LLM inherits the weakness it is meant to catch: a reviewer
+that can be persuaded is not a guarantee, and both agents read the same
+telemetry, which an attacker may influence. The alternative taken in this work is
+a deterministic checker --- ordinary code, not a model --- that evaluates each
+proposed change against stated properties and either approves it or returns the
+property it broke. Such a component can be specified independently of the agent,
+always returns the same verdict for the same input, and can be checked by hand,
+which is what makes a safety claim about an autonomous controller testable rather
+than merely plausible. What it cannot do is decide whether an action is
+\emph{correct}: it can establish that a change does not damage the network, not
+that the node it excludes is really the attacker.
+
+\subsection{Insider Attacks on Multi-Hop Routing}
+\label{sec:attacks}
+
+Because every node forwards traffic for others, a mesh depends on the cooperation
+of all relays. A node taken over by an attacker, called an insider, can therefore
+disrupt communication from inside the network even when the links are
+encrypted~\cite{karlof}, and as Fig.~\ref{fig:blind} showed, the routing metric
+itself will not report it.
+
+In a \emph{blackhole} attack the compromised node attracts traffic, for example
+by advertising an attractive route, and then drops all packets it should
+forward~\cite{karlof}. A \emph{selective forwarding} attack, also called a
+\emph{grayhole}, is the subtler variant in which the node drops only a fraction
+of the packets, so the losses resemble ordinary link errors~\cite{karlof}. That
+resemblance is the central difficulty for any detector: partial loss caused by a
+grayhole and partial loss caused by a noisy channel look the same in a delivery
+ratio, and only the control-plane evidence distinguishes them --- interference
+damages OGMs and lowers TQ, whereas a grayhole leaves TQ intact. In an
+\emph{on-off} attack the node alternates between good and bad behaviour, which
+makes it harder to identify from its average behaviour~\cite{sun}.
+
+The classical defences observe forwarding directly. In the watchdog approach a
+node listens to whether its neighbour passes on the packets it was given and
+flags those that do not~\cite{marti}. Trust management systems extend this by
+assigning each node a trust value from its observed behaviour so that low-trust
+nodes are avoided when routes are chosen~\cite{sun}. Both assume a node can
+overhear its neighbour's retransmissions, which requires promiscuous reception
+and fails where the relay is out of earshot of the observer. The approach studied
+here instead infers forwarding behaviour from end-to-end probes, which needs no
+overhearing but localises the fault less precisely --- a probe reports that
+traffic was lost, never who lost it.
+
+With these concepts in place, the next section reviews how existing work has used
+agents to control mesh and other multi-hop wireless networks.
+
+\begin{thebibliography}{18}
+
+\bibitem{akyildiz}
+I. F. Akyildiz, X. Wang, and W. Wang, ``Wireless mesh networks: A survey,''
+\emph{Computer Networks}, vol. 47, no. 4, pp. 445--487, 2005.
+
+\bibitem{royer}
+E. M. Royer and C.-K. Toh, ``A review of current routing protocols for ad hoc
+mobile wireless networks,'' \emph{IEEE Personal Communications}, vol. 6, no. 2,
+pp. 46--55, Apr. 1999.
+
+\bibitem{aodv}
+C. Perkins, E. Belding-Royer, and S. Das, ``Ad hoc On-Demand Distance Vector
+(AODV) Routing,'' RFC 3561, IETF, Jul. 2003.
+
+\bibitem{olsr}
+T. Clausen and P. Jacquet, ``Optimized Link State Routing Protocol (OLSR),''
+RFC 3626, IETF, Oct. 2003.
+
+\bibitem{rpl}
+T. Winter et al., ``RPL: IPv6 Routing Protocol for Low-Power and Lossy
+Networks,'' RFC 6550, IETF, Mar. 2012.
+
+\bibitem{batmanadv}
+Open-Mesh project, ``B.A.T.M.A.N. advanced (batman-adv) documentation.''
+[Online]. Available: \url{https://www.open-mesh.org/projects/batman-adv/wiki}
+
+\bibitem{corson}
+S. Corson and J. Macker, ``Mobile Ad hoc Networking (MANET): Routing Protocol
+Performance Issues and Evaluation Considerations,'' RFC 2501, IETF, Jan. 1999.
+
+\bibitem{wooldridge}
+M. Wooldridge, \emph{An Introduction to MultiAgent Systems}, 2nd ed. Chichester,
+U.K.: Wiley, 2009.
+
+\bibitem{sutton}
+R. S. Sutton and A. G. Barto, \emph{Reinforcement Learning: An Introduction},
+2nd ed. Cambridge, MA, USA: MIT Press, 2018.
+
+\bibitem{watkins}
+C. J. C. H. Watkins and P. Dayan, ``Q-learning,'' \emph{Machine Learning},
+vol. 8, no. 3--4, pp. 279--292, 1992.
+
+\bibitem{brown}
+T. Brown et al., ``Language models are few-shot learners,'' in \emph{Proc.
+Advances in Neural Information Processing Systems (NeurIPS)}, 2020,
+pp. 1877--1901.
+
+\bibitem{schick}
+T. Schick et al., ``Toolformer: Language models can teach themselves to use
+tools,'' in \emph{Proc. Advances in Neural Information Processing Systems
+(NeurIPS)}, 2023.
+
+\bibitem{yao}
+S. Yao et al., ``ReAct: Synergizing reasoning and acting in language models,''
+in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2023.
+
+\bibitem{ji}
+Z. Ji et al., ``Survey of hallucination in natural language generation,''
+\emph{ACM Computing Surveys}, vol. 55, no. 12, Art. no. 248, 2023.
+
+\bibitem{wu}
+Q. Wu et al., ``AutoGen: Enabling next-gen LLM applications via multi-agent
+conversation,'' arXiv:2308.08155, 2023.
+
+\bibitem{karlof}
+C. Karlof and D. Wagner, ``Secure routing in wireless sensor networks: Attacks
+and countermeasures,'' \emph{Ad Hoc Networks}, vol. 1, no. 2--3, pp. 293--315,
+2003.
+
+\bibitem{marti}
+S. Marti, T. J. Giuli, K. Lai, and M. Baker, ``Mitigating routing misbehavior in
+mobile ad hoc networks,'' in \emph{Proc. ACM MobiCom}, 2000, pp. 255--265.
+
+\bibitem{sun}
+Y. L. Sun, Z. Han, and K. J. R. Liu, ``Defense of trust management
+vulnerabilities in distributed networks,'' \emph{IEEE Communications Magazine},
+vol. 46, no. 2, pp. 112--119, Feb. 2008.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,150 +1,265 @@
 % ---------------------------------------------------------------------------
-% references.bib
+% references.bib -- master reference list for the final merged paper.
 %
-% HOW TO READ THE "TODO" MARKERS
+% The WEEKLY SUBMISSION FILES DO NOT USE THIS FILE. main.tex (Methodology) and
+% background.tex (Background) each embed their own \begin{thebibliography}, so
+% they compile with one pdfLaTeX pass and cannot produce "[?]" citations the way
+% the first Overleaf build did when BibTeX had not run. This file is kept so
+% that the sections can be merged into one paper later and switched to BibTeX
+% in a single step; keep it in sync when a citation changes.
 %
-% Entries below are in one of two states:
-%
-%   (a) TODO-marked. The field is a placeholder because the bibliographic data
-%       was NOT verified. Nothing in these fields was guessed or reconstructed
-%       from memory: where a value is unknown it says TODO rather than
-%       something plausible. Fill each one from the paper's own title page or
-%       from the publisher's record (IEEE Xplore, ACM DL, DOI resolver) before
-%       submitting. A fabricated citation is worse than a missing one.
-%
-%   (b) VERIFY-marked. The entry carries the data as commonly cited, and the
-%       note says which fields to confirm against the original. These are
-%       long-standing works whose details are stable, but volume, issue and
-%       page numbers should still be checked once.
-%
-% Keys used from main.tex: llmnet, netconfarena, batmanadv, mannwhitney,
-% vargha, holm, networkx, simpy.
+% ENTRY STATES
+%   (a) From the Background submission. Transcribed from the reference list of
+%       the earlier submitted Background section. Spot-check them once against
+%       the originals -- they were not re-verified here.
+%   (b) TO BE COMPLETED. Two entries whose bibliographic data is not available
+%       in this repository. Nothing was reconstructed from memory: fill them
+%       from the Related Work section, which already cites both.
+%   (c) VERIFY. Standardly cited statistical works; confirm volume/issue/pages.
 % ---------------------------------------------------------------------------
 
 
-% === (a) TODO: the two closest related works ===============================
+% === (a) networking and agents: from the Background reference list ==========
+
+@article{akyildiz,
+  author  = {Akyildiz, Ian F. and Wang, Xudong and Wang, Weilin},
+  title   = {Wireless mesh networks: A survey},
+  journal = {Computer Networks},
+  volume  = {47},
+  number  = {4},
+  pages   = {445--487},
+  year    = {2005}
+}
+
+@article{royer,
+  author  = {Royer, Elizabeth M. and Toh, Chai-Keong},
+  title   = {A review of current routing protocols for ad hoc mobile wireless
+             networks},
+  journal = {IEEE Personal Communications},
+  volume  = {6},
+  number  = {2},
+  pages   = {46--55},
+  month   = apr,
+  year    = {1999}
+}
+
+@techreport{aodv,
+  author      = {Perkins, Charles and Belding-Royer, Elizabeth and Das, Samir},
+  title       = {Ad hoc On-Demand Distance Vector ({AODV}) Routing},
+  number      = {RFC 3561},
+  institution = {IETF},
+  month       = jul,
+  year        = {2003}
+}
+
+@techreport{olsr,
+  author      = {Clausen, Thomas and Jacquet, Philippe},
+  title       = {Optimized Link State Routing Protocol ({OLSR})},
+  number      = {RFC 3626},
+  institution = {IETF},
+  month       = oct,
+  year        = {2003}
+}
+
+@techreport{rpl,
+  author      = {Winter, Tim and others},
+  title       = {{RPL}: {IPv6} Routing Protocol for Low-Power and Lossy
+                 Networks},
+  number      = {RFC 6550},
+  institution = {IETF},
+  month       = mar,
+  year        = {2012}
+}
+
+@techreport{corson,
+  author      = {Corson, Scott and Macker, Joseph},
+  title       = {Mobile Ad hoc Networking ({MANET}): Routing Protocol
+                 Performance Issues and Evaluation Considerations},
+  number      = {RFC 2501},
+  institution = {IETF},
+  month       = jan,
+  year        = {1999}
+}
+
+@book{wooldridge,
+  author    = {Wooldridge, Michael},
+  title     = {An Introduction to MultiAgent Systems},
+  edition   = {2nd},
+  publisher = {Wiley},
+  address   = {Chichester, U.K.},
+  year      = {2009}
+}
+
+@book{sutton,
+  author    = {Sutton, Richard S. and Barto, Andrew G.},
+  title     = {Reinforcement Learning: An Introduction},
+  edition   = {2nd},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA, USA},
+  year      = {2018}
+}
+
+@article{watkins,
+  author  = {Watkins, Christopher J. C. H. and Dayan, Peter},
+  title   = {Q-learning},
+  journal = {Machine Learning},
+  volume  = {8},
+  number  = {3--4},
+  pages   = {279--292},
+  year    = {1992}
+}
+
+@inproceedings{brown,
+  author    = {Brown, Tom and others},
+  title     = {Language models are few-shot learners},
+  booktitle = {Proc. Advances in Neural Information Processing Systems
+               (NeurIPS)},
+  pages     = {1877--1901},
+  year      = {2020}
+}
+
+@inproceedings{schick,
+  author    = {Schick, Timo and others},
+  title     = {Toolformer: Language models can teach themselves to use tools},
+  booktitle = {Proc. Advances in Neural Information Processing Systems
+               (NeurIPS)},
+  year      = {2023}
+}
+
+@inproceedings{yao,
+  author    = {Yao, Shunyu and others},
+  title     = {{ReAct}: Synergizing reasoning and acting in language models},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2023}
+}
+
+@article{ji,
+  author  = {Ji, Ziwei and others},
+  title   = {Survey of hallucination in natural language generation},
+  journal = {ACM Computing Surveys},
+  volume  = {55},
+  number  = {12},
+  note    = {Art. no. 248},
+  year    = {2023}
+}
+
+@misc{wu,
+  author       = {Wu, Qingyun and others},
+  title        = {{AutoGen}: Enabling next-gen {LLM} applications via
+                  multi-agent conversation},
+  howpublished = {arXiv:2308.08155},
+  year         = {2023}
+}
+
+@article{karlof,
+  author  = {Karlof, Chris and Wagner, David},
+  title   = {Secure routing in wireless sensor networks: Attacks and
+             countermeasures},
+  journal = {Ad Hoc Networks},
+  volume  = {1},
+  number  = {2--3},
+  pages   = {293--315},
+  year    = {2003}
+}
+
+@inproceedings{marti,
+  author    = {Marti, Sergio and Giuli, T. J. and Lai, Kevin and Baker, Mary},
+  title     = {Mitigating routing misbehavior in mobile ad hoc networks},
+  booktitle = {Proc. ACM MobiCom},
+  pages     = {255--265},
+  year      = {2000}
+}
+
+@article{sun,
+  author  = {Sun, Yan Lindsay and Han, Zhu and Liu, K. J. Ray},
+  title   = {Defense of trust management vulnerabilities in distributed
+             networks},
+  journal = {IEEE Communications Magazine},
+  volume  = {46},
+  number  = {2},
+  pages   = {112--119},
+  month   = feb,
+  year    = {2008}
+}
+
+
+% === the protocol this work models =========================================
 %
-% Both are cited in the Methodology to position the setting. The seminar notes
-% record only what each one does and roughly where it appeared; authors,
-% exact titles, page numbers and DOIs were not available when this file was
-% written and must be taken from the papers themselves.
+% The project wiki and the in-kernel source are the two authoritative places for
+% the constants cited in the Methodology: the orig_interval default of 1000 ms,
+% and TQ_HOP_PENALTY = 15 with TQ_MAX_VALUE = 255 (declared in
+% net/batman-adv/main.h). Add an access date, and state the kernel or
+% batman-adv version consulted, since those defaults are version-specific.
+
+@misc{batmanadv,
+  author       = {{Open-Mesh project}},
+  title        = {{B.A.T.M.A.N.} advanced (batman-adv) documentation},
+  howpublished = {[Online]},
+  url          = {https://www.open-mesh.org/projects/batman-adv/wiki},
+  note         = {Add the access date and the version consulted}
+}
+
+
+% === (b) TO BE COMPLETED: the two closest related works ====================
+%
+% Both are cited in the Methodology. The Related Work section already cites
+% them; copy the full entries across. llmnet is cited for two separate claims:
+% offline one-shot configuration of industrial meshes, and the weakness of plain
+% LLMs at numeric parameter tuning, which is why the planner picks an action
+% type while bounded code picks the value. Confirm the paper supports the second
+% claim in that form before relying on it.
 
 @inproceedings{llmnet,
-  author       = {TODO},
-  title        = {TODO: exact title of the LLMNet paper},
-  booktitle    = {TODO: full name of the DCOSS proceedings},
-  year         = {2026},
-  note         = {TODO verify: authors, exact title, venue name, pages, DOI.
-                  Cited for two claims used in the Methodology: (i) LLM-driven
-                  configuration of industrial mesh networks performed offline
-                  and one-shot, without an attacker in the loop; (ii) plain
-                  LLMs are weak at numeric parameter tuning, which is the
-                  reason the planner here chooses an action type while bounded
-                  code chooses the value. Confirm that the paper actually
-                  supports (ii) in this form before relying on it.}
+  author    = {},
+  title     = {LLMNet},
+  booktitle = {Proc. DCOSS},
+  year      = {2026},
+  note      = {TO BE COMPLETED from the Related Work section}
 }
 
 @inproceedings{netconfarena,
-  author       = {TODO},
-  title        = {TODO: exact title of the NetConfArena paper},
-  booktitle    = {TODO: venue},
-  year         = {TODO},
-  note         = {TODO verify: authors, exact title, venue, year, pages, DOI.
-                  Cited for closed-loop LLM-driven configuration of wired
-                  routers, i.e. the closest prior work that closes the loop but
-                  does so on wired equipment and without an attacker.}
+  author    = {},
+  title     = {NetConfArena},
+  booktitle = {},
+  year      = {},
+  note      = {TO BE COMPLETED from the Related Work section}
 }
 
 
-% === (a) TODO: the protocol documentation ==================================
-%
-% batman-adv is a Linux kernel module; the project wiki and the in-kernel
-% source are the two authoritative places for the two constants this paper
-% cites (orig_interval default and TQ_HOP_PENALTY). The URL below is the
-% project's own site, but the access date, the documentation page and the
-% kernel version that was read must be filled in -- the constants are stable
-% but version-specific, and the paper states them as the protocol's defaults.
-
-@misc{batmanadv,
-  title        = {B.A.T.M.A.N. advanced (batman-adv) documentation},
-  howpublished = {Open-Mesh project wiki},
-  url          = {https://www.open-mesh.org/projects/batman-adv/wiki},
-  year         = {TODO},
-  note         = {TODO verify: the exact wiki page, the access date, and the
-                  kernel/batman-adv version consulted. Two values are cited
-                  from it in the Methodology and both should be confirmed
-                  against that version: the \texttt{orig\_interval} default of
-                  1000\,ms, and \texttt{TQ\_HOP\_PENALTY} = 15 with
-                  \texttt{TQ\_MAX\_VALUE} = 255 (declared in
-                  \texttt{net/batman-adv/main.h} in the kernel tree). Consider
-                  citing the kernel source file alongside the wiki, since the
-                  penalty constant is a source-level default.}
-}
-
-
-% === (b) VERIFY: the statistical procedures ================================
-%
-% These are the three procedures the preregistration names. The data below is
-% as these works are standardly cited; confirm volume/issue/pages once.
+% === (c) VERIFY: the statistical procedures ================================
 
 @article{mannwhitney,
-  author       = {Mann, Henry B. and Whitney, Donald R.},
-  title        = {On a Test of Whether one of Two Random Variables is
-                  Stochastically Larger than the Other},
-  journal      = {The Annals of Mathematical Statistics},
-  volume       = {18},
-  number       = {1},
-  pages        = {50--60},
-  year         = {1947},
-  note         = {VERIFY volume, number and pages against the journal record.}
+  author  = {Mann, Henry B. and Whitney, Donald R.},
+  title   = {On a Test of Whether one of Two Random Variables is Stochastically
+             Larger than the Other},
+  journal = {The Annals of Mathematical Statistics},
+  volume  = {18},
+  number  = {1},
+  pages   = {50--60},
+  year    = {1947},
+  note    = {VERIFY volume, number and pages}
 }
 
 @article{vargha,
-  author       = {Vargha, Andr{\'a}s and Delaney, Harold D.},
-  title        = {A Critique and Improvement of the {CL} Common Language
-                  Effect Size Statistics of {McGraw} and {Wong}},
-  journal      = {Journal of Educational and Behavioral Statistics},
-  volume       = {25},
-  number       = {2},
-  pages        = {101--132},
-  year         = {2000},
-  note         = {VERIFY volume, number and pages. This is the source of the
-                  $A_{12}$ statistic and of the small/medium/large thresholds
-                  0.56/0.64/0.71 used in the Methodology; confirm that the
-                  thresholds are stated there in that form.}
+  author  = {Vargha, Andr{\'a}s and Delaney, Harold D.},
+  title   = {A Critique and Improvement of the {CL} Common Language Effect Size
+             Statistics of {McGraw} and {Wong}},
+  journal = {Journal of Educational and Behavioral Statistics},
+  volume  = {25},
+  number  = {2},
+  pages   = {101--132},
+  year    = {2000},
+  note    = {VERIFY volume, number, pages, and that the 0.56/0.64/0.71
+             thresholds are stated there in that form}
 }
 
 @article{holm,
-  author       = {Holm, Sture},
-  title        = {A Simple Sequentially Rejective Multiple Test Procedure},
-  journal      = {Scandinavian Journal of Statistics},
-  volume       = {6},
-  number       = {2},
-  pages        = {65--70},
-  year         = {1979},
-  note         = {VERIFY volume, number and pages against the journal record.}
-}
-
-
-% === (a) TODO: the software the simulator is built on ======================
-%
-% Both projects have a conventional citation that the authors ask to be used;
-% take it from the project's own CITATION file or documentation rather than
-% from memory. Versions actually used are stated in the Methodology
-% (NetworkX 3.7, SimPy 4.1.2) and should also appear here.
-
-@misc{networkx,
-  author       = {TODO},
-  title        = {TODO: NetworkX, as the project asks to be cited},
-  year         = {TODO},
-  note         = {TODO verify from the NetworkX documentation's citation
-                  guidance. Version used in this work: 3.7.}
-}
-
-@misc{simpy,
-  author       = {TODO},
-  title        = {TODO: SimPy, as the project asks to be cited},
-  year         = {TODO},
-  note         = {TODO verify from the SimPy documentation. Version used in
-                  this work: 4.1.2.}
+  author  = {Holm, Sture},
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal = {Scandinavian Journal of Statistics},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70},
+  year    = {1979},
+  note    = {VERIFY volume, number and pages}
 }

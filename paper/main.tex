@@ -1,55 +1,38 @@
-%% LLM Agents for Secure, Adaptive Mesh Network Control
+%% Weekly submission: Methodology and Experimental Setting.
 %% Seminar paper, 5766S Masterseminar Security Engineering, University of Passau.
 %%
-%% Compile on Overleaf with pdfLaTeX. The Methodology section (Sec. III) is written;
-%% every other section is a TODO placeholder so the full structure is visible.
+%% Compiles on Overleaf with pdfLaTeX in a single pass: the bibliography is
+%% embedded (thebibliography), so BibTeX never has to run and no citation can
+%% come out as [?]. paper/references.bib keeps the same entries for the final
+%% merged paper, where BibTeX will be used instead.
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{cite}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{url}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usetikzlibrary{arrows.meta,positioning,fit}
 
-%% One place for the model that has not been frozen yet, so the placeholder
-%% cannot be forgotten in one of the places it appears.
+%% One place for the model that has not been frozen yet.
 \newcommand{\llmmodel}{[\textsc{model}]}
 \newcommand{\llmversion}{[\textsc{version}]}
 
 \begin{document}
 
-\title{LLM Agents for Secure, Adaptive Mesh Network Control}
+\title{Methodology and Experimental Setting\\[2pt]
+\large Control of Mesh Networks Using LLM-Based Agents}
 
 \author{\IEEEauthorblockN{Nikith Boddu}
-\IEEEauthorblockA{University of Passau\\
-Passau, Germany}}
+\IEEEauthorblockA{Matriculation no.\ 115299\\
+University of Passau, Passau, Germany}}
 
 \maketitle
 
-\begin{abstract}
-TODO.
-\end{abstract}
-
-\begin{IEEEkeywords}
-TODO.
-\end{IEEEkeywords}
-
-\section{Introduction}
-TODO.
-
-\section{Background}
-TODO.
-
-\section{Related Work}
-TODO.
-
 \section{Methodology and Experimental Setting}
-\label{sec:methodology}
 
 This section states what was measured, on what, how often, and by which
 criteria, in enough detail to repeat the experiment. It reports no outcomes:
@@ -60,7 +43,6 @@ confirmatory runs were executed.
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=0pt,
   box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt,
               font=\small},
   inner/.style={draw, align=center, inner sep=4pt, font=\small},
@@ -70,29 +52,28 @@ confirmatory runs were executed.
 ]
 
 %% left: what fully determines a run
-\node[box] (cfg) at (0,0.8) {Parameter registry\\[-2pt]{\footnotesize one file, all values}};
-\node[box] (matrix) at (0,-0.8) {Run matrix\\[-2pt]{\footnotesize topology, scenario,}\\[-2pt]{\footnotesize controller, seed}};
+\node[box] (cfg) at (0,0.9) {Parameter registry\\[-2pt]{\footnotesize one file, all values}};
+\node[box] (matrix) at (0,-0.9) {Run matrix\\[-2pt]{\footnotesize topology, scenario,}\\[-2pt]{\footnotesize controller, seed}};
 
 %% middle: one run, as a closed loop
-\node[inner] (sim) at (4.6,0) {Simulator\\[-2pt]{\footnotesize OGM, TQ, routing,}\\[-2pt]{\footnotesize traffic, faults}};
-\node[inner] (ctrl) at (8.4,0) {Controller\\[-2pt]{\footnotesize diagnose, plan}};
-\node[inner] (val) at (12.0,0) {Validator\\[-2pt]{\footnotesize 8 properties}\\[-2pt]{\footnotesize + digital twin}};
+\node[inner] (sim) at (4.8,0) {Simulator\\[-2pt]{\footnotesize OGM, TQ, routing,}\\[-2pt]{\footnotesize traffic, faults}};
+\node[inner] (ctrl) at (8.7,0) {Controller\\[-2pt]{\footnotesize diagnose, plan}};
+\node[inner] (val) at (12.4,0) {Validator\\[-2pt]{\footnotesize 8 properties}\\[-2pt]{\footnotesize + digital twin}};
 
 \draw[flow] (sim) -- node[lbl, above] {telemetry} (ctrl);
 \draw[flow] (ctrl) -- node[lbl, above] {plan} (val);
-\draw[flow] (val.north) to[bend right=26]
+\draw[flow] (val.north) to[bend right=30]
       node[lbl, above] {approved: apply} (sim.north);
-\draw[back] (val.south) to[bend left=20]
+\draw[back] (val.south) to[bend left=30]
       node[lbl, below] {rejected: the property it broke} (ctrl.south);
 
-\node[draw, dashed, rounded corners=2pt, inner sep=10pt,
+\node[draw, dashed, rounded corners=2pt, inner sep=14pt,
       fit=(sim)(ctrl)(val)] (loop) {};
-\node[lbl, below=1pt of loop.south] {one run: 300\,s, fault at 100\,s, clock stopped while the controller decides};
 
 %% right: what a run leaves behind, and what is computed from it
-\node[box] (csv) at (16.9,0.8) {Per-run CSV\\[-2pt]{\footnotesize metrics, cost,}\\[-2pt]{\footnotesize environment record}};
-\node[box] (logs) at (16.9,-0.9) {Decision log\\[-2pt]{\footnotesize + prompt/response log}};
-\node[box] (stats) at (21.4,0) {Statistics\\[-2pt]{\footnotesize median, range, IQR;}\\[-2pt]{\footnotesize Mann--Whitney $U$;}\\[-2pt]{\footnotesize $A_{12}$; Holm}};
+\node[box] (csv) at (17.8,0.9) {Per-run CSV\\[-2pt]{\footnotesize metrics, cost,}\\[-2pt]{\footnotesize environment record}};
+\node[box] (logs) at (17.8,-1.0) {Decision log\\[-2pt]{\footnotesize + prompt/response log}};
+\node[box] (stats) at (22.5,0) {Statistics\\[-2pt]{\footnotesize median, range, IQR;}\\[-2pt]{\footnotesize Mann--Whitney $U$;}\\[-2pt]{\footnotesize $A_{12}$; Holm}};
 
 \draw[flow] (cfg.east) -- (cfg.east -| loop.west);
 \draw[flow] (matrix.east) -- (matrix.east -| loop.west);
@@ -105,9 +86,10 @@ confirmatory runs were executed.
 \caption{Experimental pipeline. The parameter registry and the run matrix fully
 determine a run; the run writes one comma-separated values (CSV) row plus its
 decision and prompt logs; the statistics are computed from the CSV files only.
-Within a run, telemetry reaches the controller, the controller's plan reaches the
-validator, and a rejected plan returns to the controller with the reason it was
-rejected. Simulated time is stopped while the controller decides.}
+The dashed box is one run: 300\,s of simulated time with the fault injected at
+100\,s. Within it, telemetry reaches the controller, the controller's plan
+reaches the validator, and a rejected plan returns to the controller with the
+property it broke. Simulated time is stopped while the controller decides.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -149,17 +131,17 @@ All runs used one machine: Windows~11 (build 10.0.26200), an Intel
 12th-generation mobile processor (10~physical, 12~logical cores), 15.7~GB of
 RAM, and integrated graphics only, so no graphics processing unit (GPU) was
 available for local inference. The simulator ran on CPython~3.14.4 with
-NetworkX~3.7 for the topology~\cite{networkx}, SimPy~4.1.2 for discrete-event
-time~\cite{simpy}, NumPy~2.5.4, pandas~3.1.1, SciPy~1.18.1 and
-Matplotlib~3.11.2; the state described here is git commit \texttt{69a85be}.
-Every run recorded its own commit hash, machine description, library versions and
-a flag marking uncommitted changes, so a row produced from modified code remains
-identifiable. The LLM arms used one OpenAI-compatible client selected by
-environment variable, which also offered a deterministic offline mock backend
-used for all development and for the pilot. The frozen model for the confirmatory
-runs is \llmmodel{} version \llmversion{} at temperature~0, recorded in every
-result row; the placeholder is deliberate, as the preregistration permits only
-one model identifier across confirmatory runs.
+NetworkX~3.7 for the topology, SimPy~4.1.2 for discrete-event time, NumPy~2.5.4,
+pandas~3.1.1, SciPy~1.18.1 and Matplotlib~3.11.2; the state described here is
+git commit \texttt{69a85be}. Every run recorded its own commit hash, machine
+description, library versions and a flag marking uncommitted changes, so a row
+produced from modified code remains identifiable. The LLM arms used one
+OpenAI-compatible client selected by environment variable, which also offered a
+deterministic offline mock backend used for all development and for the pilot.
+The frozen model for the confirmatory runs is \llmmodel{} version
+\llmversion{} at temperature~0, recorded in every result row; the placeholder is
+deliberate, as the preregistration permits only one model identifier across
+confirmatory runs.
 
 \subsection{Test Objects}
 
@@ -244,15 +226,15 @@ grid-searched over 180 candidates on the tuning seeds only and scored
 lexicographically: candidates that accused an honest node, or acted with no
 fault present, were discarded outright, and the rest ranked by mean diagnosis
 accuracy, then recovery time, then fewest actions. The decisive threshold was how
-many distinct failing paths must share a relay before it is blacklisted:
-no candidate accepting fewer than \emph{three} corroborating paths was
-admissible, because a single failing path also occurs under interference and
-accepting one produced accusations of honest nodes on the tuning seeds. The
-price, reduced recall, is stated as a limitation of the baseline rather than
-hidden. \emph{Best static} searched the configuration grid per scenario on the
-tuning seeds while being told which scenario it faced; it is a hindsight upper
-bound, reported descriptively, and is not admissible under the control-traffic
-budget, which the configuration it selects for several scenarios exceeds.
+many distinct failing paths must share a relay before it is blacklisted: no
+candidate accepting fewer than \emph{three} corroborating paths was admissible,
+because a single failing path also occurs under interference and accepting one
+produced accusations of honest nodes on the tuning seeds. The price, reduced
+recall, is stated as a limitation of the baseline rather than hidden. \emph{Best
+static} searched the configuration grid per scenario on the tuning seeds while
+being told which scenario it faced; it is a hindsight upper bound, reported
+descriptively, and is not admissible under the control-traffic budget, which the
+configuration it selects for several scenarios exceeds.
 
 \emph{Agents} was the proposed arm: a monitor agent returning a cause, the
 affected nodes and its evidence from the compacted observation, and a planner
@@ -276,8 +258,9 @@ on a digital twin --- were expressed as \emph{differences}: a plan violated them
 if it made that aspect worse than leaving the mesh alone, judged against a replay
 of doing nothing from the same state with the same seed. That form was necessary
 because in a mesh a fault has already damaged, an absolute invariant is a verdict
-about the fault rather than about the plan. The twin ran with the data plane switched off, so
-it reported structural facts only and could not diagnose the attack itself.
+about the fault rather than about the plan. The twin ran with the data plane
+switched off, so it reported structural facts only and could not diagnose the
+attack itself.
 
 \subsection{Parameters}
 
@@ -331,9 +314,9 @@ the censored count reported beside the median. \emph{Diagnosis accuracy} was,
 per run, diagnoses whose cause equalled the ground-truth label over diagnoses
 made; a decision naming no cause was an abstention and entered neither
 numerator nor denominator, while a fault run producing no diagnosis at all
-scored $0.0$, so silence is not neutral. \emph{Time to isolate} was the time until an
-\emph{applied} action blacklisted the true attacker, censored as above, and a
-\emph{false accusation} was an applied blacklist naming an honest node.
+scored $0.0$, so silence is not neutral. \emph{Time to isolate} was the time
+until an \emph{applied} action blacklisted the true attacker, censored as above,
+and a \emph{false accusation} was an applied blacklist naming an honest node.
 \emph{Unsafe changes applied} counted applied actions violating at least one
 validator property, the validator running in shadow mode for every arm --- without
 which the metric would be identically zero wherever there is no safety layer.
@@ -390,32 +373,47 @@ there is nobody to accuse.
 
 \textbf{External validity.} The study is a simulation at 1~s resolution with
 unit-disk propagation, symmetric links, independent Bernoulli loss and no medium
-access control layer, representing the control loop fully and the radio coarsely.
-One limitation was measured before the confirmatory runs rather than discovered
-after them: the anomaly check woke a controller in every run of S2, S4, S5 and
-S6, but in only two and three of ten runs of S1 and S3, and in none of the
-no-fault control. The cause is structural --- no single node of a lattice is a
-cut vertex, so a departing node costs its own share of the traffic plus one TQ
-window of stale routing, below the trigger threshold --- and the consequence was
-stated in advance: on S1 and S3 a null result compares arms that were rarely
+access control (MAC) layer, representing the control loop fully and the radio
+coarsely. One limitation was measured before the confirmatory runs rather than
+discovered after them: the anomaly check woke a controller in every run of S2,
+S4, S5 and S6, but in only two and three of ten runs of S1 and S3, and in none
+of the no-fault control. The cause is structural --- no single node of a lattice
+is a cut vertex, so a departing node costs its own share of the traffic plus one
+TQ window of stale routing, below the trigger threshold --- and the consequence
+was stated in advance: on S1 and S3 a null result compares arms that were rarely
 asked to act. Finally, the absent GPU constrains the frozen model to a small
 local one, which makes the runs reproducible --- the reason it is preferred ---
 at the cost of model capability; as every LLM arm uses the same model, this
 bounds all of them equally rather than biasing a comparison between them.
 
-\section{Proposed Approach}
-TODO.
+\begin{thebibliography}{9}
 
-\section{Results}
-TODO.
+\bibitem{batmanadv}
+Open-Mesh project, ``B.A.T.M.A.N. advanced (batman-adv) documentation.''
+[Online]. Available: \url{https://www.open-mesh.org/projects/batman-adv/wiki}
 
-\section{Discussion}
-TODO.
+\bibitem{llmnet}
+LLMNet, DCOSS, 2026. \emph{[Citation to be completed from the Related Work
+section: authors, exact title, proceedings and pages.]}
 
-\section{Conclusion}
-TODO.
+\bibitem{netconfarena}
+NetConfArena. \emph{[Citation to be completed from the Related Work section:
+authors, exact title, venue and year.]}
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+\bibitem{mannwhitney}
+H. B. Mann and D. R. Whitney, ``On a test of whether one of two random variables
+is stochastically larger than the other,'' \emph{The Annals of Mathematical
+Statistics}, vol. 18, no. 1, pp. 50--60, 1947.
+
+\bibitem{vargha}
+A. Vargha and H. D. Delaney, ``A critique and improvement of the CL common
+language effect size statistics of McGraw and Wong,'' \emph{Journal of
+Educational and Behavioral Statistics}, vol. 25, no. 2, pp. 101--132, 2000.
+
+\bibitem{holm}
+S. Holm, ``A simple sequentially rejective multiple test procedure,''
+\emph{Scandinavian Journal of Statistics}, vol. 6, no. 2, pp. 65--70, 1979.
+
+\end{thebibliography}
 
 \end{document}
