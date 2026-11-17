@@ -1,0 +1,150 @@
+% ---------------------------------------------------------------------------
+% references.bib
+%
+% HOW TO READ THE "TODO" MARKERS
+%
+% Entries below are in one of two states:
+%
+%   (a) TODO-marked. The field is a placeholder because the bibliographic data
+%       was NOT verified. Nothing in these fields was guessed or reconstructed
+%       from memory: where a value is unknown it says TODO rather than
+%       something plausible. Fill each one from the paper's own title page or
+%       from the publisher's record (IEEE Xplore, ACM DL, DOI resolver) before
+%       submitting. A fabricated citation is worse than a missing one.
+%
+%   (b) VERIFY-marked. The entry carries the data as commonly cited, and the
+%       note says which fields to confirm against the original. These are
+%       long-standing works whose details are stable, but volume, issue and
+%       page numbers should still be checked once.
+%
+% Keys used from main.tex: llmnet, netconfarena, batmanadv, mannwhitney,
+% vargha, holm, networkx, simpy.
+% ---------------------------------------------------------------------------
+
+
+% === (a) TODO: the two closest related works ===============================
+%
+% Both are cited in the Methodology to position the setting. The seminar notes
+% record only what each one does and roughly where it appeared; authors,
+% exact titles, page numbers and DOIs were not available when this file was
+% written and must be taken from the papers themselves.
+
+@inproceedings{llmnet,
+  author       = {TODO},
+  title        = {TODO: exact title of the LLMNet paper},
+  booktitle    = {TODO: full name of the DCOSS proceedings},
+  year         = {2026},
+  note         = {TODO verify: authors, exact title, venue name, pages, DOI.
+                  Cited for two claims used in the Methodology: (i) LLM-driven
+                  configuration of industrial mesh networks performed offline
+                  and one-shot, without an attacker in the loop; (ii) plain
+                  LLMs are weak at numeric parameter tuning, which is the
+                  reason the planner here chooses an action type while bounded
+                  code chooses the value. Confirm that the paper actually
+                  supports (ii) in this form before relying on it.}
+}
+
+@inproceedings{netconfarena,
+  author       = {TODO},
+  title        = {TODO: exact title of the NetConfArena paper},
+  booktitle    = {TODO: venue},
+  year         = {TODO},
+  note         = {TODO verify: authors, exact title, venue, year, pages, DOI.
+                  Cited for closed-loop LLM-driven configuration of wired
+                  routers, i.e. the closest prior work that closes the loop but
+                  does so on wired equipment and without an attacker.}
+}
+
+
+% === (a) TODO: the protocol documentation ==================================
+%
+% batman-adv is a Linux kernel module; the project wiki and the in-kernel
+% source are the two authoritative places for the two constants this paper
+% cites (orig_interval default and TQ_HOP_PENALTY). The URL below is the
+% project's own site, but the access date, the documentation page and the
+% kernel version that was read must be filled in -- the constants are stable
+% but version-specific, and the paper states them as the protocol's defaults.
+
+@misc{batmanadv,
+  title        = {B.A.T.M.A.N. advanced (batman-adv) documentation},
+  howpublished = {Open-Mesh project wiki},
+  url          = {https://www.open-mesh.org/projects/batman-adv/wiki},
+  year         = {TODO},
+  note         = {TODO verify: the exact wiki page, the access date, and the
+                  kernel/batman-adv version consulted. Two values are cited
+                  from it in the Methodology and both should be confirmed
+                  against that version: the \texttt{orig\_interval} default of
+                  1000\,ms, and \texttt{TQ\_HOP\_PENALTY} = 15 with
+                  \texttt{TQ\_MAX\_VALUE} = 255 (declared in
+                  \texttt{net/batman-adv/main.h} in the kernel tree). Consider
+                  citing the kernel source file alongside the wiki, since the
+                  penalty constant is a source-level default.}
+}
+
+
+% === (b) VERIFY: the statistical procedures ================================
+%
+% These are the three procedures the preregistration names. The data below is
+% as these works are standardly cited; confirm volume/issue/pages once.
+
+@article{mannwhitney,
+  author       = {Mann, Henry B. and Whitney, Donald R.},
+  title        = {On a Test of Whether one of Two Random Variables is
+                  Stochastically Larger than the Other},
+  journal      = {The Annals of Mathematical Statistics},
+  volume       = {18},
+  number       = {1},
+  pages        = {50--60},
+  year         = {1947},
+  note         = {VERIFY volume, number and pages against the journal record.}
+}
+
+@article{vargha,
+  author       = {Vargha, Andr{\'a}s and Delaney, Harold D.},
+  title        = {A Critique and Improvement of the {CL} Common Language
+                  Effect Size Statistics of {McGraw} and {Wong}},
+  journal      = {Journal of Educational and Behavioral Statistics},
+  volume       = {25},
+  number       = {2},
+  pages        = {101--132},
+  year         = {2000},
+  note         = {VERIFY volume, number and pages. This is the source of the
+                  $A_{12}$ statistic and of the small/medium/large thresholds
+                  0.56/0.64/0.71 used in the Methodology; confirm that the
+                  thresholds are stated there in that form.}
+}
+
+@article{holm,
+  author       = {Holm, Sture},
+  title        = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal      = {Scandinavian Journal of Statistics},
+  volume       = {6},
+  number       = {2},
+  pages        = {65--70},
+  year         = {1979},
+  note         = {VERIFY volume, number and pages against the journal record.}
+}
+
+
+% === (a) TODO: the software the simulator is built on ======================
+%
+% Both projects have a conventional citation that the authors ask to be used;
+% take it from the project's own CITATION file or documentation rather than
+% from memory. Versions actually used are stated in the Methodology
+% (NetworkX 3.7, SimPy 4.1.2) and should also appear here.
+
+@misc{networkx,
+  author       = {TODO},
+  title        = {TODO: NetworkX, as the project asks to be cited},
+  year         = {TODO},
+  note         = {TODO verify from the NetworkX documentation's citation
+                  guidance. Version used in this work: 3.7.}
+}
+
+@misc{simpy,
+  author       = {TODO},
+  title        = {TODO: SimPy, as the project asks to be cited},
+  year         = {TODO},
+  note         = {TODO verify from the SimPy documentation. Version used in
+                  this work: 4.1.2.}
+}

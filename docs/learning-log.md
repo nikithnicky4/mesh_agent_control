@@ -1105,3 +1105,91 @@ prompt tokens, and S2 and S6 account for about four fifths of both. A free hoste
 offering 1 000 requests a day sounds like three days of work. Why is the real answer
 closer to 26 days — and which single number in the measurement tells you that before you
 do any arithmetic?
+
+---
+
+## Methodology in plain English — revision sheet for the in-class exam (25.11)
+
+One page, the whole Methodology section in the order a grader will ask about it. If you
+can say these nine things without notes, you can reconstruct the section.
+
+**1. What the study is.** Six controllers were compared on a simulated mesh that behaves
+like batman-adv. The question: does a team of LLM agents that works out *why* delivery
+dropped restore it faster than fixed settings and threshold rules, without doing anything
+unsafe? Four hypotheses were written down *before* any run. Each needs three things at
+once to count: the median pointing the right way, a corrected p-value under 0.05, and an
+effect size that is at least small. Wrong direction = **refuted**. Right direction but
+weak evidence = **not supported**. There is deliberately no third, softer word.
+
+**2. Where it ran.** One laptop: Windows 11, a 12th-generation Intel mobile CPU, 15.7 GB
+of RAM, no separate graphics card. Python 3.14.4, NetworkX 3.7 for the graph, SimPy 4.1.2
+for the clock, plus NumPy, pandas, SciPy and Matplotlib. Every single run writes down its
+own git commit, the machine, the library versions and whether the code had uncommitted
+changes — so a suspicious row can always be traced. The model is a placeholder because
+the rule is one model for all final runs, and it is not chosen yet.
+
+**3. What was tested on.** Mainly a 16-node 4x4 grid, 80 m apart, so each node reaches its
+four orthogonal neighbours and nothing further. Three more meshes for generalisation: 3x3,
+5x5, and one random 16-node layout. Two details worth remembering, because a grader may
+poke at them: the random layout is drawn in a *bigger* square (340 m, not 240 m) so that
+it has the same average number of neighbours as the grid — otherwise you would be
+comparing crowding, not randomness; and the fault is aimed at a **role** ("the gateway
+neighbour most traffic goes through") rather than at a node name, because "n10" means
+nothing in a 5x5 grid.
+
+**4. The seven things that go wrong.** S1 a node switches off. S2 one area gets noisy.
+S3 one node drives away, 29 m at a time, so it loses its neighbours one after another —
+that *order* is the only thing distinguishing it from a failure. S4 a relay forwards
+routing messages and drops all data. S5 the same relay drops 40 % of it. S6 S2 and S5 at
+the same time, built literally from the other two so they can never drift apart. And one
+object with no fault at all.
+
+**5. The attacker.** An insider that is already trusted. It lies only on the data plane:
+it broadcasts its routing messages honestly, so TQ — which is computed only from those
+messages — still thinks it is a perfect neighbour. That is the whole point: the routing
+metric *structurally cannot* see the attack, which is why end-to-end probes are needed.
+It never drops its own traffic (that would hurt nobody) and it never adapts.
+
+**6. How a run goes.** 300 s, fault at 100 s, first 10 s thrown away as warm-up. A cheap
+non-LLM check every 5 s wakes the controller only if delivery fell 10 % below its running
+baseline. Every arm — not only the agents — gets at most 12 chances to act, because the
+cap exists to limit LLM cost and giving the baselines unlimited chances would mean
+measuring opportunity instead of method. The clock stops while a controller thinks, so a
+slow model cannot look like a worse controller. 360 confirmatory runs plus 135
+generalisation runs, run in random order, resumable, with the tuning seeds kept strictly
+separate from the measured ones.
+
+**7. The six controllers.** *fixed* changes nothing. *rules* are threshold rules whose
+five numbers were grid-searched on the separate seeds — and the key number is that **three
+different failing paths** must agree before a node is accused, because one failing path
+happens under interference too and accepting one accused honest nodes. *best\_static* is
+told the scenario in advance, so it is a ceiling, not a competitor. *agents* is monitor +
+planner + validator. *agents\_no\_validator* is the same code with one Boolean flipped.
+*single\_agent* does both jobs in one call.
+
+**8. The validator, and the one sentence to get right.** Plain Python, no model, eight
+properties. Four of them compare rather than assert: a plan is unsafe if it makes things
+*worse than doing nothing*, not if the mesh happens to be broken. Say why: once a node
+has physically driven out of range, an absolute rule like "the mesh must be connected"
+blames every plan for a fault no plan caused, and a safety layer that forbids everything
+is not safe, it is inert. And know its limit: it **cannot** prevent a false accusation,
+because blacklisting an honest node nobody depends on breaks none of its structural
+properties. The claim is "it blocks plans that would damage the mesh" — never "it
+prevents false accusations".
+
+**9. Measuring and testing.** Every metric was defined before the runs: PDR, recovery
+time (back to 95 % of pre-fault and *held* for two 5 s buckets, censored at 200 s if it
+never happens), diagnosis accuracy (abstentions excluded, but a fault run with no
+diagnosis at all scores 0), time to isolate, false accusations, unsafe changes applied,
+overhead in OGM bytes, and LLM cost. Statistics: median, range and IQR; Mann–Whitney U
+because the data is skewed and full of ties from censoring; Vargha–Delaney A12 beside
+every test; alpha 0.05; Holm correction inside each hypothesis family, never across them.
+
+**The four threats to name, one each.** *Conclusion:* only 10 seeds, but the smallest
+reachable p at 10 vs 10 is about 1.1e-5, which clears even the strictest corrected
+threshold. *Internal:* the rules were tuned on separate seeds and every arm gets the same
+budget, so neither can explain a difference. *Construct:* our TQ is not real batman-adv
+TQ, and the validator cannot prevent false accusations. *External:* it is a simulation
+with no MAC layer; S1 and S3 wake a controller in only 2 and 3 runs out of 10, so a null
+result there says nothing about the agents; and with no GPU the model has to be small,
+which limits all LLM arms equally rather than biasing the comparison.
