@@ -1,0 +1,147 @@
+{
+  "run_id": "16n_S4_agents_seed02",
+  "scenario": "S4",
+  "controller": "agents",
+  "seed": 2,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 4070,
+    "pdr": 0.9356,
+    "mean_delay_s": 0.0339,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.94,
+    "pdr_after_fault": 0.9337,
+    "recovery_time_s": 5.0,
+    "scenario": "S4",
+    "cause_ground_truth": "blackhole",
+    "controller": "agents",
+    "seed": 2,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 0,
+    "decision_points": 1,
+    "actions_applied": 1,
+    "plans_blocked": 0,
+    "validator_rejections": 0,
+    "unsafe_changes_applied": 0,
+    "violated_properties": "",
+    "apply_errors": 0,
+    "probe_packets_sent": 75,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "n10",
+    "diagnoses_made": 1,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": 0.0,
+    "false_accusations": 0,
+    "time_to_isolate_s": 5.0,
+    "isolate_censored": 0,
+    "llm_calls": 2,
+    "prompt_tokens": 4313,
+    "completion_tokens": 102,
+    "decision_latency_s": 0.0006,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 1,
+    "run_id": "16n_S4_agents_seed02",
+    "topology": "4x4_grid",
+    "wall_clock_s": 0.106,
+    "env_recorded_at_utc": "2026-11-17T19:49:18+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "66fba839be3a95908adb41edaf665b9d7ba43994",
+    "env_git_commit_short": "66fba83",
+    "env_git_branch": "main",
+    "env_git_dirty": true,
+    "env_llm_provider_host": "mock",
+    "env_llm_model": "mock",
+    "env_llm_api_key_present": false,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 105.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.84,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n10",
+            "value": null,
+            "reason": "common to the failing paths"
+          }
+        ],
+        "affected_nodes": [
+          "n10"
+        ],
+        "evidence": "4 failing paths, 3 of them through n10",
+        "llm_calls": 2,
+        "prompt_tokens": 4313,
+        "completion_tokens": 102,
+        "latency_s": 0.0006,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "mock",
+            "model": "mock",
+            "monitor_proposed_actions": true
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "mock",
+            "model": "mock"
+          },
+          "rationale": "",
+          "pre_check": "approved"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n10",
+          "value": null,
+          "reason": "common to the failing paths"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}

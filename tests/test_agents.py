@@ -433,10 +433,14 @@ def test_every_exchange_is_logged_for_audit(tmp_path) -> None:
     assert entry["prompt_version"] == "single_agent.v1"
 
 
-def test_the_two_agent_arms_say_plainly_that_they_are_not_built_yet() -> None:
-    """A missing arm must fail loudly, not silently fall back to something else."""
+def test_every_llm_arm_is_buildable_and_names_itself() -> None:
+    """The registry's three LLM arms exist; the pipeline tests live in test_pipeline.py."""
     scenario = get_scenario("S4")
     simulation = Simulation(scenario.build(), SimConfig(duration_s=60.0, seed=SEED))
-    for name in ("agents", "agents_no_validator"):
-        with pytest.raises(NotImplementedError, match="D5"):
-            build_agent_controller(name, simulation=simulation, scenario=scenario)
+    for name in ("single_agent", "agents", "agents_no_validator"):
+        controller = build_agent_controller(
+            name, simulation=simulation, scenario=scenario, client=MockLLM()
+        )
+        assert controller.name == name
+    with pytest.raises(KeyError):
+        build_agent_controller("rules", simulation=simulation, scenario=scenario)

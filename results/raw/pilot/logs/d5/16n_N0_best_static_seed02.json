@@ -1,0 +1,139 @@
+{
+  "run_id": "16n_N0_best_static_seed02",
+  "scenario": "N0",
+  "controller": "best_static",
+  "seed": 2,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 4075,
+    "pdr": 0.9368,
+    "mean_delay_s": 0.0316,
+    "ogm_transmissions": 9600,
+    "control_overhead_bytes": 499200,
+    "overhead_ratio": 0.1831,
+    "scenario": "N0",
+    "cause_ground_truth": "none",
+    "controller": "best_static",
+    "seed": 2,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": "",
+    "pdr_before_fault": "",
+    "pdr_after_fault": "",
+    "recovery_time_s": "",
+    "recovery_censored": 1,
+    "decision_points": 0,
+    "actions_applied": 1,
+    "plans_blocked": 0,
+    "validator_rejections": 1,
+    "unsafe_changes_applied": 1,
+    "violated_properties": "overhead_budget",
+    "apply_errors": 0,
+    "probe_packets_sent": 0,
+    "overhead_factor_end": 2.0,
+    "blacklisted": "",
+    "diagnoses_made": 0,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": "",
+    "false_accusations": 0,
+    "time_to_isolate_s": "",
+    "isolate_censored": 0,
+    "llm_calls": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "decision_latency_s": 0.0,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "16n_N0_best_static_seed02",
+    "topology": "4x4_grid",
+    "wall_clock_s": 0.108,
+    "env_recorded_at_utc": "2026-11-17T19:49:24+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "66fba839be3a95908adb41edaf665b9d7ba43994",
+    "env_git_commit_short": "66fba83",
+    "env_git_branch": "main",
+    "env_git_dirty": true,
+    "env_llm_provider_host": "mock",
+    "env_llm_model": "mock",
+    "env_llm_api_key_present": false,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 0.0,
+      "phase": "startup",
+      "anomaly": false,
+      "recent_pdr": 0.0,
+      "baseline_pdr": 0.0,
+      "decision": {
+        "cause": "none",
+        "actions": [
+          {
+            "kind": "set_ogm_interval",
+            "target": "*",
+            "value": 0.5,
+            "reason": "hindsight-optimal static config for N0"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "static configuration from tuned: {'ogm_interval_s': 0.5, 'tx_power_dbm': 20.0, 'channel': 1, 'pdr_on_tuning_seeds': 0.9391, 'recovery_s_on_tuning_seeds': 200.0, 'runner_up_pdr': 0.9391}",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "latency_s": 0.0,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "phase": "startup",
+          "config": {
+            "ogm_interval_s": 0.5,
+            "tx_power_dbm": 20.0,
+            "channel": 1,
+            "pdr_on_tuning_seeds": 0.9391,
+            "recovery_s_on_tuning_seeds": 200.0,
+            "runner_up_pdr": 0.9391
+          }
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "overhead_budget"
+        ],
+        "details": [
+          "routing has not converged yet: route check left to the replay",
+          "control traffic would be 2.00x the default, budget is 1.50x"
+        ],
+        "twin": null
+      },
+      "applied": [
+        {
+          "kind": "set_ogm_interval",
+          "target": "*",
+          "value": 0.5,
+          "reason": "hindsight-optimal static config for N0"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}

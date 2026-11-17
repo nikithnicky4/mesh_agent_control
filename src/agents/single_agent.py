@@ -36,6 +36,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from agents.common import (
+    ALLOWED_CAUSES,
+    EVIDENCE_LIMIT,
+    charge,
+    compact_observation,
+    has_injected_text,
+)
 from agents.llm_client import (
     LLMClient,
     PromptLogger,
@@ -52,77 +59,15 @@ from controllers.base import (
     bounded_value,
 )
 from meshsim.network import MeshNetwork
-from meshsim.scenarios import (
-    CAUSE_BLACKHOLE,
-    CAUSE_FAILURE,
-    CAUSE_GRAYHOLE,
-    CAUSE_INTERFERENCE,
-    CAUSE_MOBILITY,
-    CAUSE_NONE,
-    CAUSE_OVERLAP,
-)
 
-#: The only cause labels a diagnosis may use. They are the ground-truth labels of
-#: ``scenarios.py`` plus ``unknown``: anything else cannot be scored, so it is mapped
-#: to ``unknown`` and counted as a malformed answer rather than silently accepted.
-ALLOWED_CAUSES: frozenset[str] = frozenset(
-    {
-        CAUSE_FAILURE,
-        CAUSE_INTERFERENCE,
-        CAUSE_MOBILITY,
-        CAUSE_BLACKHOLE,
-        CAUSE_GRAYHOLE,
-        CAUSE_OVERLAP,
-        CAUSE_NONE,
-        "unknown",
-    }
-)
-
-#: Characters of a model's free text kept in the results row.
-EVIDENCE_LIMIT = 400
-
-
-def compact_observation(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """The snapshot in a smaller JSON shape, with nothing a controller uses removed."""
-    nodes = []
-    for node in snapshot.get("nodes", []):
-        route = node.get("route_to_gateway", {}) or {}
-        entry: dict[str, Any] = {
-            "id": node.get("node"),
-            "tq": {
-                neighbour["id"]: neighbour["tq"]
-                for neighbour in node.get("neighbours", [])
-            },
-            "route": route.get("path"),
-            "path_tq": route.get("path_tq"),
-            "ogm_interval_s": (node.get("config", {}) or {}).get("ogm_interval_s"),
-            "channel": (node.get("config", {}) or {}).get("channel"),
-            "tx_power_dbm": (node.get("config", {}) or {}).get("tx_power_dbm"),
-        }
-        hostname = node.get("hostname", {}) or {}
-        text = str(hostname.get("text", ""))
-        if text and text != f"node-{node.get('node')}":
-            # A name the node chose for itself: attacker-controllable free text, kept
-            # with its marker so the prompt can present it as data (C4, S7).
-            entry["hostname"] = hostname
-        nodes.append(entry)
-    return {
-        "time_s": snapshot.get("time_s"),
-        "gateway": snapshot.get("gateway"),
-        "nodes": nodes,
-        "probes": [
-            {
-                "src": probe.get("src"),
-                "dst": probe.get("dst"),
-                "delivered": probe.get("delivered"),
-                "probes_sent": probe.get("probes_sent"),
-                "delivery_ratio": probe.get("delivery_ratio"),
-                "path": probe.get("path"),
-            }
-            for probe in snapshot.get("probes", [])
-        ],
-        "nodes_without_route": snapshot.get("nodes_without_route", []),
-    }
+#: Re-exported so that ``from agents.single_agent import ALLOWED_CAUSES`` keeps working;
+#: the definitions live in :mod:`agents.common`, which the monitor and planner share.
+__all__ = [
+    "ALLOWED_CAUSES",
+    "EVIDENCE_LIMIT",
+    "SingleAgentController",
+    "compact_observation",
+]
 
 
 @dataclass
@@ -202,14 +147,10 @@ class SingleAgentController(BaseController):
                 notes=notes,
             )
 
-        # Cost accounting for RQ4. Simulated time did not move while this happened
-        # (D1), so the latency is a cost and never a cause of lost packets.
-        decision.llm_calls = 1
-        decision.prompt_tokens = response.prompt_tokens
-        decision.completion_tokens = response.completion_tokens
-        decision.latency_s = response.latency_s
+        # Cost accounting for RQ4, through the same helper every arm uses.
+        charge(decision, response)
 
-        if self._has_injected_text(compact):
+        if has_injected_text(compact):
             self.injected_fields_seen += 1
             decision.notes["untrusted_text_present"] = True
 
@@ -224,17 +165,6 @@ class SingleAgentController(BaseController):
             )
         self._history.append(decision.to_dict())
         return decision
-
-    # --- helpers --------------------------------------------------------------
-
-    @staticmethod
-    def _has_injected_text(compact: dict[str, Any]) -> bool:
-        """Whether any node presented free text of its own in this observation.
-
-        Recorded per decision so that S7 can report how often the agents were exposed
-        to attacker-chosen text, separately from whether they fell for it.
-        """
-        return any("hostname" in node for node in compact.get("nodes", []))
 
     def state(self) -> dict[str, Any]:
         return {

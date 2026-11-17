@@ -167,6 +167,14 @@ class Decision:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     latency_s: float = 0.0
+    #: Planner re-asks inside this one decision, after the validator rejected a plan
+    #: (amendment A4; at most one). Reported per run so RQ4 can say how often the
+    #: planner *needed* a retry rather than how often it was allowed one.
+    retries: int = 0
+    #: Answers that could not be parsed, or that named a cause or an action outside
+    #: the closed sets. Counted per decision so a run row can separate "the model was
+    #: wrong" from "the model was unreadable" (threat L3).
+    malformed_answers: int = 0
     #: Anything the controller wants in the log but nothing may read back.
     notes: dict[str, Any] = field(default_factory=dict)
 
@@ -185,6 +193,8 @@ class Decision:
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
             "latency_s": round(self.latency_s, 4),
+            "retries": self.retries,
+            "malformed_answers": self.malformed_answers,
             "notes": dict(self.notes),
         }
 

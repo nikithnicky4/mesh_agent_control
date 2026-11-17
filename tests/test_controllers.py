@@ -63,11 +63,15 @@ def run_controller(
         SimConfig(duration_s=duration_s, seed=seed),
         scenario.scheduled_events(),
     )
-    controller = build_controller(
-        controller_name, simulation=simulation, scenario=scenario, **kwargs
-    )
     validator = Validator(
         enforce=spec(controller_name).enforces_validator if enforce is None else enforce
+    )
+    controller = build_controller(
+        controller_name,
+        simulation=simulation,
+        scenario=scenario,
+        validator=validator,
+        **kwargs,
     )
     return ControlLoop(simulation, controller, scenario, validator).run()
 

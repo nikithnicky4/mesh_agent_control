@@ -412,6 +412,12 @@ class ControlLoop:
         row["decision_latency_s"] = round(
             sum(entry.decision.latency_s for entry in self.log), 4
         )
+        # How often a rejected plan had to go back to the planner (amendment A4), and
+        # how often an answer was unreadable rather than merely wrong (threat L3).
+        row["planner_retries"] = sum(entry.decision.retries for entry in self.log)
+        row["malformed_answers"] = sum(
+            entry.decision.malformed_answers for entry in self.log
+        )
         row["validator_enforced"] = int(self.validator.enforce)
         return row
 

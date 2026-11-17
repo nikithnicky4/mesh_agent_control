@@ -1,23 +1,33 @@
 # Pilot runs — **not results**
 
 These rows exist to show that the pipeline runs end to end. They must never appear in a
-figure, a table or a claim in the paper. Three reasons, any one of which is enough:
+figure, a table or a claim in the paper. Four reasons, any one of which is enough:
 
-1. **The LLM arm used the deterministic mock backend** (`env_llm_model = mock`), which is
-   a test double for the plumbing, not a model. It reasons only about which probes failed
-   and ignores the TQ evidence entirely, so its diagnoses are not a measurement of
+1. **The LLM arms used the deterministic mock backend** (`env_llm_model = mock`), which
+   is a test double for the plumbing, not a model. It reasons only about which probes
+   failed and ignores the TQ evidence entirely, so its diagnoses are not a measurement of
    anything. The frozen real model has not been run yet.
-2. **Two of the six arms do not exist yet.** `agents` and `agents_no_validator` are the
-   monitor + planner pipeline, built on D5. Without them H1 and H4 cannot be evaluated.
-3. **Three seeds, not ten** (preregistration §4 fixes ten for the confirmatory runs).
+2. **Three seeds, not ten** (preregistration §4 fixes ten for the confirmatory runs).
+3. **S3 and S6 are missing**, so H1 — which is judged on S6 alone — has nothing to be
+   evaluated on here.
+4. **The `runs/` batch predates amendment A5** (the per-hop TQ penalty, 2026-11-17). Its
+   numbers were produced by a different routing metric and are **not comparable** with
+   anything produced after it, including the `d5/` batch. They are kept because raw data
+   is never deleted, not because they mean anything now.
 
 The preregistration (§8) also reserves this directory for the pilot proper — 2 scenarios ×
 3 seeds × a shortened duration, with the mock and then with the frozen real model, run
-before the main runs and excluded from every analysis. That pilot is a D6 task; what is
-here now is the D4 pipeline smoke, kept because it is real output of the real runner and
-because the numbers in `docs/learning-log.md` for 15 November come from it.
+before the main runs and excluded from every analysis. That pilot is a D6 task.
 
-Produced by:
+## Batches
+
+Each batch writes its per-run CSVs to `<batch>/`, its decision trails to
+`logs/<batch>/`, its execution order to `<batch>_manifest.jsonl` and the concatenation
+of its CSVs to `<batch>_all_runs.csv`. The names carry the batch because otherwise a
+later batch would overwrite an earlier batch's logs — the runner skips a run whose CSV
+exists, but nothing protected the logs.
+
+### `runs/` — 2026-11-15, the D4 pipeline smoke (superseded by A5)
 
 ```
 python -m experiments.run --controllers fixed,rules,best_static,single_agent \
@@ -25,7 +35,31 @@ python -m experiments.run --controllers fixed,rules,best_static,single_agent \
                           --out results/raw/pilot/runs
 ```
 
-`runs/` holds one CSV per run, `logs/` the full decision trail of each run (every
-observation point, diagnosis, plan, validator verdict and applied action),
-`manifest.jsonl` the order the runs were executed in, and `all_runs.csv` the
-concatenation of `runs/`.
+Four arms: `agents` and `agents_no_validator` did not exist yet. The numbers quoted in
+`docs/learning-log.md` for 15 November come from this batch.
+
+### `d5/` — 2026-11-17, all six arms, after the hop penalty
+
+```
+python -m experiments.run --controllers fixed,rules,best_static,single_agent,agents,agents_no_validator \
+                          --scenarios S1,S2,S4,S5,N0 --seeds 1,2,3 \
+                          --out results/raw/pilot/d5
+```
+
+What it was run to check, and what it showed:
+
+- the two-agent pipeline closes the loop through the shared runner — 90 runs, 0 failed;
+- the call budget holds: 2 calls per invocation plus one per retry, 35 calls in the
+  busiest run against a ceiling of 3 × 12 = 36 (amendment A4);
+- the H4 contrast is measurable: `agents` blocked 34 plans and applied 0 unsafe changes,
+  `agents_no_validator` blocked none and applied 6;
+- `best_static` applied 12 unsafe changes across 15 runs, which is the hindsight ceiling
+  exceeding the overhead budget, exactly as A5 predicts.
+
+**Two things in this batch that are artefacts of the mock and not findings.** The
+`agents` arm's diagnosis accuracy is 0.0 where `rules` reaches 1.0: the mock ignores TQ
+by construction, so it cannot distinguish a grayhole from interference. And every one of
+the 34 retries was still rejected, because the mock's answer depends only on the
+observation — it cannot revise. Whether a real model revises usefully when told why its
+plan was rejected is an open question that only the frozen model can answer, and it is
+one of the things the D7 smoke test has to look at.

@@ -981,3 +981,58 @@ would forbid.
 configuration the validator would reject, because it costs 2.0× the default control
 traffic against a 1.5× budget. Why is it still correct to report that number as the
 ceiling, and what exactly must be written next to it?
+
+---
+
+## Day 5, Steps 1-3 — the monitor, the planner, and the arrow that goes backwards
+
+**What we built.** `agents/monitor.py` (one call: name a cause, cite the evidence, do
+nothing), `agents/planner.py` (one call: pick an action *type* for that cause), and
+`agents/pipeline.py`, which puts them either side of the validator and closes the loop
+that Fig. 1 draws. Plus `agents/common.py`, which the single agent now shares, and two
+new prompt files, `monitor.v1.md` and `planner.v1.md`.
+
+**The concept — why split one agent into two?** The research question is whether
+*diagnosing the cause* helps. One call that answers "what is wrong and what should I
+do" can reach a right action through a wrong reason, and the diagnosis we then score is
+a by-product of the decision rather than its basis. The monitor is handed no action
+menu at all, so there is nothing for it to be right about except the cause. Whether the
+split is worth its second call is exactly what the `single_agent` ablation measures.
+
+**The arrow that goes backwards.** When the validator rejects a plan, the plan goes
+back to the planner *with the reason*, once. That costs a third call inside the same
+invocation (amendment A4), and the cap on invocations stays at 12 for every arm, so the
+retry buys the agents no extra decision points. The controller holds the loop's own
+validator and asks it early, which is the only way the planner can be told the reason
+before the decision leaves the controller. The check mutates nothing — it replays on a
+deep copy — so the loop's later check returns the same verdict and nothing is
+double-counted.
+
+**The one-bit rule.** `agents` and `agents_no_validator` are the same class, the same
+prompts, the same retry. The ablation's validator runs in shadow mode: it evaluates, it
+reports, the planner revises — and then the plan is applied whatever the verdict. The
+only difference is `validator.enforce`, set by the registry and not by a command-line
+flag. There is now a test that the two arms' *first* decision is identical in cause,
+actions and cost; they are expected to diverge afterwards, because the ablation applies
+a plan the enforcing arm blocks and the mesh then differs. That divergence is the
+measurement. The test exists because this is the property most likely to rot quietly.
+
+**What the pilot showed (mock LLM, 90 runs, 12 s).** `agents` blocked 34 plans and
+applied 0 unsafe changes; `agents_no_validator` blocked none and applied 6. The busiest
+run used 35 calls against the A4 ceiling of 36. Two things in it are artefacts, not
+findings: the mock ignores TQ by construction, so its diagnosis accuracy is meaningless,
+and every retry repeated the rejected plan, because the mock's answer depends only on
+the observation. A mock cannot be persuaded.
+
+**A question my supervisor might ask.** *"If the planner is told why its plan was
+rejected, is the validator not doing the planning?"* — No, and the distinction is the
+point. The validator never says what to do; it says which property a plan broke
+(`overhead_budget`, `connectivity`, ...). The planner still chooses the action type, and
+bounded rules in code still choose every number. What the feedback removes is a
+pointless repetition — without it, a planner whose only idea is too expensive would
+propose it again at the next invocation and the arm would look incapable of adapting
+when it had simply never been told anything.
+
+**Check question.** In the pilot, `agents` recorded 34 retries and `agents_no_validator`
+only 6, even though both arms run the same retry code on the same seeds. Why is that
+difference not a bug — and what would it have meant if the numbers had been equal?

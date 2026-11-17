@@ -127,16 +127,19 @@ def execute(
         SimConfig(duration_s=run.duration_s, seed=run.seed),
         scenario.scheduled_events(),
     )
+    # Built before the controller: the two-agent arms are handed this very instance,
+    # so the planner's retry is judged by the rule that will judge the final plan.
+    validator = Validator(enforce=spec(run.controller).enforces_validator)
     controller = build_controller(
         run.controller,
         simulation=simulation,
         scenario=scenario,
+        validator=validator,
         # The prompt log is named after the *run*, not the cell: without this every
         # seed of one cell would append to the same file and a diagnosis could no
         # longer be traced back to the run it came from.
         **({"run_id": run.run_id} if spec(run.controller).uses_llm else {}),
     )
-    validator = Validator(enforce=spec(run.controller).enforces_validator)
     loop = ControlLoop(simulation, controller, scenario, validator)
 
     started = time.perf_counter()
@@ -273,11 +276,23 @@ def main(argv: list[str] | None = None) -> int:
 
     # Every artefact of a run lands next to its output directory, so a smoke test
     # with --out pointing elsewhere cannot write into results/raw or logs/.
+    #
+    # The names carry the batch (the output directory's own name), because two batches
+    # under one parent -- ``pilot/runs`` and ``pilot/d5``, say -- would otherwise share
+    # one ``logs/`` directory, one manifest and one combined table, and the second
+    # batch would silently overwrite the first batch's per-run logs. The resumable
+    # runner protects the per-run CSVs by skipping them; nothing protected the logs.
+    # "Never delete raw data" has to hold without the operator having to remember it.
     directory = Path(args.out)
     default_out = directory.resolve() == RAW_DIR.resolve()
-    log_dir = LOG_DIR if default_out else directory.parent / "logs"
-    manifest_path = MANIFEST_PATH if default_out else directory.parent / "manifest.jsonl"
-    combined_path = COMBINED_PATH if default_out else directory.parent / "all_runs.csv"
+    batch = directory.name
+    log_dir = LOG_DIR if default_out else directory.parent / "logs" / batch
+    manifest_path = (
+        MANIFEST_PATH if default_out else directory.parent / f"{batch}_manifest.jsonl"
+    )
+    combined_path = (
+        COMBINED_PATH if default_out else directory.parent / f"{batch}_all_runs.csv"
+    )
     matrix = build_matrix(
         scenarios=scenarios,
         controllers=controllers,

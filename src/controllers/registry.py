@@ -89,12 +89,19 @@ def build_controller(
     *,
     simulation: Simulation,
     scenario: Scenario,
+    validator: Any = None,
     **kwargs: Any,
 ) -> Controller:
     """Construct one arm of the study for one run.
 
     The agent arms are built by :mod:`agents.controller`, which is imported lazily:
     the baselines must stay runnable on a machine with no LLM configured at all.
+
+    ``validator`` is the one the control loop will use. The two-agent arms need it
+    *before* they answer, because a rejected plan goes back to the planner with the
+    validator's reason (amendment A4); passing the loop's own instance is what
+    guarantees the planner is revising against the rule that will actually judge it.
+    The baselines ignore it: they never see a verdict.
     """
     spec(name)  # fail fast on a typo in a run matrix
     if name == "fixed":
@@ -107,5 +114,9 @@ def build_controller(
     from agents.controller import build_agent_controller
 
     return build_agent_controller(
-        name, simulation=simulation, scenario=scenario, **kwargs
+        name,
+        simulation=simulation,
+        scenario=scenario,
+        validator=validator,
+        **kwargs,
     )

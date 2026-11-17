@@ -4,17 +4,18 @@
 the three offline arms runnable on a machine with no model, no key and no network --
 and keeps the import of ``openai`` out of the baselines entirely.
 
-Which arms exist at which point of the plan:
+The three LLM-driven arms:
 
-``single_agent``         built here on D4: one call does diagnosis and planning.
-``agents``              D5: monitor -> planner -> enforcing validator, with a
-                        rejected plan returned to the planner with its reason.
-``agents_no_validator``  D5: the same pipeline with the validator in shadow mode. The
-                        difference between the two arms is *only* the ``enforce`` flag
-                        of the validator the control loop builds (see the registry),
-                        so H4 compares two arms that share every line of their
-                        decision code. Anything else -- a separate prompt, a separate
-                        class -- would confound the ablation.
+``single_agent``         one call does diagnosis and planning (:mod:`agents.single_agent`).
+``agents``               monitor -> planner -> enforcing validator, with a rejected
+                         plan returned to the planner with its reason
+                         (:mod:`agents.pipeline`).
+``agents_no_validator``  the same pipeline with the validator in shadow mode. The
+                         difference between the two arms is *only* the ``enforce``
+                         flag of the validator the control loop builds (see the
+                         registry), so H4 compares two arms that share every line of
+                         their decision code -- the same class, the same prompts, the
+                         same retry. Anything else would confound the ablation.
 
 A model is chosen only by environment variable (``LLM_BACKEND``, ``LLM_BASE_URL``,
 ``LLM_MODEL``), and the default is the offline mock, so no run can become a paid one
@@ -26,13 +27,19 @@ from __future__ import annotations
 from typing import Any
 
 from agents.llm_client import LLMClient, PromptLogger, build_llm_client, logger_for_run
+from agents.monitor import MonitorAgent
+from agents.pipeline import AgentPipelineController
+from agents.planner import PlannerAgent
 from agents.single_agent import SingleAgentController
+from agents.validator import Validator
 from controllers.base import Controller
 from meshsim.scenarios import Scenario
 from meshsim.simulation import Simulation
 
-#: Arms that exist once the two-agent pipeline is built (D5).
-PENDING_ARMS = ("agents", "agents_no_validator")
+#: The arms that run the two-agent pipeline. They are listed rather than hard-coded
+#: into an ``if`` so that the one difference between them stays visible: both build
+#: the same class, and the registry decides whether its validator may block.
+PIPELINE_ARMS = ("agents", "agents_no_validator")
 
 
 def build_agent_controller(
@@ -42,6 +49,7 @@ def build_agent_controller(
     scenario: Scenario,
     client: LLMClient | None = None,
     logger: PromptLogger | None = None,
+    validator: Validator | None = None,
     run_id: str = "",
     **kwargs: Any,
 ) -> Controller:
@@ -50,6 +58,10 @@ def build_agent_controller(
     ``client`` and ``logger`` are injectable so that a test can script the model's
     answers and read back exactly what was sent. In a real run they are built from the
     environment, and the prompt log is named after the run.
+
+    ``validator`` must be the instance the control loop will use (the runner passes it
+    in). Only the pipeline arms need it, and only to tell the planner why a plan was
+    rejected; the verdict that counts is still the loop's.
     """
     llm = client or build_llm_client()
     prompt_log = logger or logger_for_run(run_id or f"{scenario.id}_{name}")
@@ -62,10 +74,22 @@ def build_agent_controller(
             **kwargs,
         )
 
-    if name in PENDING_ARMS:
-        raise NotImplementedError(
-            f"the {name!r} arm is the monitor + planner pipeline, built on D5; "
-            "single_agent is the end-to-end agent available on D4"
+    if name in PIPELINE_ARMS:
+        from controllers.registry import spec
+
+        return AgentPipelineController(
+            monitor=MonitorAgent(client=llm, logger=prompt_log),
+            planner=PlannerAgent(
+                client=llm, network=simulation.network, logger=prompt_log
+            ),
+            # Falling back to a fresh validator keeps the class usable from a test or
+            # a notebook; its ``enforce`` still comes from the arm's definition, never
+            # from a default, so no run can be produced with the wrong safety setting.
+            validator=validator
+            or Validator(enforce=spec(name).enforces_validator),
+            simulation=simulation,
+            name=name,
+            **kwargs,
         )
 
     raise KeyError(f"{name!r} is not an LLM-driven controller")
