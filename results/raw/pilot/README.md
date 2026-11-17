@@ -56,7 +56,24 @@ What it was run to check, and what it showed:
 - `best_static` applied 12 unsafe changes across 15 runs, which is the hindsight ceiling
   exceeding the overhead budget, exactly as A5 predicts.
 
-**Two things in this batch that are artefacts of the mock and not findings.** The
+### `d6/` — 2026-11-17, the pilot proper (preregistration §8)
+
+```
+python -m experiments.run \
+  --controllers fixed,rules,best_static,single_agent,agents,agents_no_validator \
+  --scenarios S4,S6 --seeds 1,2,3 --duration 150 \
+  --out results/raw/pilot/d6
+```
+
+2 scenarios x 3 seeds x a shortened duration, all six arms, as §8 prescribes. Its
+findings are written up in `docs/pilot-report.md`: the pipeline runs end to end, the
+call budget holds (29 of a permitted 36 in the busiest run), and the observed spread
+leaves n = 10 sufficient while confirming that n = 3 can support nothing. The real-model
+half of the pilot is a D7 task.
+
+### Artefacts of the mock in `runs/` and `d5/`, not findings
+
+**Two things that are artefacts of the mock and not findings.** The
 `agents` arm's diagnosis accuracy is 0.0 where `rules` reaches 1.0: the mock ignores TQ
 by construction, so it cannot distinguish a grayhole from interference. And every one of
 the 34 retries was still rejected, because the mock's answer depends only on the

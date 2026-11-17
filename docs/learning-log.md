@@ -1036,3 +1036,72 @@ when it had simply never been told anything.
 **Check question.** In the pilot, `agents` recorded 34 retries and `agents_no_validator`
 only 6, even though both arms run the same retry code on the same seeds. Why is that
 difference not a bug — and what would it have meant if the numbers had been equal?
+
+---
+
+## Day 6 — S3, S6, a safety layer that stopped saying no to everything, and statistics
+
+**What we built.** S3 (mobility) and S6 (overlap); the delta-based validator; the rule
+baseline's compound-cause rule; the 9-, 25- and random topologies with faults aimed by
+role; `experiments/stats.py` (Mann-Whitney U, A12, Holm); `experiments/controls.py` (the
+four control runs); and the pilot. 235 -> 301 tests.
+
+**The concept that mattered most: a safety property has to be a comparison.** The
+validator used to ask "after this plan, is the mesh connected, is every node attached,
+does everyone have a route?" In S3 a node drives out of radio range, so the answer is
+*no* whatever anybody does — and the validator rejected a harmless mesh-wide channel
+change on four properties at once, none of which that plan caused. A safety layer that
+forbids every action once something is broken is not safe; it is inert. So each state
+property now asks whether the plan makes that aspect **worse than doing nothing**, and
+the twin replay runs twice: once with the plan and once without, same seed, same
+horizon, comparing only the difference. The three properties that are about the plan
+itself (is the action legal, is it the gateway, how many changes) stay absolute, because
+they do not depend on the state at all.
+
+Two things to notice. First, this is a *metric definition* change — "unsafe changes
+applied" is preregistered — which is the most serious amendment this project can make,
+and it is only possible because no main run exists (A6). Second, the thing it would have
+broken is H4: `agents_no_validator` applies an over-budget plan by construction, and
+under the old rule it could then never have applied anything again, including the plan
+that reduced the overhead. H4 would have measured a deadlock.
+
+**The lesson about rigged comparisons.** H1 says the agents diagnose S6 better than the
+tuned rules. But the rules could only ever name *one* cause, so their accuracy on S6 was
+0.0 by construction — the hypothesis would have been won by vocabulary, not by
+diagnosis. We gave the baseline a rule that can say `interference+grayhole`, re-tuned,
+and then measured what actually happened: the rule fires in 2 % of its diagnoses, not
+0 %. Why so rarely is the interesting part. The compound rule fires exactly where
+evidence is ambiguous, so allowing it at a low evidence threshold produced **403 false
+accusations** on the tuning seeds, and the hard filter (never accuse an honest node) is
+what pushes the threshold up until the rule can rarely speak. The claim worth defending
+is therefore not "we can name a cause they cannot name" but "we name it more often *at
+the same false-accusation rate*". Both numbers go in the table.
+
+**What the pilot taught.** On S6 the two H4 arms were *perfectly* separated (A12 = 1.000)
+and the result was still "not supported", because the smallest two-sided p attainable
+with three seeds per group is 0.1. That is the pilot doing its job: it proves three
+seeds can never support anything, and that the same separation at ten vs ten gives
+p = 1.08e-5, below the strictest Holm threshold we will use. The seed count stays at 10.
+
+**The finding I did not expect.** With the validator enforcing, `agents` still recorded a
+false accusation. The validator's properties are **structural** — splitting, isolating,
+stranding, overspending — and blacklisting an honest relay nobody depends on breaks none
+of them. It cannot tell a correct accusation from an incorrect one, because that needs
+the ground truth the study exists to do without. So the safety claim is "it blocks plans
+that would damage the mesh", never "it prevents false accusations" (threat K7).
+
+**A question my supervisor might ask.** *"You relaxed your safety layer and then reported
+fewer unsafe changes. Is that not grading your own homework?"* — The change does not
+relax what counts as damage; it changes who is blamed for it. Two tests pin exactly that:
+in the same broken mesh, blacklisting an honest relay is still rejected (it strands nodes
+that still had a route) and moving one node to another channel is still rejected (it
+takes the last neighbour from a node that still had one). What is forgiven is only damage
+the plan did not cause. And the direction of the effect is against us, not for us: under
+the old rule the enforcing arm would have blocked *everything* in a damaged mesh and
+looked maximally safe.
+
+**Check question.** One full pass of the LLM matrix is 2 329 calls and 5.15 million
+prompt tokens, and S2 and S6 account for about four fifths of both. A free hosted tier
+offering 1 000 requests a day sounds like three days of work. Why is the real answer
+closer to 26 days — and which single number in the measurement tells you that before you
+do any arithmetic?

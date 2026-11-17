@@ -80,11 +80,16 @@ RULES_TQ_DEAD = 0.5
 #: At or above this TQ a link counts as *healthy*: if a path's links are all this good
 #: and its probes still fail, the loss cannot be a radio problem. Raised from 0.8 to 0.9
 #: when the hop penalty was added: with stable routing a good link now really does sit
-#: near 1.0, so 0.8 let genuinely degraded links pass as healthy.
+#: near 1.0, so 0.8 let genuinely degraded links pass as healthy -- 0 of 90 candidates
+#: using 0.8 are admissible, against 10 of 90 using 0.9.
 RULES_TQ_HEALTHY = 0.9
 
-#: A probe result at or below this delivery ratio counts as a failing path.
-RULES_PROBE_BAD = 0.4
+#: A probe result at or below this delivery ratio counts as a failing path. Tightened
+#: from 0.4 to 0.2 when R4 arrived: of the 60 candidates that accepted a path losing
+#: 40 % of its probes as "failing", **none** was admissible, and together they produced
+#: 280 false accusations on the tuning seeds. A path has to lose four probes in five
+#: before this rule set will treat it as evidence about a node.
+RULES_PROBE_BAD = 0.2
 
 #: Decision points to wait after applying something before acting again. One action
 #: needs time to show its effect -- a controller that re-acts every 5 s would stack
@@ -92,18 +97,27 @@ RULES_PROBE_BAD = 0.4
 RULES_COOLDOWN_ROUNDS = 3
 
 #: How many *different* failing paths must share a relay before it is blacklisted.
-#: The most important number in the rule set -- and the one the hop penalty changed
-#: most. Before the penalty, routes flapped on TQ noise, a probe could fail because the
-#: path had silently moved, and *no* candidate that accepted a single failing path as
-#: evidence was admissible (0 of 60; 290 false accusations between them), so the rule
-#: set needed three corroborating paths. With the penalty the routing is stable, a
-#: failing path means the path is really failing, and the same search now finds 30 of
-#: 60 single-path candidates admissible -- including the winner. Requiring two or three
-#: paths leaves 20 of 60 admissible each, and costs recall: an attacker that relays for
-#: fewer paths than the threshold cannot be caught at all.
-#: This makes the baseline **stronger** at catching attackers than it was, which is the
-#: conservative direction for H3 -- the agents now have to beat a sharper rule set.
-RULES_MIN_FAILING_PATHS = 1
+#: The most important number in the rule set, and the one the searches keep moving.
+#:
+#: Its history is worth keeping, because it shows the rule set responding to the rest of
+#: the design rather than to a preference. Before the hop penalty (A5), routes flapped
+#: on TQ noise and a probe could fail because the path had silently moved, so no
+#: single-path candidate was admissible. With stable routing, single-path evidence
+#: briefly became safe and the search chose 1. Then R4 arrived (A7) -- the rule that can
+#: name `interference+grayhole` -- and it fires in exactly the noisy conditions where a
+#: path's failure is ambiguous. The search over the full scenario set (now including S3
+#: and S6) is unambiguous about the consequence:
+#:
+#:     corroboration 1: 0 of 60 admissible, 403 false accusations between them
+#:     corroboration 2: 0 of 60 admissible, 242
+#:     corroboration 3: 10 of 60 admissible, 164
+#:
+#: So three it is. The price is recall -- an attacker that relays for fewer than three
+#: failing paths cannot be caught this way -- and that is a limitation of the baseline
+#: which the agents may be able to exploit. Paying it is not optional: a baseline that
+#: strands honest nodes is not a baseline, and the hard filter disqualifies any
+#: candidate that accuses anybody on the tuning seeds.
+RULES_MIN_FAILING_PATHS = 3
 
 #: What to do about a diagnosed node failure: ``"none"`` or ``"ogm"`` (shorten the
 #: OGM interval of the live node that still holds the stale route). Chosen by the
@@ -112,11 +126,12 @@ RULES_MIN_FAILING_PATHS = 1
 #: expected-OGM count uses the **sender's** interval and the sender is the node that
 #: died (assumption B7). The OGM interval is a preventive parameter, which is why
 #: `best_static` can exploit it and no reactive controller can.
-#: The search confirms it rather than taking it on trust: across the 90 threshold sets
-#: evaluated both ways, shortening the interval after a diagnosed failure improved mean
-#: recovery time in **zero** of them (45 worse, 45 identical) and cost 234 extra applied
-#: actions in total. The hop penalty did not change this verdict, which is expected --
-#: it is a statement about *whose* interval governs TQ decay (B7), not about noise.
+#: The search confirms it rather than taking it on trust: across the 90 threshold
+#: sets evaluated both ways, shortening the interval after a diagnosed failure improved
+#: mean recovery time in **1** of them (50 worse, 39 identical) and cost
+#: 589 extra applied actions in total. Neither the hop penalty (A5) nor R4 (A7)
+#: changed this verdict, which is expected: it is a statement about *whose* interval
+#: governs TQ decay (B7), not about noise or about compound causes.
 RULES_FAILURE_ACTION = "none"
 
 

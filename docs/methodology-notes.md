@@ -55,10 +55,26 @@ transmitting decayed out of its neighbours' tables instead of retaining its last
 value indefinitely.
 
 Routes were recomputed once per second. The path metric was the product of the per-hop
-TQ values, maximised by minimising the sum of their negative logarithms, which allowed
-a single Dijkstra run rooted at the gateway to produce every node's best path; because
-all routes were prefixes of one shortest-path tree, hop-by-hop forwarding was loop-free
-by construction. The routing computation used only the measured TQ tables and not the
+TQ values, with batman-adv's per-hop penalty charged once per forwarding, maximised by
+minimising the sum of their negative logarithms, which allowed a single Dijkstra run
+rooted at the gateway to produce every node's best path; because all routes were
+prefixes of one shortest-path tree, hop-by-hop forwarding was loop-free by construction.
+A constant factor per hop is a constant cost per edge in logarithmic space, so the
+penalty was charged inside the same Dijkstra run, with one penalty returned afterwards
+because a path of h hops is forwarded h-1 times.
+
+The penalty used the protocol's own published default, 15 out of 255, and it was added
+after an earlier version of the metric had been found to prefer the longest available
+OGM interval in every scenario. The diagnosis was that nothing in the metric made a long
+path worse than a short one except the product of the per-hop values, whose sampling
+noise at a 0.5 s interval is about 3 % per link against the roughly 2 % of additional
+loss that one further hop costs - and because that noise grows as the interval shortens,
+paying for faster detection made routing worse and a long, cheap interval appeared
+optimal. That inverts the trade-off the controllers exist to manage. With the penalty,
+one additional hop costs a fixed 5.9 %, which is clear of the noise. The change was made
+before any main run existed and both tuned baselines were re-fitted afterwards; it moved
+the hindsight-optimal static configuration from a 5.0 s to a 0.5 s interval on three of
+the six scenarios. The routing computation used only the measured TQ tables and not the
 true link graph, so a failed node continued to be used as a next hop until its
 receptions aged out of the window. The detection delay that this produces is the
 mechanism by which the OGM interval trades reaction speed against control overhead.
@@ -104,6 +120,36 @@ and the two attacks degraded delivery by 0.10 (grayhole) and 0.24 (blackhole) re
 pre-fault PDR of 0.911. S2 and S5 produced similar aggregate delivery ratios, confirming
 that packet delivery alone does not separate interference from a grayhole, which is the
 ambiguity scenario S6 is built on.
+
+S3 moved one node. The node was chosen by role rather than by name - the gateway neighbour
+through which the most other nodes routed - and it travelled radially outward from the
+mesh's centre of mass, 29 m every 4 s for five steps: 145 m in 20 s, about 7 m/s, a vehicle
+driving away. Both choices were forced by requirements rather than preferred. Candidates
+were compared over ten seeds, and an interior node or a quarter-relay moved delivery by only
+1-2 %, where a gateway neighbour moved it from 0.94 to 0.89; a *fixed* displacement vector,
+meanwhile, walked the node towards the mesh instead of away from it when the same scenario
+was re-aimed at a 3x3 or 5x5 grid, which would have injected no fault while still being
+scored as mobility. Stepwise movement was used rather than a single jump because a
+teleporting node is indistinguishable from one node failing and another appearing: the
+diagnostic signature of mobility is that a node loses its neighbours *one at a time*, in the
+order the distance grows, where a failed node goes silent to all of them at once. Nothing in
+the action menu could repair S3, because the mesh already transmitted at the maximum power
+the model allows.
+
+S6 was constructed as the literal union of the S2 and S5 event tuples, so that the three
+scenarios could not drift apart under later edits; its ground-truth label was
+`interference+grayhole`. Both faults lose part of the traffic, so the delivery ratio alone
+cannot separate them, and naming either alone is scored wrong.
+
+The sensitivity of each scenario was measured before the main runs, over ten seeds and two
+non-LLM controllers, by counting how often the cheap anomaly check woke a controller at all.
+S2, S4, S5 and S6 woke one in 10 of 10 runs; S1 in 2 of 10 and S3 in 3 of 10; the negative
+control in 0 of 10. The cause is structural: 15 of the 16 nodes sent traffic and no single
+node was a cut vertex, so a node that failed or departed cost its own 1/15 of the traffic
+plus one TQ window of stale routing, which is below the trigger's 10 % threshold. This was
+recorded in advance, with its consequence: on S1 and S3 a null result compares arms that
+were rarely asked to act, and S3's contribution to the study is the false-accusation
+measurement - the mobile node is honest - rather than recovery time.
 
 ## Environment record and the central parameter file
 
@@ -169,16 +215,44 @@ maximising mean PDR per scenario, and recorded in
 The validator was plain Python with no model call, so that the same plan in the same state
 always received the same verdict. It checked eight named properties: `action_legal`,
 `gateway_protected`, `plan_size`, `connectivity`, `no_isolated_node`, `routes_exist`,
-`overhead_budget` and `twin_replay`. The first seven were evaluated on a deep copy of the
-mesh with the plan applied; the control-traffic budget was expressed as a multiple of the
-all-defaults OGM rate (1.5x), which made it independent of node count and run length.
+`overhead_budget` and `twin_replay`. All were evaluated on a deep copy of the mesh with the
+plan applied; the control-traffic budget was expressed as a multiple of the all-defaults OGM
+rate (1.5x), which made it independent of node count and run length.
 
-The eighth property replayed the plan forward on a **digital twin** - a deep copy of the
+Four of the properties - connectivity, isolation, routes and the forward replay - were
+expressed as **differences** rather than as invariants: a plan violated them if it made that
+aspect worse than leaving the mesh alone, measured by evaluating the same facts twice, once
+on the untouched mesh and once on the copy. They had first been written as absolutes, and
+the mobility scenario showed why that could not stand. Once a node has driven out of radio
+range the mesh is no longer connected, one live node has no neighbours and no route, and no
+configuration change can repair any of it; evaluated absolutely, a harmless mesh-wide
+channel change was rejected on all four properties at once, none of which it had caused. A
+safety layer that forbids every action once something is broken is not safe but inert, and
+it would have made the agent arms appear most restrained in exactly the runs where restraint
+is worthless. The three properties that concern only the plan itself - legality, gateway
+protection and plan size - remained absolute, because they do not depend on the state. The
+overhead budget remained absolute while the mesh was inside it, since a budget nothing can
+exceed measures nothing, but a plan that *reduced* an existing overrun was permitted; without
+that, an arm that had once applied an over-budget plan could never have applied anything
+again, including the plan that brought the overhead back down.
+
+The limit of the construction was recorded rather than worked around. The properties are
+structural, so the validator could separate damaging plans from harmless ones but not
+correct accusations from incorrect ones: blacklisting an honest relay that nobody depends on
+violates nothing. One false accusation was observed in the pilot with the validator
+enforcing. The defensible claim is therefore that the validator blocked plans that would
+damage the mesh, not that it prevented false accusations.
+
+The replay property ran the plan forward on a **digital twin** - a deep copy of the
 network and the TQ table, continued from the current simulated instant for 20 s and sampled
 every second, the worst sample deciding. The replay was necessary because the routing metric
 lags the radio: moving a single node to another channel breaks its links immediately, but
 the TQ table still holds the OGMs it received seconds earlier, so a static route check
-approves the plan and only a forward replay sees the node end up with no route. The twin ran
+approves the plan and only a forward replay sees the node end up with no route. The replay
+was run twice, once with the plan and once with no plan from the same state and the same
+seed, and only damage that appeared in the first and not the second counted - otherwise the
+replay would have attributed to a plan whatever the next 20 s were going to bring anyway,
+such as a node still walking out of range. The twin ran
 **with the data plane switched off**, so it had no notion of delivery and could not
 distinguish an attacker from an honest relay; the validator read only structural facts from
 it. This was deliberate: a twin asked to predict delivery would have diagnosed the attack
@@ -208,6 +282,92 @@ matrix resumable. The full decision log of every run - every observation point, 
 plan, verdict and applied action - was written to `logs/runs/<run_id>.json`. A cell that
 raised was recorded as failed in `results/raw/manifest.jsonl` and the remaining cells
 continued, so a missing row is visible in the analysis rather than silently absent.
+
+## Topologies and the generalisation runs
+
+The confirmatory runs used one topology, a 16-node 4x4 grid at 80 m spacing. Three further
+topologies carried the generalisation runs: 9-node and 25-node grids, and a 16-node random
+layout drawn once from a fixed layout seed. Layouts that came out disconnected were redrawn,
+because a mesh already split in two has no path from some nodes to the gateway before any
+fault and would start every run at about half the delivery ratio.
+
+The random layout was drawn in a 340 m square rather than in the grid's own 240 m. Sixteen
+uniformly random points in 240 m average 6.6 neighbours against the grid's 3.0, because
+random points sit closer together than lattice points, so a mesh with twice the alternative
+paths would have been compared against the grid and the difference would have been density
+rather than randomness. The side length was chosen by measurement, at a mean degree of 3.38.
+The residual difference is reported rather than removed: the random layout contains a
+degree-1 leaf where the grid's minimum degree is 2.
+
+Because a node identifier from the 4x4 grid means nothing in a 5x5 grid and nothing at all
+in a random layout, each fault was aimed at a **role** instead: the gateway neighbour through
+which the most other nodes routed, computed from the link graph before the run began, with
+ties broken by identifier so the choice was reproducible. Hop counts were used as the proxy
+for how much traffic a node would carry, because no TQ measurements exist before a run
+starts. The interference zone, which is a region rather than a node, was re-centred on the
+mesh's centre of mass; this was verified by effect rather than by coordinates, by asserting
+that some link lost more than a healthy one after the event.
+
+## Statistics
+
+Median, range and inter-quartile range were reported for every metric and cell. Comparisons
+used the two-sided Mann-Whitney U test with the Vargha-Delaney A12 effect size beside every
+test, alpha = 0.05, and the Holm correction applied within each hypothesis family and never
+pooled across hypotheses.
+
+The procedures were implemented directly rather than taken from a library, because the data
+makes ties the normal case rather than the exception: recovery time and time-to-isolate are
+censored, so every run that never recovers is tied at the maximum, and the negative control
+produces heavy ties near zero. Mid-ranks and the tie-corrected variance are therefore
+required for the test to be valid, and the exact null distribution of U was enumerated
+whenever both samples were small and untied, since the normal approximation is poor at n = 5.
+Which of the two was used is reported with each result. A12's direction was fixed in one
+place and read against the metric, since on a lower-is-better metric a hypothesis in the
+predicted direction gives A12 below 0.5.
+
+Each hypothesis was judged on three conditions together, as preregistered: the median in the
+predicted direction, a Holm-adjusted p below 0.05, and an effect size of at least small. A
+median in the wrong direction was reported as refuted; a median in the right direction
+without significance or effect was reported as not supported, never as a weaker positive
+claim.
+
+## Control runs
+
+Four controls were run before the main experiment, and all four passed. In the A/A control
+the fixed controller was compared against itself on two disjoint seed sets with no fault
+injected: p = 0.762 on delivery ratio, with A12 = 0.455. This is the only control that tests
+the test, since both arms are the same controller, and a significant result would have meant
+the pipeline manufactured differences through a leaked random state, a reused seed or an
+order effect.
+
+The positive control required a blackhole dropping everything on the only path to the
+gateway. The 4x4 grid cannot express this, being 2-connected, so it was run on the 4-node
+line topology with the gateway's only neighbour as the attacker; the nodes behind it lost
+all delivery while every TQ remained at its pre-fault value. Every arm was woken in 5 of 5
+runs, which establishes that the end-to-end probe pipeline can observe what the routing
+metric structurally cannot.
+
+The negative control injected no fault; every arm recorded zero false accusations and zero
+unsafe changes applied. The perturbation control repeated the blackhole comparison on the
+three secondary topologies and confirmed the direction of the result on each. The positive
+and negative controls included the agent arm on the deterministic mock backend, so their
+agent results concern the telemetry and the safety layer rather than any model, and both are
+to be repeated against the frozen model before the main runs.
+
+## Pilot
+
+A pilot of two scenarios, three seeds and a shortened duration was run with the mock backend
+before the main runs. It confirmed that all six arms complete, that the call budget holds
+(29 calls in the busiest run against a permitted 36), and that the per-cell spread is small
+within arms and bimodal between them - wide cells were wide because of a single discrete
+decision, such as whether an unsafe plan was applied, rather than because of seed noise.
+
+Running the preregistered H4 comparison on the pilot itself produced the most useful result:
+on the overlap scenario the two arms were perfectly separated, A12 = 1.000, and the
+hypothesis was still "not supported", because the smallest two-sided p attainable with three
+seeds per group is 0.1. The same separation at ten versus ten gives p = 1.08 x 10^-5, below
+the strictest Holm-adjusted threshold in the largest family. The preregistered seed count of
+ten was therefore kept, and no design change was made as a result of the pilot.
 
 ## Simulation parameters (filled in as they are implemented)
 

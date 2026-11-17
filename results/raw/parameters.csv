@@ -49,9 +49,9 @@ Control,Digital twin sample interval,1,s,"the worst instant over the horizon dec
 Control,Digital twin RNG seed offset,20000,-,"separate stream, so validating a plan cannot perturb the run",meshsim.twin.TWIN_SEED_OFFSET
 Rules,Rules: TQ at or below which a neighbour is gone,0.5,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_DEAD
 Rules,Rules: TQ at or above which a link is healthy,0.9,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_HEALTHY
-Rules,Rules: failing-probe delivery ratio,0.4,-,grid-searched on the tuning seeds,controllers.rules.RULES_PROBE_BAD
+Rules,Rules: failing-probe delivery ratio,0.2,-,grid-searched on the tuning seeds,controllers.rules.RULES_PROBE_BAD
 Rules,Rules: cooldown after a change,3,rounds,one action needs time to show its effect before the next,controllers.rules.RULES_COOLDOWN_ROUNDS
-Rules,Rules: failing paths needed to accuse,1,paths,"corroboration: one failing path is noise, not an attacker",controllers.rules.RULES_MIN_FAILING_PATHS
+Rules,Rules: failing paths needed to accuse,3,paths,"corroboration: one failing path is noise, not an attacker",controllers.rules.RULES_MIN_FAILING_PATHS
 Rules,Rules: action on a diagnosed failure,none,-,grid-searched; 'none' means re-routing is left to recover by itself,controllers.rules.RULES_FAILURE_ACTION
 Experiment,Agent invocation budget,12,per run,preregistration §4,meshsim.parameters.AGENT_INVOCATION_BUDGET
 Experiment,LLM temperature,0,-,project plan; determinism as far as the provider allows (D4),meshsim.parameters.LLM_TEMPERATURE

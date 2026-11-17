@@ -209,10 +209,18 @@ extra **call inside the same invocation**, and is capped at **one per invocation
 cap on *invocations* stays at 12 per run and is unchanged, so the number of decision
 points each arm gets — the thing a comparison could be confounded by — is untouched.
 
-Worst case per run rises from 2 × 12 = 24 calls to 3 × 12 = **36**, and the worst case
-over the 225 LLM-driven runs from ≈ 5 400 to ≈ **6 500 calls**. Retries are recorded
-per run in their own column (`planner_retries`), so RQ4 can report how often the
-planner actually needed one rather than how often it was allowed one.
+Worst case per run rises from 2 × 12 = 24 calls to 3 × 12 = **36** for the two pipeline
+arms; `single_agent` keeps its 12, since it has no retry. Over the 225 LLM-driven runs
+the ceiling is therefore 36 × 60 + 36 × 60 + 12 × 60 + 36 × 45 = **6 660 calls**, up from
+5 400. Retries are recorded per run in their own column (`planner_retries`), so RQ4 can
+report how often the planner actually needed one rather than how often it was allowed
+one.
+
+*Measured the same day, on the mock backend, by executing the whole matrix:* one full
+pass is **2 329 calls** and 5.15 M prompt tokens — a third of the ceiling, because the
+anomaly trigger does not fire twelve times in most runs. The load is concentrated in S2
+and S6 (about 24 calls per run) and nearly absent in S1 and S3 (about 2). See
+`docs/cost-estimate.md`; the ceiling, not the measurement, is what the budget promises.
 
 **Why.** Returning a rejection to the planner is part of the architecture under test
 (Fig. 1: "rejected plans return to the planner with a reason"), so it cannot be priced
@@ -347,6 +355,26 @@ reach the right label. It also makes the baseline more dangerous, which the tuni
 there to contain — with the pre-R4 thresholds, R4 produced 9 false accusations in 10 S2
 runs, and the tuning's hard filter (any false accusation on the tuning seeds disqualifies
 a candidate outright) is what selects thresholds that do not.
+
+**Measured after re-tuning (same day, before any main run) — and it does not say what
+this amendment assumed it would.** With the thresholds the search then chose
+(`probe_bad` 0.4 -> 0.2, `min_failing_paths` 1 -> 3), R4 almost never fires: over 10
+seeds of S6 the tuned baseline makes 42 diagnoses and gets **1** right, an accuracy of
+0.02 rather than the 0.00 it was structurally stuck at before. The reason is visible in
+the search: R4 fires in exactly the ambiguous conditions where a path's failure could be
+either cause, so permitting it at a low evidence threshold is what produced 403 false
+accusations at `min_failing_paths` = 1, and the hard filter (no false accusation, ever)
+forces the threshold up until R4 rarely has enough corroboration to speak.
+
+So H1 is **not** turned into a contest of diagnostic skill by this change, and the paper
+must not claim it was. What the change does is replace a statement about vocabulary with
+a statement about evidence: the rule set *can* reach `interference+grayhole`, and reaches
+it in 2 % of its diagnoses, because the evidence threshold that keeps it from accusing
+honest nodes also keeps it blind to the compound case. That trade-off -- safety bought
+with blindness -- is a better result than the vocabulary gap it replaces, and it is what
+H1's S6 comparison now measures. The claim to defend is therefore "the agents name the
+compound cause more often *at the same false-accusation rate*", and both numbers belong
+in the table.
 
 **Status.** Legitimate: filed before any main run, and it changes a baseline's
 *capability* rather than any hypothesis, metric or run count.

@@ -102,9 +102,9 @@ Generated from the code by
 |---|---|---|---|
 | Rules: TQ at or below which a neighbour is gone | 0.5 | - | grid-searched on the tuning seeds |
 | Rules: TQ at or above which a link is healthy | 0.9 | - | grid-searched on the tuning seeds |
-| Rules: failing-probe delivery ratio | 0.4 | - | grid-searched on the tuning seeds |
+| Rules: failing-probe delivery ratio | 0.2 | - | grid-searched on the tuning seeds |
 | Rules: cooldown after a change | 3 | rounds | one action needs time to show its effect before the next |
-| Rules: failing paths needed to accuse | 1 | paths | corroboration: one failing path is noise, not an attacker |
+| Rules: failing paths needed to accuse | 3 | paths | corroboration: one failing path is noise, not an attacker |
 | Rules: action on a diagnosed failure | none | - | grid-searched; 'none' means re-routing is left to recover by itself |
 
 ## Experiment
