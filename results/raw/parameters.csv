@@ -15,6 +15,9 @@ Protocol,"OGM interval, maximum",5,s,upper bound of the set_ogm_interval action,
 Protocol,OGM size,52,B,batman-adv OGM 26 B plus 802.11 and batman-adv headers (to cite),meshsim.protocol.OGM_SIZE_BYTES
 Protocol,TQ sliding window,10,s,10 OGMs at the default interval; TQ resolves to steps of 0.1 (B2),meshsim.protocol.DEFAULT_TQ_WINDOW_S
 Protocol,Minimum usable TQ,0,-,0 = any OGM heard inside the window makes a link usable,meshsim.protocol.DEFAULT_MIN_TQ
+Protocol,TQ maximum value,255,-,"batman-adv TQ_MAX_VALUE; we keep TQ in [0,1] and use it only for the penalty",meshsim.protocol.TQ_MAX_VALUE
+Protocol,TQ hop penalty,15,-,batman-adv TQ_HOP_PENALTY default (to cite); charged per forwarding,meshsim.protocol.TQ_HOP_PENALTY
+Protocol,Hop penalty factor,0.941176,-,"(255-15)/255 = 0.9412: what one extra hop costs in path TQ (B2, B3)",meshsim.protocol.HOP_PENALTY_FACTOR
 Traffic,Data packet size,512,B,project plan,meshsim.traffic.DATA_SIZE_BYTES
 Traffic,Per-hop delay,0.01,s,"constant per hop; no queueing (A2, A8)",meshsim.traffic.PER_HOP_DELAY_S
 Telemetry,Probes per telemetry call,5,-,a 40 % grayhole is visible: p(all 5 arrive) = 0.08 (T1),agents.tools.DEFAULT_PROBE_COUNT
@@ -40,10 +43,10 @@ Control,Digital twin replay horizon,20,s,two TQ windows: long enough for routing
 Control,Digital twin sample interval,1,s,"the worst instant over the horizon decides, not the final one",meshsim.twin.TWIN_SAMPLE_INTERVAL_S
 Control,Digital twin RNG seed offset,20000,-,"separate stream, so validating a plan cannot perturb the run",meshsim.twin.TWIN_SEED_OFFSET
 Rules,Rules: TQ at or below which a neighbour is gone,0.5,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_DEAD
-Rules,Rules: TQ at or above which a link is healthy,0.8,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_HEALTHY
+Rules,Rules: TQ at or above which a link is healthy,0.9,-,grid-searched on the tuning seeds,controllers.rules.RULES_TQ_HEALTHY
 Rules,Rules: failing-probe delivery ratio,0.4,-,grid-searched on the tuning seeds,controllers.rules.RULES_PROBE_BAD
 Rules,Rules: cooldown after a change,3,rounds,one action needs time to show its effect before the next,controllers.rules.RULES_COOLDOWN_ROUNDS
-Rules,Rules: failing paths needed to accuse,3,paths,"corroboration: one failing path is noise, not an attacker",controllers.rules.RULES_MIN_FAILING_PATHS
+Rules,Rules: failing paths needed to accuse,1,paths,"corroboration: one failing path is noise, not an attacker",controllers.rules.RULES_MIN_FAILING_PATHS
 Rules,Rules: action on a diagnosed failure,none,-,grid-searched; 'none' means re-routing is left to recover by itself,controllers.rules.RULES_FAILURE_ACTION
 Experiment,Agent invocation budget,12,per run,preregistration §4,meshsim.parameters.AGENT_INVOCATION_BUDGET
 Experiment,LLM temperature,0,-,project plan; determinism as far as the provider allows (D4),meshsim.parameters.LLM_TEMPERATURE

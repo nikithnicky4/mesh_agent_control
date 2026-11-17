@@ -148,14 +148,25 @@ our own agents.
 ## Repository layout
 ```
 src/meshsim/        network.py protocol.py traffic.py scenarios.py metrics.py twin.py
-src/controllers/    fixed.py rules.py best_static.py
+                    simulation.py parameters.py
+src/controllers/    fixed.py rules.py best_static.py base.py loop.py registry.py
 src/agents/         tools.py monitor.py planner.py validator.py llm_client.py prompts/
-experiments/        configs/ run.py analyze.py
+                    controller.py single_agent.py
+experiments/        configs/ run.py analyze.py environment.py parameters_table.py
+                    tune_rules.py tune_best_static.py
 results/            raw/ figures/
 logs/llm/
 docs/               learning-log.md assumptions.md methodology-notes.md
 tests/
 ```
+Four modules beyond the original plan, accepted on 2026-11-17 because each one exists to
+keep a *comparison* honest rather than to add a feature:
+`meshsim/simulation.py` runs one scenario forward and can be paused while an agent thinks;
+`meshsim/twin.py` is the deep-copied replay the validator judges a plan on;
+`controllers/loop.py` is the single control loop every arm shares, so that only *deciding*
+differs between them; `controllers/registry.py` is the one place an arm is defined, so no
+run can be produced with the wrong safety setting. `meshsim/parameters.py` is the single
+parameter registry the paper's table is generated from.
 `llm_client.py` must support a **mock LLM** (deterministic, no API) for tests and
 development, plus a real provider selected by env var. API keys only from env vars
 (`.env`, listed in `.gitignore`), never committed.

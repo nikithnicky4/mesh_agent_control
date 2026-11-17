@@ -922,3 +922,62 @@ in shadow mode: the same plans, recorded as verdicts but applied anyway. The dif
 between the two arms is the only thing that measures what the safety layer is worth — which
 is also why the validator must be attached to *every* arm, or the metric is zero wherever
 there is nothing to stop.
+
+---
+
+## Day 5, Step 0 — the per-hop TQ penalty, and what it moved
+
+**What we built.** `compute_routes` now charges batman-adv's real `TQ_HOP_PENALTY`
+(15 out of 255) on every forwarding, so each extra hop multiplies path TQ by
+240/255 = 0.9412. Because a constant *factor* per hop is a constant *cost* per edge in
+log space, it rides along inside the existing Dijkstra run: one added term per edge, and
+one penalty handed back at the end, since an h-hop path is forwarded h−1 times.
+
+**The concept — why a metric needs a hop cost.** Path TQ is a product of per-hop
+qualities, each estimated by counting OGMs in a window. An estimate from samples has
+noise, and here the noise (~3 % per link at a 0.5 s interval) was larger than the signal
+(~2 % of extra loss per hop). So the metric could not tell "shorter" from "luckier", and
+routes shuffled with the random seed. Worse, the noise *grows* as you shorten the
+interval — more frequent OGMs mean fewer of them inside a fixed 10 s window — so paying
+for faster detection made routing worse, and a long, cheap interval looked best. The
+penalty puts a fixed 5.9 % of real cost on each hop, which is well above the noise floor,
+so the ordering of paths comes from the protocol again instead of from chance.
+
+**Why it had to happen now.** It changes every number the project has produced, so it is
+only harmless while no main run exists. Both tuned baselines were re-fitted on the tuning
+seeds afterwards, and the whole change is recorded as amendment **A5** in the
+preregistration. The same change after the main runs would be unpublishable.
+
+**What it moved.** `best_static` flipped from a 5.0 s to a 0.5 s OGM interval on S1, S2
+and N0 — fast detection now earns its keep, which is the trade-off the paper is about.
+The rule baseline moved further: corroboration dropped from 3 failing paths to **1**.
+Before, route flapping meant a probe could fail because the path had silently moved, so
+single-path evidence produced 290 false accusations across 60 candidates and none was
+admissible; with stable routing, 30 of 60 are admissible and the winner is one of them.
+The baseline got *better*, which is the direction we want a baseline to move in.
+
+**The four accepted modules, one line each.**
+`meshsim/simulation.py` — runs one scenario forward in time and can pause while an agent
+thinks, so LLM latency never contaminates PDR.
+`meshsim/twin.py` — a deep copy of the live simulation, run forward K seconds, so the
+validator can judge a plan by its consequences instead of its syntax.
+`controllers/loop.py` — the one control loop every arm shares (telemetry → anomaly check
+→ decide → validate → apply), so the *only* thing that differs between arms is deciding.
+`controllers/registry.py` — the one place an arm is defined, including whether its
+validator may block, so no run can be produced with the wrong safety setting.
+
+**A question my supervisor might ask.** *"You added the hop penalty after seeing that
+`best_static` preferred the longest OGM interval. Is that not fitting the simulator to
+the result you wanted?"* — The trigger was a diagnosis, not a preference: the measurement
+noise of path TQ was quantified (~3 % per link) against the per-hop loss it had to
+resolve (~2 %), and found larger. That is a statement about the estimator, provable
+without running a controller. The fix was to use the protocol's real published constant
+(15/255), not a value chosen to produce an outcome, and it was applied before any arm
+that the hypotheses are judged on existed. The honest part is the record: A5 states what
+moved, including that the ceiling `best_static` now reaches is one the safety budget
+would forbid.
+
+**Check question.** `best_static` now picks a mesh-wide 0.5 s OGM interval for S1 — a
+configuration the validator would reject, because it costs 2.0× the default control
+traffic against a 1.5× budget. Why is it still correct to report that number as the
+ceiling, and what exactly must be written next to it?

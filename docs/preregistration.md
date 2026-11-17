@@ -199,3 +199,85 @@ names a cause and the no-diagnosis rule applies.
 
 **Status.** Legitimate: decided before any main run, from the structure of the metric
 and not from any observed result.
+
+### A4 — 2026-11-17 — the planner's retry is an extra **call**, not an extra invocation
+
+**Change.** §4 budgets `agents` and `agents_no_validator` at 2 calls per invocation
+(monitor + planner). The architecture returns a rejected plan to the planner together
+with the validator's reason, which costs a third call. That retry is counted as an
+extra **call inside the same invocation**, and is capped at **one per invocation**. The
+cap on *invocations* stays at 12 per run and is unchanged, so the number of decision
+points each arm gets — the thing a comparison could be confounded by — is untouched.
+
+Worst case per run rises from 2 × 12 = 24 calls to 3 × 12 = **36**, and the worst case
+over the 225 LLM-driven runs from ≈ 5 400 to ≈ **6 500 calls**. Retries are recorded
+per run in their own column (`planner_retries`), so RQ4 can report how often the
+planner actually needed one rather than how often it was allowed one.
+
+**Why.** Returning a rejection to the planner is part of the architecture under test
+(Fig. 1: "rejected plans return to the planner with a reason"), so it cannot be priced
+as a separate invocation without either shrinking the agents' decision opportunities
+below the baselines' or quietly raising everyone's. Counting it as a call keeps the
+cost statement honest and keeps the invocation budget — the only budget that can
+confound a comparison — identical across all six arms (amendment A2).
+
+**Both agent arms retry.** `agents_no_validator` runs the validator in shadow mode, so
+it sees the same verdict and performs the same retry; the two arms differ only in
+whether a still-rejected plan is *applied*. If only the enforcing arm retried, H4 would
+compare two different agents instead of one agent with and without a safety layer.
+
+**Status.** Legitimate: filed before any main run, before the arms exist, and it
+changes a cost statement rather than a hypothesis, a metric or a run count.
+
+### A5 — 2026-11-17 — batman-adv's per-hop TQ penalty added to the simulator
+
+**Change.** The TQ metric (§1 scope; assumption B2/B3) now charges batman-adv's real
+`TQ_HOP_PENALTY` default of **15/255** on every forwarding, so each extra hop multiplies
+path TQ by 240/255 = 0.9412. An h-hop path carries h−1 penalties, exactly as in
+batman-adv, where the penalty is applied when a node re-broadcasts an OGM. The echo
+(asymmetry) penalty remains omitted (B2, A4).
+
+**Why.** Without it, nothing in the metric made a long path worse than a short one
+except the product of per-hop TQ values. At a 0.5 s OGM interval the sampling noise of
+that product (~3 % per link) is larger than the ~2 % a further hop actually costs, so
+routing reshuffled paths on noise. Because the noise *grows* as the interval shortens,
+shortening the OGM interval made routing worse — and a long interval therefore looked
+free. That inverts the detection-speed-versus-overhead trade-off the controllers exist
+to manage, i.e. it would have attacked RQ2 at its root. The penalty makes one more hop
+cost a fixed 5.9 %, well clear of the noise.
+
+**Effect, measured before any main run.** Both tuned baselines were re-fitted on the
+tuning seeds (11–15) afterwards, as the freeze rule requires of anything fitted:
+
+| | before the penalty | after |
+|---|---|---|
+| `best_static`, S1 / S2 / N0 | 5.0 s OGM interval | **0.5 s** (fast detection now pays) |
+| `best_static`, S4 / S5 | 5.0 s | 5.0 s (unchanged) |
+| `rules`, `tq_healthy` | 0.8 | **0.9** |
+| `rules`, `min_failing_paths` | 3 | **1** |
+| `rules`, diagnosis accuracy on tuning seeds | — | 0.76, recovery 11.0 s, 0 false accusations |
+
+The `rules` change is the substantive one: with routes flapping on noise, *no* candidate
+that accepted a single failing path as evidence was admissible (0 of 60, 290 false
+accusations between them). With stable routing, 30 of 60 are admissible and the winner
+is among them. The tuned baseline is therefore **sharper at catching attackers than it
+was** — the conservative direction for H3, since the agents must now beat a better rule
+set.
+
+**Two consequences to report rather than fix.**
+1. `best_static` now selects a mesh-wide 0.5 s interval for S1, S2 and N0, which costs
+   2.0× the default control traffic and so **exceeds the validator's 1.5× overhead
+   budget**. The hindsight ceiling is not an admissible configuration. This is reported
+   next to the ceiling, not corrected: constraining the grid search to admissible
+   configurations would make `best_static` a different thing than "the best the settings
+   can do", and it is descriptive only (§2) — no hypothesis is tested against it.
+2. In S4/S5 a *longer* OGM interval still yields higher PDR (S4: 0.712 at 0.5 s vs 0.822
+   at 5.0 s). This is not a detection effect: against an attacker whose OGMs are
+   perfect, TQ is correct and useless, and the residual noise at a long interval drifts
+   routes off the attacker by luck. It is the same residual finding recorded under A1,
+   and it is the reason RQ3 measures time-to-isolate rather than inferring isolation
+   from PDR.
+
+**Status.** Legitimate: no main run exists, no comparison has been made, and the change
+makes the simulator *closer* to the protocol it models rather than closer to a desired
+result. Any equivalent change after the main runs begin would not be allowed.

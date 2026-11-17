@@ -33,6 +33,9 @@ Generated from the code by
 | OGM size | 52 | B | batman-adv OGM 26 B plus 802.11 and batman-adv headers (to cite) |
 | TQ sliding window | 10 | s | 10 OGMs at the default interval; TQ resolves to steps of 0.1 (B2) |
 | Minimum usable TQ | 0 | - | 0 = any OGM heard inside the window makes a link usable |
+| TQ maximum value | 255 | - | batman-adv TQ_MAX_VALUE; we keep TQ in [0,1] and use it only for the penalty |
+| TQ hop penalty | 15 | - | batman-adv TQ_HOP_PENALTY default (to cite); charged per forwarding |
+| Hop penalty factor | 0.941176 | - | (255-15)/255 = 0.9412: what one extra hop costs in path TQ (B2, B3) |
 
 ## Traffic
 
@@ -88,10 +91,10 @@ Generated from the code by
 | Parameter | Value | Unit | Source |
 |---|---|---|---|
 | Rules: TQ at or below which a neighbour is gone | 0.5 | - | grid-searched on the tuning seeds |
-| Rules: TQ at or above which a link is healthy | 0.8 | - | grid-searched on the tuning seeds |
+| Rules: TQ at or above which a link is healthy | 0.9 | - | grid-searched on the tuning seeds |
 | Rules: failing-probe delivery ratio | 0.4 | - | grid-searched on the tuning seeds |
 | Rules: cooldown after a change | 3 | rounds | one action needs time to show its effect before the next |
-| Rules: failing paths needed to accuse | 3 | paths | corroboration: one failing path is noise, not an attacker |
+| Rules: failing paths needed to accuse | 1 | paths | corroboration: one failing path is noise, not an attacker |
 | Rules: action on a diagnosed failure | none | - | grid-searched; 'none' means re-routing is left to recover by itself |
 
 ## Experiment

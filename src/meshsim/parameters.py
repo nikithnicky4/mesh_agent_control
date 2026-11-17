@@ -191,6 +191,15 @@ PARAMETERS: tuple[Parameter, ...] = (
               "Protocol"),
     Parameter("Minimum usable TQ", "meshsim.protocol", "DEFAULT_MIN_TQ",
               "-", "0 = any OGM heard inside the window makes a link usable", "Protocol"),
+    Parameter("TQ maximum value", "meshsim.protocol", "TQ_MAX_VALUE",
+              "-", "batman-adv TQ_MAX_VALUE; we keep TQ in [0,1] and use it only for the penalty",
+              "Protocol"),
+    Parameter("TQ hop penalty", "meshsim.protocol", "TQ_HOP_PENALTY",
+              "-", "batman-adv TQ_HOP_PENALTY default (to cite); charged per forwarding",
+              "Protocol"),
+    Parameter("Hop penalty factor", "meshsim.protocol", "HOP_PENALTY_FACTOR",
+              "-", "(255-15)/255 = 0.9412: what one extra hop costs in path TQ (B2, B3)",
+              "Protocol"),
 
     # --- Traffic --------------------------------------------------------------
     Parameter("Data packet size", "meshsim.traffic", "DATA_SIZE_BYTES",

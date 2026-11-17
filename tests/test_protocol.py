@@ -9,7 +9,13 @@ from __future__ import annotations
 import pytest
 
 from meshsim.network import line_topology
-from meshsim.protocol import TQTable, compute_routes
+from meshsim.protocol import (
+    HOP_PENALTY_FACTOR,
+    TQ_HOP_PENALTY,
+    TQ_MAX_VALUE,
+    TQTable,
+    compute_routes,
+)
 
 NOW = 20.0  # far enough in that the window is full
 
@@ -92,14 +98,43 @@ def test_routes_follow_the_line_to_the_gateway() -> None:
     assert routes.next_hop("G") is None  # the gateway forwards to nobody
 
 
-def test_path_tq_is_the_product_over_hops() -> None:
+def test_path_tq_is_the_product_over_hops_with_one_penalty_per_forwarding() -> None:
+    """Path TQ = product of per-hop TQ, penalised once per *forwarding* (B2/B3).
+
+    batman-adv charges TQ_HOP_PENALTY when a node re-broadcasts an OGM, so a direct
+    neighbour of the gateway pays nothing and an h-hop path pays h-1 penalties.
+    """
     net = line_topology()
     tq = TQTable(window_s=10.0)
     fill_tq(net, tq, NOW, quality=0.5)
     routes = compute_routes(net, tq, NOW)
-    assert routes.quality("A") == pytest.approx(0.5)  # one hop
-    assert routes.quality("B") == pytest.approx(0.25)  # two hops
-    assert routes.quality("C") == pytest.approx(0.125)  # three hops
+    p = HOP_PENALTY_FACTOR
+    assert routes.quality("A") == pytest.approx(0.5)  # one hop, no forwarding
+    assert routes.quality("B") == pytest.approx(0.25 * p)  # two hops, one forwarding
+    assert routes.quality("C") == pytest.approx(0.125 * p**2)  # three hops, two
+
+
+def test_the_hop_penalty_is_batman_advs_default() -> None:
+    """The constant is the real one, not a tuned value: 15/255 (to cite in the paper)."""
+    assert TQ_HOP_PENALTY == 15
+    assert TQ_MAX_VALUE == 255
+    assert HOP_PENALTY_FACTOR == pytest.approx(240 / 255)
+
+
+def test_the_penalty_makes_a_shorter_path_win_a_tie() -> None:
+    """Why the penalty exists: without it, a longer path of equal TQ product ties.
+
+    Two routes reach the gateway with the same product of per-hop TQ values, one over
+    one hop and one over two. Before the penalty the metric was indifferent and the
+    winner came out of Dijkstra's tie-breaking (i.e. out of noise); now the shorter
+    path wins by 5.9 %, which is larger than the ~3 % sampling noise of TQ itself.
+    """
+    net = line_topology()
+    tq = TQTable(window_s=10.0)
+    fill_tq(net, tq, NOW, quality=1.0)
+    routes = compute_routes(net, tq, NOW)
+    assert routes.quality("A") > routes.quality("B")
+    assert routes.quality("A") / routes.quality("B") == pytest.approx(1 / HOP_PENALTY_FACTOR)
 
 
 def test_a_node_nobody_has_heard_has_no_route() -> None:

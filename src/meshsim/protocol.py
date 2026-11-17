@@ -14,17 +14,30 @@ Model (docs/assumptions.md)
 B1  Every live node broadcasts an OGM every ``ogm_interval_s`` (default 1.0 s, the
     batman-adv ``orig_interval`` default). Each broadcast is one transmission that
     every neighbour may or may not receive, independently, per the link loss.
-B2  **TQ** = OGMs actually received / OGMs expected, over a sliding time window.
-    Real batman-adv instead starts from a received/expected ratio and then applies
-    an echo (asymmetry) penalty and a per-hop penalty. Both are omitted: they change
-    the *values* of TQ, not its blindness to the data plane, and not the fact that
-    it degrades under link loss.
+B2  **TQ** = OGMs actually received / OGMs expected, over a sliding time window,
+    times batman-adv's **per-hop penalty** on every forwarding (see B3). Real
+    batman-adv also applies an echo (asymmetry) penalty, which is omitted: it changes
+    the *values* of TQ, not its blindness to the data plane, and not the fact that it
+    degrades under link loss.
     TQ is measured **locally at the receiver**: ``tq(u, v)`` is u's own estimate of
     the link to v, built from the OGMs u heard from v. There is no echo bookkeeping,
     so the estimate is symmetric by assumption (A4) rather than by measurement.
-B3  Next hop = first hop of the path with the best **path TQ**, the product of the
-    per-hop TQ values. Recomputed on a fixed interval from the union of the nodes'
-    local TQ tables; no per-originator OGM re-broadcast bookkeeping is kept.
+B3  Next hop = first hop of the path with the best **path TQ**: the product of the
+    per-hop TQ values, with ``TQ_HOP_PENALTY`` charged once per forwarding, exactly
+    as batman-adv's ``batadv_hop_penalty`` charges it on each re-broadcast. Recomputed
+    on a fixed interval from the union of the nodes' local TQ tables; no
+    per-originator OGM re-broadcast bookkeeping is kept.
+
+Why the hop penalty is not optional
+-----------------------------------
+Without it, a path costs nothing for being long: the only thing separating a 2-hop
+from a 5-hop path is the product of per-hop TQ values, and at a 0.5 s OGM interval
+the sampling noise of that estimate (~3 % per link) is larger than the ~2 % loss a
+further hop actually adds. Routing then reshuffles paths from noise, and -- because
+the noise grows as the interval shortens -- a *long* OGM interval looks free, which
+is precisely the trade-off the controllers exist to manage. The penalty makes "one
+more hop" cost a fixed 5.9 %, well above the noise, so the metric prefers short paths
+for a reason that is in the protocol rather than in the random seed.
 
 Why a *time* window and not a count of the last N OGMs: a dead node stops sending,
 so a count-based window would never age out and its TQ would stay frozen at its last
@@ -53,6 +66,18 @@ DEFAULT_TQ_WINDOW_S = 10.0
 # A neighbour is only usable for routing above this TQ. 0.0 means "any OGM heard
 # inside the window makes the link usable"; the controllers may raise it.
 DEFAULT_MIN_TQ = 0.0
+
+# batman-adv's TQ is an 8-bit value: 255 is a perfect link. We keep TQ as a float in
+# [0, 1] and use TQ_MAX_VALUE only to express the penalty as the same fraction the
+# real protocol uses.
+TQ_MAX_VALUE = 255
+
+# batman-adv's TQ_HOP_PENALTY default (net/batman-adv/main.h). Charged on every
+# forwarding of an OGM, so each extra hop multiplies path TQ by 240/255.
+TQ_HOP_PENALTY = 15
+
+#: What one forwarding costs: 240/255 = 0.9412, i.e. 5.9 % of path TQ per hop.
+HOP_PENALTY_FACTOR = (TQ_MAX_VALUE - TQ_HOP_PENALTY) / TQ_MAX_VALUE
 
 
 class TQTable:
@@ -179,6 +204,13 @@ def compute_routes(
     Dijkstra applies. The search runs on the reversed graph from the gateway, which
     yields every node's best path in one pass.
 
+    The **hop penalty** (B2/B3) is a constant factor per hop, so in log space it is a
+    constant cost added to every edge -- which is why it can be charged inside the
+    same Dijkstra run rather than needing a second pass. batman-adv applies it on each
+    *forwarding*, so a path of ``h`` hops carries ``h - 1`` penalties while the edge
+    costs charged ``h``; the reported path TQ gives that one back. A direct neighbour
+    of the gateway is therefore unpenalised, as in the real protocol.
+
     Routing sees **only the TQ table**, never the true link graph. That is what makes
     detection take time: when a node dies its neighbours keep routing through it
     until its receptions age out of the window, and packets sent in the meantime are
@@ -205,6 +237,7 @@ def compute_routes(
     # are separate measurements even though the link itself is symmetric (A4).
     reverse = nx.DiGraph()
     banned = set(blacklist)
+    hop_cost = -math.log(HOP_PENALTY_FACTOR)
     for receiver, sender in tq_table.links(now):
         quality = tq_table.tq(receiver, sender, now, network.node(sender).ogm_interval_s)
         if quality <= min_tq or quality <= 0.0:
@@ -216,7 +249,7 @@ def compute_routes(
         # The usable hop is receiver->sender (the receiver heard that sender). It is
         # added reversed, so that one Dijkstra run from the gateway gives every
         # node's best path to it.
-        reverse.add_edge(sender, receiver, cost=-math.log(quality))
+        reverse.add_edge(sender, receiver, cost=-math.log(quality) + hop_cost)
 
     table = RoutingTable(gateway=gateway_id)
     if gateway_id not in reverse:
@@ -224,6 +257,10 @@ def compute_routes(
 
     costs, reverse_paths = nx.single_source_dijkstra(reverse, gateway_id, weight="cost")
     for node_id, reverse_path in reverse_paths.items():
-        table.paths[node_id] = list(reversed(reverse_path))
-        table.path_tq[node_id] = math.exp(-costs[node_id])
+        path = list(reversed(reverse_path))
+        table.paths[node_id] = path
+        # One penalty back: h edges were charged, h-1 forwardings happened. The
+        # gateway itself (no hop, cost 0) must stay exactly 1.0.
+        given_back = HOP_PENALTY_FACTOR if len(path) > 1 else 1.0
+        table.path_tq[node_id] = math.exp(-costs[node_id]) / given_back
     return table
