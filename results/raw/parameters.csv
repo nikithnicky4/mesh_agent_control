@@ -8,6 +8,8 @@ Radio,Path loss exponent n,3,-,typical outdoor/suburban value; free space is 2.0
 Radio,Wi-Fi channels,"{1, 6, 11}",-,non-overlapping 2.4 GHz channels,meshsim.network.ALLOWED_CHANNELS
 Radio,"Wi-Fi channel, default",1,-,all nodes start on the same channel,meshsim.network.DEFAULT_CHANNEL
 Radio,Base packet loss per link,0.02,-,chosen so a healthy mesh has PDR < 1 (A5),meshsim.network.DEFAULT_BASE_LOSS
+Topology,Random layout seed,2026,-,fixed once; the random secondary topology must not vary with the run seed,meshsim.network.RANDOM_LAYOUT_SEED
+Topology,Random layout area,340,m,side of the square; 340 m matches the 4x4 grid's mean degree of 3.0,meshsim.network.RANDOM_AREA_M
 Topology,Node spacing,80,m,"below the 100 m range, above half of it: neighbours link, next-but-one does not",meshsim.network.DEFAULT_SPACING_M
 Protocol,"OGM interval, default",1,s,batman-adv orig_interval default (to cite),meshsim.network.DEFAULT_OGM_INTERVAL_S
 Protocol,"OGM interval, minimum",0.5,s,lower bound of the set_ogm_interval action,meshsim.network.OGM_INTERVAL_MIN_S
@@ -18,6 +20,9 @@ Protocol,Minimum usable TQ,0,-,0 = any OGM heard inside the window makes a link 
 Protocol,TQ maximum value,255,-,"batman-adv TQ_MAX_VALUE; we keep TQ in [0,1] and use it only for the penalty",meshsim.protocol.TQ_MAX_VALUE
 Protocol,TQ hop penalty,15,-,batman-adv TQ_HOP_PENALTY default (to cite); charged per forwarding,meshsim.protocol.TQ_HOP_PENALTY
 Protocol,Hop penalty factor,0.941176,-,"(255-15)/255 = 0.9412: what one extra hop costs in path TQ (B2, B3)",meshsim.protocol.HOP_PENALTY_FACTOR
+Scenarios,S3 mobility step length,29,m,how far the mobile node moves outwards per step,meshsim.scenarios.MOBILITY_STEP_LENGTH_M
+Scenarios,S3 mobility step,5,-,number of moves the mobile node makes from the fault time,meshsim.scenarios.MOBILITY_STEPS
+Scenarios,S3 mobility step interval,4,s,"4 s per 28 m step = about 7 m/s, a vehicle driving away",meshsim.scenarios.MOBILITY_STEP_INTERVAL_S
 Traffic,Data packet size,512,B,project plan,meshsim.traffic.DATA_SIZE_BYTES
 Traffic,Per-hop delay,0.01,s,"constant per hop; no queueing (A2, A8)",meshsim.traffic.PER_HOP_DELAY_S
 Telemetry,Probes per telemetry call,5,-,a 40 % grayhole is visible: p(all 5 arrive) = 0.08 (T1),agents.tools.DEFAULT_PROBE_COUNT

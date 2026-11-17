@@ -1,32 +1,24 @@
 """The experiment runner: one command produces every row in ``results/raw``.
-
     .venv\\Scripts\\python.exe -m experiments.run --all
     .venv\\Scripts\\python.exe -m experiments.run --controllers fixed,rules --seeds 1-3
     .venv\\Scripts\\python.exe -m experiments.run --pilot
-
 Four properties the experiment protocol requires of it:
-
 **Resumable.** Each run writes its own one-row CSV named after the run, and a run
 whose file already exists is skipped. Free LLM tiers have daily caps, so the 360-run
 matrix has to survive being interrupted and continued the next day -- and raw data is
 never rewritten, only added (project plan: never delete raw data).
-
 **Randomised order.** The run list is shuffled with a recorded seed
 (``RUN_ORDER_SEED``), so a slow drift in the machine's state -- thermal throttling, a
 provider getting slower during the day -- cannot land entirely on one controller and
 look like a result. The order actually used is written to the manifest.
-
 **Self-describing.** Every row carries the environment record: commit hash, library
 versions, CPU, and the model id. A row that cannot say what produced it cannot be
 defended.
-
 **Honest about failure.** A run that raises is recorded in the manifest as failed,
 with the exception text, and the others continue. A missing row is visible in the
 analysis; a silently swallowed one is not.
 """
-
 from __future__ import annotations
-
 import argparse
 import csv
 import json
@@ -36,78 +28,66 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
 from agents.validator import Validator
 from controllers.loop import ControlLoop
 from controllers.registry import OFFLINE_CONTROLLERS, PRIMARY_CONTROLLERS, build_controller, spec
-from meshsim.network import grid_topology
 from meshsim.parameters import PRIMARY_SEEDS, RUN_ORDER_SEED
 from meshsim.scenarios import (
     FAULT_SCENARIO_IDS,
     RUN_DURATION_S,
     Scenario,
-    get_scenario,
+    TOPOLOGIES,
+    scenario_on,
 )
 from meshsim.simulation import SimConfig, Simulation
-
 from experiments.environment import environment_record, flat_record
-
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "results" / "raw" / "runs"
 LOG_DIR = ROOT / "logs" / "runs"
 MANIFEST_PATH = ROOT / "results" / "raw" / "manifest.jsonl"
 COMBINED_PATH = ROOT / "results" / "raw" / "all_runs.csv"
-
 #: The scenarios of the confirmatory matrix plus the negative control, which is a
 #: control run (preregistration §6) and must be produced for every controller too.
 DEFAULT_SCENARIOS: tuple[str, ...] = FAULT_SCENARIO_IDS + ("N0",)
-
-
 @dataclass(frozen=True)
 class RunSpec:
-    """One cell of the run matrix: ``(topology, scenario, controller, seed)``."""
-
+    """One cell of the run matrix: ``(topology, scenario, controller, seed)``.
+    ``topology`` is a name from :data:`meshsim.scenarios.TOPOLOGIES`, not a pair of
+    grid dimensions, because the secondary runs of §4 include a random layout that has
+    no rows and no columns -- and because the fault has to be re-aimed at whichever
+    node plays the same role in the new mesh (``scenario_on``), which a bare
+    ``rows x cols`` could not express.
+    """
     scenario_id: str
     controller: str
     seed: int
-    rows: int = 4
-    cols: int = 4
+    topology: str = "4x4_grid"
     duration_s: float = RUN_DURATION_S
-
-    @property
-    def nodes(self) -> int:
-        return self.rows * self.cols
-
     @property
     def run_id(self) -> str:
         return (
-            f"{self.nodes}n_{self.scenario_id}_{self.controller}_seed{self.seed:02d}"
+            f"{self.topology}_{self.scenario_id}_{self.controller}"
+            f"_seed{self.seed:02d}"
         )
-
     def csv_path(self, directory: Path) -> Path:
         return directory / f"{self.run_id}.csv"
-
-
 def build_matrix(
     *,
     scenarios: tuple[str, ...],
     controllers: tuple[str, ...],
     seeds: tuple[int, ...],
-    rows: int = 4,
-    cols: int = 4,
+    topology: str = "4x4_grid",
     duration_s: float = RUN_DURATION_S,
 ) -> list[RunSpec]:
     """Every cell of the matrix, then shuffled with the recorded order seed."""
     matrix = [
-        RunSpec(scenario_id, controller, seed, rows, cols, duration_s)
+        RunSpec(scenario_id, controller, seed, topology, duration_s)
         for scenario_id in scenarios
         for controller in controllers
         for seed in seeds
     ]
     random.Random(RUN_ORDER_SEED).shuffle(matrix)
     return matrix
-
-
 def execute(
     run: RunSpec,
     *,
@@ -116,12 +96,8 @@ def execute(
     packets_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Run one cell and return its results row, plus its decision log on disk."""
-    scenario: Scenario = get_scenario(run.scenario_id)
-    network = (
-        scenario.build()
-        if (run.rows, run.cols) == (4, 4)
-        else grid_topology(run.rows, run.cols)
-    )
+    scenario: Scenario = scenario_on(run.scenario_id, run.topology)
+    network = scenario.build()
     simulation = Simulation(
         network,
         SimConfig(duration_s=run.duration_s, seed=run.seed),
@@ -141,17 +117,14 @@ def execute(
         **({"run_id": run.run_id} if spec(run.controller).uses_llm else {}),
     )
     loop = ControlLoop(simulation, controller, scenario, validator)
-
     started = time.perf_counter()
     result = loop.run()
     wall_clock_s = time.perf_counter() - started
-
     row = dict(result.row)
     row["run_id"] = run.run_id
-    row["topology"] = f"{run.rows}x{run.cols}_grid"
+    row["topology"] = run.topology
     row["wall_clock_s"] = round(wall_clock_s, 3)
     row.update(flat_record())
-
     log_dir.mkdir(parents=True, exist_ok=True)
     (log_dir / f"{run.run_id}.json").write_text(
         json.dumps(
@@ -174,8 +147,6 @@ def execute(
             destination / f"{run.run_id}_packets.csv"
         )
     return row
-
-
 def write_row(path: Path, row: dict[str, Any]) -> None:
     """One run, one file: the unit of resumability."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -183,17 +154,12 @@ def write_row(path: Path, row: dict[str, Any]) -> None:
         writer = csv.DictWriter(handle, fieldnames=list(row))
         writer.writeheader()
         writer.writerow(row)
-
-
 def append_manifest(entry: dict[str, Any], path: Path = MANIFEST_PATH) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry) + "\n")
-
-
 def combine(directory: Path = RAW_DIR, destination: Path = COMBINED_PATH) -> Path | None:
     """Concatenate every per-run CSV into one table for the analysis.
-
     Regenerated from the per-run files every time, so it is a *view* of the raw data
     and never the only copy of it. Columns are the union over all rows, because an
     older row may predate a column that was added later.
@@ -216,8 +182,6 @@ def combine(directory: Path = RAW_DIR, destination: Path = COMBINED_PATH) -> Pat
         writer.writeheader()
         writer.writerows(rows)
     return destination
-
-
 def parse_seeds(text: str) -> tuple[int, ...]:
     """``1-10``, ``1,2,3`` or a mix of both."""
     seeds: list[int] = []
@@ -231,8 +195,6 @@ def parse_seeds(text: str) -> tuple[int, ...]:
         else:
             seeds.append(int(part))
     return tuple(dict.fromkeys(seeds))
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--all", action="store_true", help="the full confirmatory matrix")
@@ -248,8 +210,11 @@ def main(argv: list[str] | None = None) -> int:
         help="comma-separated; the default is the three that need no LLM",
     )
     parser.add_argument("--seeds", default=",".join(str(s) for s in PRIMARY_SEEDS))
-    parser.add_argument("--rows", type=int, default=4)
-    parser.add_argument("--cols", type=int, default=4)
+    parser.add_argument(
+        "--topology",
+        default="4x4_grid",
+        help="one of: " + ", ".join(sorted(TOPOLOGIES)),
+    )
     parser.add_argument("--duration", type=float, default=RUN_DURATION_S)
     parser.add_argument("--out", default=str(RAW_DIR))
     parser.add_argument("--packets", action="store_true", help="also write per-packet CSVs")
@@ -257,7 +222,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="list the runs and stop")
     parser.add_argument("--limit", type=int, default=0, help="run at most N cells")
     args = parser.parse_args(argv)
-
     if args.all:
         controllers = PRIMARY_CONTROLLERS
         scenarios = DEFAULT_SCENARIOS
@@ -273,7 +237,6 @@ def main(argv: list[str] | None = None) -> int:
         scenarios = tuple(part for part in args.scenarios.split(",") if part)
         seeds = parse_seeds(args.seeds)
         duration = args.duration
-
     # Every artefact of a run lands next to its output directory, so a smoke test
     # with --out pointing elsewhere cannot write into results/raw or logs/.
     #
@@ -297,13 +260,11 @@ def main(argv: list[str] | None = None) -> int:
         scenarios=scenarios,
         controllers=controllers,
         seeds=seeds,
-        rows=args.rows,
-        cols=args.cols,
+        topology=args.topology,
         duration_s=duration,
     )
     if args.limit:
         matrix = matrix[: args.limit]
-
     print(
         f"{len(matrix)} runs: {len(scenarios)} scenarios x {len(controllers)} "
         f"controllers x {len(seeds)} seeds, order seed {RUN_ORDER_SEED}"
@@ -313,14 +274,12 @@ def main(argv: list[str] | None = None) -> int:
             marker = "skip" if run.csv_path(directory).exists() else "run "
             print(f"  [{marker}] {run.run_id}")
         return 0
-
     environment = environment_record()
     if environment["git"]["git_dirty"]:
         print(
             "WARNING: the working tree has uncommitted changes, so these runs cannot "
             "be reproduced from the commit hash alone (env_git_dirty=True in every row)."
         )
-
     done = failed = skipped = 0
     started_all = time.perf_counter()
     for index, run in enumerate(matrix, start=1):
@@ -371,7 +330,6 @@ def main(argv: list[str] | None = None) -> int:
             f"diag={row.get('diagnosis_accuracy')!r} "
             f"applied={row.get('actions_applied')}"
         )
-
     combined = combine(directory, combined_path)
     elapsed = time.perf_counter() - started_all
     print(
@@ -379,7 +337,5 @@ def main(argv: list[str] | None = None) -> int:
         + (f"; combined -> {combined}" if combined else "")
     )
     return 1 if failed else 0
-
-
 if __name__ == "__main__":
     raise SystemExit(main())

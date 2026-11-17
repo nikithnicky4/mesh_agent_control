@@ -172,6 +172,12 @@ PARAMETERS: tuple[Parameter, ...] = (
     Parameter("Base packet loss per link", "meshsim.network", "DEFAULT_BASE_LOSS",
               "-", "chosen so a healthy mesh has PDR < 1 (A5)", "Radio"),
 
+    Parameter("Random layout seed", "meshsim.network", "RANDOM_LAYOUT_SEED",
+              "-", "fixed once; the random secondary topology must not vary with the run seed",
+              "Topology"),
+    Parameter("Random layout area", "meshsim.network", "RANDOM_AREA_M",
+              "m", "side of the square; 340 m matches the 4x4 grid's mean degree of 3.0",
+              "Topology"),
     Parameter("Node spacing", "meshsim.network", "DEFAULT_SPACING_M",
               "m", "below the 100 m range, above half of it: neighbours link, next-but-one does not",
               "Topology"),
@@ -202,6 +208,13 @@ PARAMETERS: tuple[Parameter, ...] = (
               "Protocol"),
 
     # --- Traffic --------------------------------------------------------------
+    Parameter("S3 mobility step length", "meshsim.scenarios", "MOBILITY_STEP_LENGTH_M",
+              "m", "how far the mobile node moves outwards per step", "Scenarios"),
+    Parameter("S3 mobility step", "meshsim.scenarios", "MOBILITY_STEPS",
+              "-", "number of moves the mobile node makes from the fault time", "Scenarios"),
+    Parameter("S3 mobility step interval", "meshsim.scenarios", "MOBILITY_STEP_INTERVAL_S",
+              "s", "4 s per 28 m step = about 7 m/s, a vehicle driving away", "Scenarios"),
+
     Parameter("Data packet size", "meshsim.traffic", "DATA_SIZE_BYTES",
               "B", "project plan", "Traffic"),
     Parameter("Per-hop delay", "meshsim.traffic", "PER_HOP_DELAY_S",

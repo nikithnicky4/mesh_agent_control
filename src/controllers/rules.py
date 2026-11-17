@@ -64,6 +64,7 @@ from meshsim.scenarios import (
     CAUSE_GRAYHOLE,
     CAUSE_INTERFERENCE,
     CAUSE_NONE,
+    CAUSE_OVERLAP,
 )
 
 # --- tuned thresholds (experiments/tune_rules.py; see the module docstring) -------
@@ -255,6 +256,55 @@ class RulesController(BaseController):
                 f"no route for {stranded or '-'}; worst TQ on a failing path {worst_tq:.2f}"
                 f" <= {self.thresholds.tq_dead}",
             )
+
+        # R4 -- two causes at once (S6). Some failing paths are degraded on the radio
+        # and others lose data over hops whose TQ is perfectly healthy. Taking the
+        # minimum TQ over *all* failing paths, as R2 and R3 do, cannot see this: the
+        # interference drags the minimum down and the grayhole disappears behind it.
+        #
+        # This rule exists so that H1 tests diagnosis rather than vocabulary. Without
+        # it the baseline could not emit `interference+grayhole` at all and would score
+        # 0.0 on S6 by construction, which would hand the hypothesis to the agents
+        # without either of them having diagnosed anything. It is deliberately the
+        # conservative version: it claims both causes only when it can evidence both,
+        # and it uses the same thresholds as R2 and R3, tuned on the same seeds.
+        healthy_paths = [
+            path
+            for path in failing_paths
+            if min_tq_on_path(path, tq) >= self.thresholds.tq_healthy
+        ]
+        degraded_paths = [
+            path
+            for path in failing_paths
+            if self.thresholds.tq_dead
+            < min_tq_on_path(path, tq)
+            < self.thresholds.tq_healthy
+        ]
+        if healthy_paths and degraded_paths:
+            sources = {probe["src"] for probe in failing}
+            suspect = most_suspected_relay(
+                healthy_paths,
+                gateway=str(observation.snapshot.get("gateway", "")),
+                exclude=set(observation.blacklist) | sources,
+                min_failing_paths=self.thresholds.min_failing_paths,
+            )
+            if suspect is not None:
+                # Both causes are named; only one is acted on, because the dropping
+                # relay is the half that routing can never fix by itself. The channel
+                # change for the other half comes at the next invocation, after the
+                # cooldown, when R2 is what is left.
+                return self._act(
+                    CAUSE_OVERLAP,
+                    Action(
+                        ActionKind.BLACKLIST_NEIGHBOR,
+                        target=suspect,
+                        reason="drops data on hops whose TQ is healthy, while other paths are noisy",
+                    ),
+                    (suspect, *sorted({node for path in degraded_paths for node in path})),
+                    f"{len(healthy_paths)} failing paths with healthy hops share {suspect}, "
+                    f"and {len(degraded_paths)} others are degraded "
+                    f"(TQ between {self.thresholds.tq_dead} and {self.thresholds.tq_healthy})",
+                )
 
         # R3 -- the control plane is healthy and the data plane is not.
         if worst and worst_tq >= self.thresholds.tq_healthy:

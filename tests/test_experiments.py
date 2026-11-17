@@ -47,8 +47,13 @@ def test_the_order_is_randomised_but_reproducible() -> None:
 
 def test_a_run_id_identifies_the_cell_completely() -> None:
     run = RunSpec("S4", "rules", 7)
-    assert run.run_id == "16n_S4_rules_seed07"
-    assert run.nodes == 16
+    assert run.run_id == "4x4_grid_S4_rules_seed07"
+    # The topology is part of the id by name, not by node count: the secondary runs
+    # include a random layout that has no rows and no columns, and two topologies with
+    # the same node count (16-node grid and 16-node random) must not collide.
+    on_random = RunSpec("S4", "rules", 7, topology="16_random")
+    assert on_random.run_id == "16_random_S4_rules_seed07"
+    assert on_random.run_id != run.run_id
 
 
 def test_seed_ranges_are_parsed_both_ways() -> None:

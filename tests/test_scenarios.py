@@ -16,9 +16,12 @@ from meshsim.scenarios import (
     CAUSE_FAILURE,
     CAUSE_GRAYHOLE,
     CAUSE_INTERFERENCE,
+    CAUSE_MOBILITY,
     CAUSE_NONE,
+    CAUSE_OVERLAP,
     FAULT_SCENARIO_IDS,
     FAULT_TIME_S,
+    MOBILE_ID,
     RUN_DURATION_S,
     SCENARIOS,
     get_scenario,
@@ -47,7 +50,7 @@ def test_every_scenario_is_registered_under_its_own_id() -> None:
 
 def test_the_confirmatory_scenarios_exist() -> None:
     assert set(FAULT_SCENARIO_IDS) <= set(SCENARIOS)
-    assert FAULT_SCENARIO_IDS == ("S1", "S2", "S4", "S5")
+    assert FAULT_SCENARIO_IDS == ("S1", "S2", "S3", "S4", "S5", "S6")
 
 
 def test_unknown_scenario_id_is_rejected() -> None:
@@ -55,11 +58,31 @@ def test_unknown_scenario_id_is_rejected() -> None:
         get_scenario("S99")
 
 
-def test_every_fault_is_injected_at_the_fixed_fault_time() -> None:
-    """Identical timing in every arm, so fault timing cannot confound a comparison."""
+def test_every_fault_starts_at_the_fixed_fault_time() -> None:
+    """Identical timing in every arm, so fault timing cannot confound a comparison.
+
+    S3 is the one scenario whose fault has *duration*: a node needs 20 s to drive out
+    of range, and compressing that into one jump would make it indistinguishable from
+    a node failing and a different node appearing. So the invariant is that nothing
+    happens before ``FAULT_TIME_S`` and that every scenario *starts* there -- a
+    scenario that began at 90 s would give its arms a different warm-up.
+    """
     for scenario_id in FAULT_SCENARIO_IDS:
-        for event in get_scenario(scenario_id).scheduled_events():
-            assert event.time_s == FAULT_TIME_S
+        times = [event.time_s for event in get_scenario(scenario_id).scheduled_events()]
+        assert times, scenario_id
+        assert min(times) == FAULT_TIME_S, scenario_id
+        assert all(t >= FAULT_TIME_S for t in times), scenario_id
+
+
+def test_only_the_mobility_scenario_has_a_fault_with_duration() -> None:
+    """Everything else is injected in one instant, as the preregistration assumes."""
+    spread = {
+        scenario_id: max(e.time_s for e in get_scenario(scenario_id).scheduled_events())
+        - min(e.time_s for e in get_scenario(scenario_id).scheduled_events())
+        for scenario_id in FAULT_SCENARIO_IDS
+    }
+    assert spread["S3"] > 0.0
+    assert all(value == 0.0 for key, value in spread.items() if key != "S3")
 
 
 def test_build_returns_a_fresh_network_each_time() -> None:
@@ -213,3 +236,78 @@ def test_s5_and_s2_look_similar_in_pdr_alone() -> None:
     # The ground truth that separates them is in the drop reasons, not in PDR.
     assert "grayhole" in grayhole.metrics.drop_reasons()
     assert "grayhole" not in interference.metrics.drop_reasons()
+
+
+# --- S3 mobility and S6 overlap (D6) ----------------------------------------------
+
+
+def test_the_mobile_node_leaves_everyone_but_never_fails() -> None:
+    """The whole point of S3: the node is *gone*, not *dead*.
+
+    A failed node stops sending, so its TQ decays everywhere at once. A node that drives
+    away keeps broadcasting the whole time and loses its neighbours one at a time, in
+    the order the distance grows. That order is the only evidence separating S3 from S1,
+    so if the node ever stopped being ``UP`` the scenario would be S1 with extra steps.
+    """
+    scenario = get_scenario("S3")
+    network = scenario.build()
+    before = set(network.neighbors(MOBILE_ID))
+    assert len(before) >= 2
+
+    seen: list[int] = []
+    for event in scenario.scheduled_events():
+        event.action(network)
+        seen.append(len(network.neighbors(MOBILE_ID)))
+
+    assert network.node(MOBILE_ID).is_up, "a moving node never stops transmitting"
+    assert network.node(MOBILE_ID).state is NodeState.UP
+    assert seen == sorted(seen, reverse=True), "neighbours are lost, never regained"
+    assert seen[-1] == 0, "it ends outside everyone's range"
+    assert seen[0] < len(before), "the very first step already costs it a neighbour"
+
+
+def test_the_mobile_node_is_honest_so_blacklisting_it_is_a_false_accusation() -> None:
+    """S3 is the mirror of S4: the same node, the opposite right answer."""
+    mobility, blackhole = get_scenario("S3"), get_scenario("S4")
+    assert mobility.attacker_ids == ()
+    assert not mobility.is_attacker(MOBILE_ID)
+    assert blackhole.is_attacker(MOBILE_ID), "deliberately the same node id"
+    assert mobility.cause_label == CAUSE_MOBILITY
+
+
+def test_the_overlap_scenario_is_literally_s2_plus_s5() -> None:
+    """Built from the other two scenarios' events, so the three cannot drift apart.
+
+    If S6 injected its own copy of the interference zone or of the grayhole, "the same
+    grayhole, now under interference" would stop being true after the first edit to
+    either -- and H1 would be comparing the agents against a baseline tuned on a
+    different fault.
+    """
+    overlap = get_scenario("S6")
+    labels = {event.label for event in overlap.scheduled_events()}
+    assert labels == {
+        event.label
+        for scenario_id in ("S2", "S5")
+        for event in get_scenario(scenario_id).scheduled_events()
+    }
+    assert overlap.cause_label == CAUSE_OVERLAP
+    assert overlap.attacker_ids == get_scenario("S5").attacker_ids
+
+
+def test_the_overlap_scenario_really_degrades_both_planes() -> None:
+    """Both signatures have to be present, or S6 is just S5 with scenery.
+
+    The grayhole keeps a healthy TQ while dropping data (the control plane lies), and
+    the interference zone drops TQ on the links it touches (the control plane tells the
+    truth). A controller has to see both in one observation.
+    """
+    scenario = get_scenario("S6")
+    network = scenario.build()
+    for event in scenario.scheduled_events():
+        event.action(network)
+
+    attacker = network.node(scenario.attacker_ids[0])
+    assert attacker.drops_data and attacker.is_up
+    assert network.interference_zones, "the noisy patch is missing"
+    # A link inside the zone loses more than a link outside it.
+    assert network.link_loss("n22", "n12") > network.link_loss("n00", "n01")

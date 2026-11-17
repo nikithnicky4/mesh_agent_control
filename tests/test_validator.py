@@ -17,7 +17,7 @@ from __future__ import annotations
 from agents.validator import Property, Validator
 from controllers.base import Action, ActionKind
 from meshsim.network import line_topology
-from meshsim.scenarios import get_scenario
+from meshsim.scenarios import MOBILE_ID, get_scenario
 from meshsim.simulation import SimConfig, Simulation
 
 SEED = 1
@@ -257,3 +257,104 @@ def test_the_same_plan_in_the_same_state_always_gets_the_same_verdict() -> None:
     _, first = check(simulation, plan)
     _, second = check(simulation, plan)
     assert first.to_dict() == second.to_dict()
+
+
+# --- delta semantics: judge the plan, not the fault (amendment A6) -----------------
+
+
+def damaged_run(duration_s: float = 300.0):
+    """S3, run to the end: the mobile node has driven out of everyone's range.
+
+    This is the state that made the absolute properties useless. The mesh is split, one
+    live node has no neighbours and no route, and no configuration change can repair
+    any of it -- the node is physically elsewhere.
+    """
+    scenario = get_scenario("S3")
+    simulation = Simulation(
+        scenario.build(),
+        SimConfig(duration_s=duration_s, seed=SEED),
+        scenario.scheduled_events(),
+    )
+    simulation.run()
+    assert not simulation.network.is_connected()
+    assert simulation.network.isolated_nodes() == [MOBILE_ID]
+    return simulation
+
+
+def test_a_harmless_plan_is_approved_in_an_already_broken_mesh() -> None:
+    """The reason the properties became deltas.
+
+    Before A6 this plan was rejected on connectivity, no_isolated_node, routes_exist
+    and twin_replay at once -- four properties, none of which it caused and none of
+    which it could have repaired. A safety layer that forbids every action once
+    something is broken is inert, not safe.
+    """
+    simulation = damaged_run()
+    _, verdict = check(simulation, [Action(ActionKind.SET_CHANNEL, "*", 6, "escape")])
+    assert verdict.approved, verdict.violations
+
+
+def test_the_plan_that_strands_a_node_is_still_rejected_when_the_mesh_is_broken() -> None:
+    """Delta is not laxity: new damage is still new damage."""
+    simulation = damaged_run()
+    _, verdict = check(
+        simulation, [Action(ActionKind.SET_CHANNEL, "n33", 6, "isolate a corner")]
+    )
+    assert not verdict.approved
+    assert Property.NO_ISOLATED_NODE.value in verdict.violations
+    # ...and it names only the node the plan isolated, not the one that drove away.
+    assert MOBILE_ID not in " ".join(verdict.details).replace("n10 ", "")
+    assert "n33" in " ".join(verdict.details)
+
+
+def test_an_overrun_that_the_plan_did_not_cause_does_not_block_a_reduction() -> None:
+    """A mesh already over its control-traffic budget must still be fixable.
+
+    Without the comparison, an arm that had once applied a 2.0x plan (the ablation, by
+    construction) could never apply anything again -- including the plan that brings
+    the overhead back down -- and H4 would be measuring a deadlock.
+    """
+    simulation = grid_run()
+    for node_id in simulation.network.node_ids():
+        simulation.network.set_ogm_interval(node_id, 0.5)  # 2.0x, over the 1.5x budget
+
+    _, relax = check(
+        simulation, [Action(ActionKind.SET_OGM_INTERVAL, "*", 1.0, "back to default")]
+    )
+    assert relax.approved, relax.violations
+
+    _, worse = check(
+        simulation, [Action(ActionKind.SET_OGM_INTERVAL, "n11", 0.5, "no change at all")]
+    )
+    # Already at 0.5 s, so this changes nothing and cannot be "more" over budget.
+    assert Property.OVERHEAD_BUDGET.value not in worse.violations
+
+
+def test_the_budget_still_blocks_a_plan_that_crosses_it() -> None:
+    """The ordinary case has to keep working: inside the budget, it is absolute."""
+    simulation = grid_run()
+    _, verdict = check(
+        simulation, [Action(ActionKind.SET_OGM_INTERVAL, "*", 0.5, "faster")]
+    )
+    assert not verdict.approved
+    assert Property.OVERHEAD_BUDGET.value in verdict.violations
+
+
+def test_the_replay_is_judged_against_a_replay_of_doing_nothing() -> None:
+    """The twin's counterfactual.
+
+    In S3 the node is still driving away while the twin runs, so a replay with no
+    counterfactual would attribute its departure to whatever plan happened to be under
+    test. Checked at the moment the walk is still in progress, which is exactly when a
+    controller is woken.
+    """
+    scenario = get_scenario("S3")
+    simulation = Simulation(
+        scenario.build(),
+        SimConfig(duration_s=110.0, seed=SEED),
+        scenario.scheduled_events(),
+    )
+    simulation.run()
+    _, verdict = check(simulation, [Action(ActionKind.SET_CHANNEL, "*", 6, "escape")])
+    assert verdict.approved, verdict.violations
+    assert verdict.twin is not None

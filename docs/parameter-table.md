@@ -21,6 +21,8 @@ Generated from the code by
 
 | Parameter | Value | Unit | Source |
 |---|---|---|---|
+| Random layout seed | 2026 | - | fixed once; the random secondary topology must not vary with the run seed |
+| Random layout area | 340 | m | side of the square; 340 m matches the 4x4 grid's mean degree of 3.0 |
 | Node spacing | 80 | m | below the 100 m range, above half of it: neighbours link, next-but-one does not |
 
 ## Protocol
@@ -36,6 +38,14 @@ Generated from the code by
 | TQ maximum value | 255 | - | batman-adv TQ_MAX_VALUE; we keep TQ in [0,1] and use it only for the penalty |
 | TQ hop penalty | 15 | - | batman-adv TQ_HOP_PENALTY default (to cite); charged per forwarding |
 | Hop penalty factor | 0.941176 | - | (255-15)/255 = 0.9412: what one extra hop costs in path TQ (B2, B3) |
+
+## Scenarios
+
+| Parameter | Value | Unit | Source |
+|---|---|---|---|
+| S3 mobility step length | 29 | m | how far the mobile node moves outwards per step |
+| S3 mobility step | 5 | - | number of moves the mobile node makes from the fault time |
+| S3 mobility step interval | 4 | s | 4 s per 28 m step = about 7 m/s, a vehicle driving away |
 
 ## Traffic
 

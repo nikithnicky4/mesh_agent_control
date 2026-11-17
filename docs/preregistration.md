@@ -281,3 +281,113 @@ set.
 **Status.** Legitimate: no main run exists, no comparison has been made, and the change
 makes the simulator *closer* to the protocol it models rather than closer to a desired
 result. Any equivalent change after the main runs begin would not be allowed.
+
+### A6 — 2026-11-17 — the validator judges the plan, not the fault
+
+**Change.** §3 defines "unsafe changes applied" as actions that violate ≥ 1 validator
+property. Four of the eight properties — `connectivity`, `no_isolated_node`,
+`routes_exist` and `twin_replay` — were **absolute**: they asked whether the mesh was
+whole *after* the plan. They are now **differences**: they ask whether the plan makes
+that aspect worse than leaving the mesh alone. `overhead_budget` keeps its absolute
+form while the mesh is inside the budget, and additionally permits a plan that reduces
+an existing overrun. `action_legal`, `gateway_protected` and `plan_size` are properties
+of the plan alone and are unchanged.
+
+The forward replay now runs **twice**: once with the plan and once with no plan, same
+mesh, same seed, same horizon. Only damage that appears in the first and not the second
+counts.
+
+**Why.** Measured on S3, where a node drives out of radio range: a harmless mesh-wide
+channel change was rejected on all four properties at once, none of which it caused and
+none of which any configuration change could repair — the node had physically left. An
+absolute property in an already-damaged mesh is a verdict about the fault. The
+consequences were not cosmetic:
+
+- every agent plan would have been blocked for the rest of such a run, so the agent
+  arms would have looked restrained in exactly the runs where restraint is worthless;
+- `agents_no_validator`, having applied one over-budget plan, could never have applied
+  anything again — including the plan that brought the overhead back down — so H4 would
+  have measured a deadlock rather than a safety layer.
+
+**What it does not relax.** Verified by test: in the same broken mesh, blacklisting an
+honest relay is still rejected (`routes_exist`, `twin_replay`: it strands nodes that
+had a route), and moving one node to another channel is still rejected
+(`no_isolated_node`, `twin_replay`: it takes the last neighbour from a node that had
+one). Only damage the plan did not cause is forgiven.
+
+**Cost.** The second replay roughly doubles the validator's cost, which is the
+dominant cost of a non-LLM run: the test suite went from 9 s to 18 s. It does not
+affect LLM cost, which is what the budget in §4 bounds.
+
+**Status.** Legitimate: filed before any main run. It changes a metric *definition*,
+which is the most serious kind of amendment this project can make, and it is made now
+precisely because it cannot be made later. The paper reports the finding as well as the
+fix — "a safety layer stated as an absolute invariant becomes inert in a damaged
+network" is a result about safety layers, not an implementation note.
+
+### A7 — 2026-11-17 — the rule baseline may name a compound cause
+
+**Change.** The tuned rule baseline gains one rule (`R4`): when some failing paths are
+degraded on the radio *and* others lose data over hops whose TQ is healthy, and the
+latter share a relay, it diagnoses `interference+grayhole`. Its thresholds are the ones
+already being searched (`tq_dead`, `tq_healthy`, `min_failing_paths`), tuned on the same
+separate seeds (11–15) with the same scoring rule, and the tuning scenario set now
+includes S3 and S6.
+
+**Why.** H1 compares the diagnosis accuracy of `agents` and `rules` on S6. The baseline
+could not emit the label `interference+grayhole` at all, so its accuracy on S6 was
+**0.0 by construction** and H1 would have been won by vocabulary rather than by
+diagnosis — measured: 2 diagnoses made, 0 correct, in every S6 run. The project plan
+requires the rule baseline to be tuned "with the same effort as our prompts"; a rule set
+that cannot express the right answer has not been given that effort.
+
+**Direction of the change.** It makes the baseline **stronger**, which is the
+conservative direction for H1: the agents now have to out-diagnose a rule set that can
+reach the right label. It also makes the baseline more dangerous, which the tuning is
+there to contain — with the pre-R4 thresholds, R4 produced 9 false accusations in 10 S2
+runs, and the tuning's hard filter (any false accusation on the tuning seeds disqualifies
+a candidate outright) is what selects thresholds that do not.
+
+**Status.** Legitimate: filed before any main run, and it changes a baseline's
+*capability* rather than any hypothesis, metric or run count.
+
+### A8 — 2026-11-17 — measured note: S1 and S3 sit near the anomaly trigger's floor
+
+**Not a change — a measurement**, recorded here because it determines how two of H2's
+ten tests may be read, and because discovering it after the main runs would look like
+an excuse.
+
+In the 4×4 grid, 15 of the 16 nodes send traffic and no single node is a cut vertex. A
+node that fails (S1) or drives away (S3) therefore costs its own 1/15 of the traffic
+plus one TQ window of stale routing, and nothing more: re-routing is always available
+and always cheap. Measured over 10 seeds, `fixed` and `rules`:
+
+| scenario | median PDR | a controller was woken in |
+|---|---|---|
+| S1 failure | 0.928 | 2 of 10 runs |
+| S3 mobility | 0.889 | 3 of 10 runs |
+| S2 interference | 0.809 | 10 of 10 |
+| S4 blackhole | 0.744 | 10 of 10 |
+| S5 grayhole | 0.866 | 10 of 10 |
+| S6 overlap | 0.730 | 10 of 10 |
+| N0 negative control | 0.936 | 0 of 10 |
+
+The anomaly check wakes a controller on a 10 % relative fall in delivery
+(`ANOMALY_PDR_DROP`), a threshold calibrated on the negative control so that it measures
+its own false-alarm rate — and the table confirms it: 0 of 10 false alarms with no fault.
+S1 and S3 simply do not reach it in most runs.
+
+**Consequences, stated in advance.** On S1 and S3, (i) H2 will mostly compare arms that
+were never asked to act, so "no difference detected" there is the expected outcome and
+is **not** evidence about the agents; (ii) RQ1's diagnosis accuracy partly measures
+whether the trigger fired, since a fault run with no diagnosis scores 0.0 (§3); (iii)
+S3's value to the study is therefore RQ3 — the mobile node is honest, so blacklisting it
+is a false accusation — and the per-scenario breakdown will say so.
+
+**Why it is not "fixed".** The two available levers both cost more than they buy.
+Lowering `ANOMALY_PDR_DROP` would re-open the false-alarm calibration for all six
+scenarios and both tuned baselines. Making the faults more severe is not possible in
+this topology: every variant measured that produced a larger sustained drop did so by
+removing the node from the mesh altogether, which makes mobility indistinguishable from
+failure and defeats the purpose of having both. The honest move is to report the
+sensitivity of each scenario next to its result.

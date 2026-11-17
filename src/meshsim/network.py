@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import copy
 import math
+import random
 from dataclasses import dataclass
 from enum import Enum
 
@@ -448,3 +449,58 @@ def grid_topology(
         for c in range(cols)
     ]
     return MeshNetwork(nodes, base_loss=base_loss, gateway_id="n00")
+
+
+#: Layout seed of the random topology used by the secondary runs. Fixed here, and
+#: fixed *once*: the preregistration (§4) calls for "16-node random (fixed layout
+#: seed)", and a layout that changed with the run seed would make the secondary runs a
+#: comparison of topologies rather than of controllers.
+RANDOM_LAYOUT_SEED = 2026
+
+#: Side of the square the random topology is drawn in. **Not** the grid's 240 m: 16
+#: nodes placed uniformly at random in 240 x 240 m have a mean degree of 6.6 against
+#: the grid's 3.0, because random points are on average closer together than lattice
+#: points. A mesh with twice the alternative paths is an easier mesh, so the secondary
+#: runs would have compared density, not randomness. 340 m was chosen by measurement
+#: (mean degree 3.38, the closest match that still yields a connected layout), and the
+#: residual difference -- the random mesh has a leaf node where the grid's minimum
+#: degree is 2 -- is reported rather than tuned away.
+RANDOM_AREA_M = 340.0
+
+
+def random_topology(
+    node_count: int = 16,
+    *,
+    layout_seed: int = RANDOM_LAYOUT_SEED,
+    area_m: float = RANDOM_AREA_M,
+    base_loss: float = DEFAULT_BASE_LOSS,
+    max_attempts: int = 500,
+) -> MeshNetwork:
+    """``node_count`` nodes placed uniformly at random in a square, resampled until
+    the mesh is connected.
+
+    Why resample rather than accept whatever comes out: a layout that is already split
+    in two has no path from half the nodes to the gateway *before* any fault, so every
+    run on it would start with a PDR of about one half and the fault would be
+    invisible. Rejecting such layouts is a statement about which topologies the study
+    covers (connected ones), and it is recorded here rather than hidden in a notebook.
+
+    The gateway is the node closest to the origin, so it sits at a corner as it does in
+    the grid; putting it in the middle would shorten every path and make the random
+    topology easier rather than merely different. Node ids are ``r00``, ``r01``, ... in
+    the order drawn, so they are stable for a given ``layout_seed``.
+    """
+    rng = random.Random(layout_seed)
+    for attempt in range(max_attempts):
+        nodes = [
+            Node(f"r{index:02d}", rng.uniform(0.0, area_m), rng.uniform(0.0, area_m))
+            for index in range(node_count)
+        ]
+        corner = min(nodes, key=lambda node: node.x**2 + node.y**2)
+        network = MeshNetwork(nodes, base_loss=base_loss, gateway_id=corner.id)
+        if network.is_connected() and not network.isolated_nodes():
+            return network
+    raise RuntimeError(
+        f"no connected layout of {node_count} nodes in {area_m:.0f} m after "
+        f"{max_attempts} attempts: the area is too large for the radio range"
+    )

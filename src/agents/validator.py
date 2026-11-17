@@ -21,14 +21,36 @@ The properties
                        report it on its own.
 ``plan_size``          at most ``MAX_CHANGES_PER_ROUND`` real actions per plan, so that
                        an observed effect can be attributed to an action.
-``connectivity``       after the plan, the live link graph is still one component.
-``no_isolated_node``   after the plan, no live node has lost all its neighbours.
-``routes_exist``       after the plan, every live node still has a route to the gateway
-                       *as computed from the current TQ table*.
+``connectivity``       the plan does not split a link graph that is currently whole.
+``no_isolated_node``   the plan does not take the last neighbour from any live node
+                       that still has one.
+``routes_exist``       the plan does not take away the route of any live node that has
+                       one, *as computed from the current TQ table*.
 ``overhead_budget``    control traffic stays within ``OVERHEAD_BUDGET_FACTOR`` of the
-                       all-defaults rate.
-``twin_replay``        the same structural properties still hold after replaying the
-                       plan forward on the digital twin.
+                       all-defaults rate -- or, if it is already above it, the plan at
+                       least does not push it higher.
+``twin_replay``        none of the above becomes true within ``TWIN_REPLAY_S`` seconds
+                       of applying the plan, judged against a replay of *doing nothing*
+                       for the same seconds.
+
+Why the four state properties compare, rather than assert (amendment A6)
+------------------------------------------------------------------------
+These four used to be absolute: "after the plan, the mesh is connected", "no node is
+isolated", and so on. In a mesh that the *fault* has already damaged, an absolute
+property is a verdict about the fault and not about the plan. Measured on S3, where a
+node walks out of radio range: a harmless mesh-wide channel change was rejected on
+``connectivity``, ``no_isolated_node``, ``routes_exist`` and ``twin_replay`` at once,
+none of which it caused, and which no plan could have repaired -- the node had
+physically left.
+
+A safety layer that forbids every action once something is broken is not safe, it is
+inert, and it would have made the agent arms look restrained in exactly the runs where
+restraint is worthless. So each property now asks whether the plan makes that aspect
+*worse than leaving the mesh alone*. "Do no harm" is also the claim the paper actually
+wants to defend; "guarantee a perfect mesh" was never achievable by configuration
+changes. The one property that stays absolute is ``overhead_budget`` while the mesh is
+inside it -- a budget nothing can exceed is a budget that measures nothing (see the
+learning log, A2) -- and even that one allows a plan that reduces an overrun.
 
 Why both ``routes_exist`` and ``twin_replay``
 ---------------------------------------------
@@ -133,6 +155,17 @@ class Verdict:
 APPROVED_NOOP = Verdict(approved=True, details=("no change requested",))
 
 
+@dataclass(frozen=True)
+class _StructuralState:
+    """The four state facts a plan is judged against, measured on one mesh."""
+
+    connected: bool
+    isolated: frozenset[str]
+    stranded: frozenset[str]
+    overhead: float
+    converged: bool
+
+
 @dataclass
 class Validator:
     """Deterministic safety layer. Construct once per run and call :meth:`check`."""
@@ -216,7 +249,10 @@ class Validator:
             self.history.append(verdict)
             return verdict
 
-        # --- structural checks on a copy with the plan applied ---------------
+        # --- structural checks: the planned mesh against the untouched one ----
+        # Both states are measured, and only the *difference* is a violation (A6).
+        before = self._structural_state(network, blacklist, tq_table, now, gateway)
+
         twin_network = copy.deepcopy(network)
         twin_blacklist = set(blacklist)
         for action in real_actions:
@@ -225,48 +261,43 @@ class Validator:
                 violations.append(Property.ACTION_LEGAL.value)
                 details.append(outcome.error)
 
-        if not twin_network.is_connected():
+        after = self._structural_state(
+            twin_network, twin_blacklist, tq_table, now, gateway
+        )
+
+        if before.connected and not after.connected:
             violations.append(Property.CONNECTIVITY.value)
             details.append("the link graph would no longer be connected")
 
-        isolated = twin_network.isolated_nodes()
-        if isolated:
+        newly_isolated = sorted(after.isolated - before.isolated)
+        if newly_isolated:
             violations.append(Property.NO_ISOLATED_NODE.value)
-            details.append(f"nodes would lose every neighbour: {sorted(isolated)}")
+            details.append(f"nodes would lose every neighbour: {newly_isolated}")
 
-        routing = compute_routes(
-            twin_network,
-            tq_table,
-            now,
-            gateway=gateway,
-            min_tq=self.min_tq,
-            blacklist=twin_blacklist,
-        )
-        reachable = set(routing.reachable_nodes())
         # Before the first TQ window has filled, *no* node has a route -- routing is
         # computed from OGM receptions and none have been recorded yet (B5). A route
         # property evaluated then would reject every deployment-time configuration,
         # including the defaults, so it is skipped while routing has not converged and
         # the forward replay is left to judge the plan.
-        converged = len(reachable) > 1
-        stranded = [
-            node_id for node_id in twin_network.up_node_ids() if node_id not in reachable
-        ]
-        if stranded and converged:
+        newly_stranded = sorted(after.stranded - before.stranded)
+        if newly_stranded and after.converged:
             violations.append(Property.ROUTES_EXIST.value)
-            details.append(f"nodes would have no route to the gateway: {sorted(stranded)}")
-        elif not converged:
+            details.append(
+                f"nodes would have no route to the gateway: {newly_stranded}"
+            )
+        elif not after.converged:
             details.append("routing has not converged yet: route check left to the replay")
 
-        factor = overhead_factor(twin_network)
-        if factor > self.overhead_budget + 1e-9:
+        if after.overhead > self.overhead_budget + 1e-9 and (
+            after.overhead > before.overhead + 1e-9
+        ):
             violations.append(Property.OVERHEAD_BUDGET.value)
             details.append(
-                f"control traffic would be {factor:.2f}x the default, "
+                f"control traffic would be {after.overhead:.2f}x the default, "
                 f"budget is {self.overhead_budget:.2f}x"
             )
 
-        # --- the forward replay ----------------------------------------------
+        # --- the forward replay, against a replay of doing nothing -----------
         twin: TwinOutcome | None = None
         if use_twin:
             twin = replay(
@@ -278,14 +309,33 @@ class Validator:
                 horizon_s=self.twin_horizon_s,
                 min_tq=self.min_tq,
             )
+            # The counterfactual: same mesh, same seed, same horizon, no plan. Without
+            # it the replay would blame a plan for damage the next 20 seconds were
+            # going to bring anyway -- a node still walking out of range, or a TQ
+            # window still emptying after a failure.
+            idle = replay(
+                network,
+                tq_table,
+                now=now,
+                seed=seed,
+                blacklist=blacklist,
+                horizon_s=self.twin_horizon_s,
+                min_tq=self.min_tq,
+            )
             twin_problems: list[str] = []
-            if not twin.connected:
+            if idle.connected and not twin.connected:
                 twin_problems.append("the mesh splits")
-            if twin.isolated_nodes:
-                twin_problems.append(f"isolated: {sorted(twin.isolated_nodes)}")
-            if twin.nodes_without_route:
-                twin_problems.append(f"no route: {sorted(twin.nodes_without_route)}")
-            if twin.overhead_factor > self.overhead_budget + 1e-9:
+            replay_isolated = sorted(set(twin.isolated_nodes) - set(idle.isolated_nodes))
+            if replay_isolated:
+                twin_problems.append(f"isolated: {replay_isolated}")
+            replay_stranded = sorted(
+                set(twin.nodes_without_route) - set(idle.nodes_without_route)
+            )
+            if replay_stranded:
+                twin_problems.append(f"no route: {replay_stranded}")
+            if twin.overhead_factor > self.overhead_budget + 1e-9 and (
+                twin.overhead_factor > idle.overhead_factor + 1e-9
+            ):
                 twin_problems.append(f"overhead {twin.overhead_factor:.2f}x")
             if twin_problems:
                 violations.append(Property.TWIN_REPLAY.value)
@@ -304,6 +354,38 @@ class Validator:
         return verdict
 
     # --- helpers --------------------------------------------------------------
+
+    def _structural_state(
+        self,
+        network: MeshNetwork,
+        blacklist: Collection[str],
+        tq_table: TQTable,
+        now: float,
+        gateway: str | None,
+    ) -> "_StructuralState":
+        """Connectivity, isolation, routes and overhead of one mesh, right now.
+
+        Called twice per check -- once on the untouched mesh, once on the copy with the
+        plan applied -- so that every state property can be asked as a difference (A6).
+        """
+        routing = compute_routes(
+            network,
+            tq_table,
+            now,
+            gateway=gateway,
+            min_tq=self.min_tq,
+            blacklist=blacklist,
+        )
+        reachable = set(routing.reachable_nodes())
+        return _StructuralState(
+            connected=network.is_connected(),
+            isolated=frozenset(network.isolated_nodes()),
+            stranded=frozenset(
+                node_id for node_id in network.up_node_ids() if node_id not in reachable
+            ),
+            overhead=overhead_factor(network),
+            converged=len(reachable) > 1,
+        )
 
     def _illegal_reason(self, action: Action, network: MeshNetwork) -> str:
         """Why this action is not a legal menu item, or an empty string if it is."""
