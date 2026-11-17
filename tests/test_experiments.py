@@ -128,9 +128,29 @@ def test_nothing_is_written_into_the_project_when_out_is_elsewhere(tmp_path) -> 
     out = tmp_path / "runs"
     main(["--controllers", "fixed", "--scenarios", "N0", "--seeds", "1",
           "--duration", "120", "--out", str(out)])
-    assert (tmp_path / "all_runs.csv").exists()
-    assert (tmp_path / "manifest.jsonl").exists()
-    assert (tmp_path / "logs").is_dir()
+    assert (tmp_path / "runs_all_runs.csv").exists()
+    assert (tmp_path / "runs_manifest.jsonl").exists()
+    assert (tmp_path / "logs" / "runs").is_dir()
+
+
+def test_two_batches_under_one_parent_do_not_overwrite_each_other(tmp_path) -> None:
+    """Raw data must survive a second batch without the operator remembering to care.
+
+    The runner skips a run whose CSV already exists, so the per-run CSVs were always
+    safe. The *logs* were not: both batches wrote into one ``logs/`` directory, and a
+    run of the same name in a later batch silently replaced the earlier batch's
+    decision trail -- the one artefact that records what the agents actually said.
+    """
+    args = ["--controllers", "fixed", "--scenarios", "N0", "--seeds", "1",
+            "--duration", "120", "--out"]
+    main(args + [str(tmp_path / "first")])
+    main(args + [str(tmp_path / "second")])
+
+    for batch in ("first", "second"):
+        assert (tmp_path / f"{batch}_all_runs.csv").exists()
+        assert (tmp_path / f"{batch}_manifest.jsonl").exists()
+        logs = sorted((tmp_path / "logs" / batch).glob("*.json"))
+        assert len(logs) == 1, batch
 
 
 def test_combine_unions_the_columns_of_every_row(tmp_path) -> None:
