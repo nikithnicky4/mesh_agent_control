@@ -35,8 +35,8 @@ python -m experiments.run --controllers fixed,rules,best_static,single_agent \
                           --out results/raw/pilot/runs
 ```
 
-Four arms: `agents` and `agents_no_validator` did not exist yet. The numbers quoted in
-`docs/learning-log.md` for 15 November come from this batch.
+Four arms: `agents` and `agents_no_validator` did not exist yet. The numbers quoted
+for 15 November come from this batch.
 
 ### `d5/` — 2026-11-17, all six arms, after the hop penalty
 

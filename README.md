@@ -57,4 +57,5 @@ be spread over several days (free LLM tiers have daily caps).
 
 ## Status
 
-Day 1 — repository and environment. See `docs/learning-log.md` for progress.
+Day 1 — repository and environment. Day-by-day progress notes are kept in a local
+working journal that is not tracked in this repository.

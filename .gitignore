@@ -34,3 +34,14 @@ scratch/
 logs/llm/*.jsonl
 # logs/runs/<run_id>.json (every decision, verdict and applied action) IS tracked:
 # it is the audit trail behind every number in the results, and it is small.
+
+# --- local working notes (kept on disk, deliberately not tracked) ---
+# Personal preparation material with no evidential role in the results: a
+# day-by-day journal and the session handoff notes. The record behind the paper
+# stays tracked -- docs/preregistration.md and its amendments, docs/assumptions.md,
+# docs/threats-to-validity.md, docs/pilot-report.md, docs/parameter-table.md,
+# docs/cost-estimate.md and docs/methodology-notes.md. Untracked from 2026-11-18;
+# earlier commits still contain them.
+BASE.md
+docs/learning-log.md
+docs/session-handoff.md
