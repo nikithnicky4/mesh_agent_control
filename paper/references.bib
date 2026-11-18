@@ -12,9 +12,9 @@
 %   (a) From the Background submission. Transcribed from the reference list of
 %       the earlier submitted Background section. Spot-check them once against
 %       the originals -- they were not re-verified here.
-%   (b) TO BE COMPLETED. Two entries whose bibliographic data is not available
-%       in this repository. Nothing was reconstructed from memory: fill them
-%       from the Related Work section, which already cites both.
+%   (b) SUPPLIED 2026-11-18. The two closest related works, filled in from the
+%       title pages supplied by the author. Nothing was reconstructed from
+%       memory. llmnet's page numbers are still open (see that section).
 %   (c) VERIFY. Standardly cited statistical works; confirm volume/issue/pages.
 % ---------------------------------------------------------------------------
 
@@ -200,29 +200,38 @@
 }
 
 
-% === (b) TO BE COMPLETED: the two closest related works ====================
+% === (b) the two closest related works =====================================
 %
-% Both are cited in the Methodology. The Related Work section already cites
-% them; copy the full entries across. llmnet is cited for two separate claims:
-% offline one-shot configuration of industrial meshes, and the weakness of plain
-% LLMs at numeric parameter tuning, which is why the planner picks an action
-% type while bounded code picks the value. Confirm the paper supports the second
-% claim in that form before relying on it.
+% Filled in 2026-11-18 from the title pages supplied by the author. Still open:
+% llmnet's page numbers, once the DCOSS proceedings are paginated.
+%
+% llmnet is cited for two separate claims: offline one-shot configuration of
+% industrial meshes, and the weakness of plain LLMs at numeric parameter tuning,
+% which is why the planner picks an action type while bounded code picks the
+% value. STILL OPEN: confirm the paper supports the second claim in that form.
+% Its title promises "Dual-Mind Reasoning", i.e. a two-role design of its own,
+% so describing it as a "plain LLM" may need rewording in the Methodology.
 
 @inproceedings{llmnet,
-  author    = {},
-  title     = {LLMNet},
+  author    = {Ma, Aitian and Luo, Dongsheng and Maatouk, Ali and Ying, Rex
+               and Sha, Mo},
+  title     = {Configuring Industrial Wireless Mesh Network via Dual-Mind
+               Reasoning},
   booktitle = {Proc. DCOSS},
   year      = {2026},
-  note      = {TO BE COMPLETED from the Related Work section}
+  url       = {https://users.cs.fiu.edu/~msha/publications/dcoss2026-1.pdf},
+  note      = {Florida International University and Yale University. Page
+               numbers to be added once the proceedings are paginated}
 }
 
-@inproceedings{netconfarena,
-  author    = {},
-  title     = {NetConfArena},
-  booktitle = {},
-  year      = {},
-  note      = {TO BE COMPLETED from the Related Work section}
+@misc{netconfarena,
+  author       = {Liu, Chang and Xie, Xiaohui and Chen, Xinyi and Cui, Yong},
+  title        = {NetConfArena: An Executable Benchmark for {LLM} Agents in
+                  Closed-Loop Network Configuration},
+  year         = {2026},
+  eprint       = {2608.23179},
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/2608.23179}
 }
 
 
