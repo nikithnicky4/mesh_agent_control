@@ -128,10 +128,13 @@ of its mechanisms matter here. First, every node periodically broadcasts an
 measures a \emph{transmit quality} (TQ) value for every neighbour from the
 share of that neighbour's expected OGMs that actually arrived. TQ therefore
 falls when a link degrades and decays to zero when a neighbour stops
-transmitting. Third, the quality of a whole route is the product of the
-per-hop TQ values, reduced once per forwarding by a fixed hop penalty, so a
-longer path wins only when its links are genuinely better. The next hop is the
-first hop of the best such route~\cite{batmanadv}.
+transmitting. In the full protocol, TQ is also computed from the echo of a
+node's own OGMs returned by its neighbours, which penalises asymmetric
+links~\cite{batmanadv}. The methodology section describes the simplified form
+used in the experiments. Third, the quality of a whole route is the product of
+the per-hop TQ values, reduced once per forwarding by a fixed hop penalty, so
+a longer path wins only when its links are genuinely better. The next hop is
+the first hop of the best such route~\cite{batmanadv}.
 
 \begin{figure}[t]
 \centering
@@ -170,12 +173,12 @@ reaches the gateway~G.}
 \label{fig:blind}
 \end{figure}
 
-Two properties shared by all of these protocols matter for this paper. The first
-is that they follow fixed rules. A broken link is noticed only after missing
-control messages, timeouts or failed transmissions, and the protocol reacts the
-same way in every situation~\cite{aodv,olsr}. The thresholds and intervals that
-govern that reaction, such as the OGM interval, are set once at deployment and
-are not revisited as conditions change.
+Two properties shared by all of these protocols matter for this paper. The
+first is that they follow fixed rules. A broken link is noticed only after
+missing control messages, timeouts or failed transmissions, and the protocol
+reacts the same way in every situation~\cite{aodv,olsr}. The thresholds and
+intervals that govern that reaction, such as the OGM interval, are typically
+configured at deployment.
 
 The second matters more. These protocols assume every node forwards packets as
 it advertises. TQ is computed only from OGMs, which are control-plane
@@ -200,12 +203,12 @@ messages more often'' from looking like a free improvement. The \emph{recovery
 time} is the interval between a failure and the moment traffic again reaches its
 destination over a working path.
 
-This work also involves an attacker and an autonomous controller, so two further
-quantities are needed. Neither is standard in the routing literature: the
-\emph{time to isolate} an attacker, and the number of \emph{false accusations},
-meaning honest nodes that the controller excludes from routing. The second
-exists because a controller allowed to act on the network can cause damage of
-its own, and a study that measured only delivery would never see it.
+Two further quantities are used in this paper: the \emph{time to isolate} an
+attacker, and the number of \emph{false accusations}, meaning honest nodes
+that a controller excludes from routing. These two quantities are specific to
+settings with an attacker and an autonomous controller. A controller that can
+act on the network can also cause damage of its own, which a delivery ratio
+alone does not show.
 
 \subsection{Software Agents and LLM-Based Agents}
 
@@ -219,12 +222,10 @@ specific role such as observing, planning or checking~\cite{wooldridge}.
 
 One established way to build such agents is reinforcement learning (RL), where
 an agent learns a policy by trial and error from numerical
-rewards~\cite{sutton}, for example with Q-learning~\cite{watkins}. RL is the
-natural point of comparison for this work, and also the reason this work does
-not use it. An RL agent learns only from experience, so it needs many
-interactions and a training phase before its decisions are
-reliable~\cite{sutton}, and what it produces is a policy, not an explanation
-of what went wrong.
+rewards~\cite{sutton}, for example with Q-learning~\cite{watkins}. An RL agent
+learns from experience, so it needs many interactions and a training phase
+before its policy is reliable, and what it learns is a policy rather than an
+explanation of a decision~\cite{sutton}.
 
 A newer approach uses large language models. A large language model (LLM) is a
 neural network trained on text to predict the next word. Such models follow
@@ -235,30 +236,24 @@ as new input~\cite{schick}. Agent designs such as ReAct alternate reasoning
 steps with tool calls in a loop~\cite{yao}. Applied to a network, one tool reads
 the state of links and nodes and another changes a setting.
 
-This is attractive for mesh control because the task is diagnostic rather than
-numeric. The symptom of lost traffic looks the same for a failed node, a noisy
-channel and a malicious relay, and telling them apart is a question of reading
-evidence. It is also risky, because an LLM's output can sound correct and be
-wrong, a failure known as hallucination~\cite{ji}. An agent acting on a network
-could therefore propose a harmful change, such as one that cuts off part of the
-mesh. One mitigation is to divide the work among several agents with different
-roles, so that one proposes and another reviews before anything is
-applied~\cite{wu}.
+The symptom of lost traffic looks the same for a failed node, a noisy channel
+and a malicious relay, so telling them apart is a question of reading
+evidence. An LLM's output can sound correct and be wrong, a failure known as
+hallucination~\cite{ji}. An agent acting on a network could therefore propose
+a harmful change, such as one that cuts off part of the mesh. One mitigation
+is to divide the work among several agents with different roles, so that one
+proposes and another reviews before anything is applied~\cite{wu}.
 
 \subsection{Guardrails for Agents that Act on a System}
 
-Review by a second LLM inherits the weakness it is meant to catch. A reviewer
-that can be argued with is not a guarantee, and both agents read the same
-telemetry, which an attacker may influence. The alternative taken in this work
-is a deterministic checker, written in ordinary code instead of as a model,
-that evaluates each proposed change against stated properties and either
-approves it or returns the property it broke. Such a component can be
-specified independently of the agent, always returns the same verdict for the
-same input, and can be checked by hand. Those three properties are what make a
-safety claim about an autonomous controller testable and not merely plausible.
-What it cannot do is decide whether an action is \emph{correct}. It can
-establish that a change does not damage the network, not that the node it
-excludes is really the attacker.
+A deterministic checker is a component written in ordinary code rather than as
+a model. It evaluates each proposed change against stated properties and
+either approves the change or returns the property it violated. Such a
+component can be specified independently of the agent, returns the same
+verdict for the same input, and can be checked by hand. What it cannot do is
+decide whether an action is \emph{correct}. It can establish that a change
+does not damage the network, not that the node it excludes is really the
+attacker.
 
 \subsection{Insider Attacks on Multi-Hop Routing}
 \label{sec:attacks}
@@ -271,10 +266,10 @@ itself will not report it.
 
 In a \emph{blackhole} attack the compromised node attracts traffic, for
 example by advertising an attractive route, and then drops all packets it
-should forward~\cite{karlof}. A \emph{selective forwarding} attack, also
-called a \emph{grayhole}, is the subtler variant in which the node drops only
-a fraction of the packets, so the losses resemble ordinary link
-errors~\cite{karlof}. That resemblance is the central difficulty for any
+should forward~\cite{karlof}. A \emph{selective forwarding}
+attack~\cite{karlof}, often called a \emph{grayhole}, is the subtler variant
+in which the node drops only a fraction of the packets, so the losses resemble
+ordinary link errors. That resemblance is the central difficulty for any
 detector: partial loss caused by a grayhole and partial loss caused by a noisy
 channel look the same in a delivery ratio, and only the control-plane evidence
 separates them. Interference damages OGMs and lowers TQ, whereas a grayhole
@@ -288,10 +283,9 @@ flags the ones that do not~\cite{marti}. Trust management systems extend this
 by giving each node a trust value from its observed behaviour, so low-trust
 nodes are avoided when routes are chosen~\cite{sun}. Both assume a node can
 overhear its neighbour's retransmissions, which requires promiscuous reception
-and fails where the relay is out of earshot of the observer. The approach
-studied here infers forwarding behaviour from end-to-end probes instead. No
-overhearing is needed, but the fault is localised less precisely, because a
-probe reports that traffic was lost and never who lost it.
+and fails where the relay is out of earshot of the observer. End-to-end probes
+need no overhearing, but they localise loss less precisely, since a probe
+shows that traffic was lost and not which node lost it.
 
 The next section reviews how existing work has used agents to control mesh and
 other multi-hop wireless networks.
