@@ -34,9 +34,9 @@ they do not, the honest finding is that threshold rules are enough.
 
 Where the thresholds come from
 ------------------------------
-``experiments/tune_rules.py`` grid-searches the three thresholds on ``TUNING_SEEDS``
-over S1, S2, S4, S5 and the negative control, scoring diagnosis accuracy first and
-recovery time second, and writes every candidate's score to
+``experiments/tune_rules.py`` grid-searches the five swept parameters on
+``TUNING_SEEDS`` over S1-S6 and the negative control, scoring diagnosis accuracy
+first and recovery time second, and writes every candidate's score to
 ``experiments/configs/rules_tuning.csv``. The winner is then written into the module
 constants below, so the values the paper reports are the values the code uses -- they
 are in the parameter table like every other parameter.
@@ -69,10 +69,13 @@ from meshsim.scenarios import (
 
 # --- tuned thresholds (experiments/tune_rules.py; see the module docstring) -------
 
-# Winners of the grid search of 2026-11-15 over 180 candidates x 5 scenarios x 5 tuning
-# seeds (experiments/configs/rules_tuning.csv): mean diagnosis accuracy 0.775, mean
-# recovery 12.3 s, mean PDR 0.923, and -- the hard filters -- zero false accusations and
-# zero actions in the negative control.
+# Winner of the grid search re-run in 69a85be (2026-11-17) over 180 candidates x 7
+# scenarios (S1-S6 + N0) x 5 tuning seeds (experiments/configs/rules_tuning.csv): mean
+# diagnosis accuracy 0.485, mean recovery 56.67 s, mean PDR 0.9139, and -- the hard
+# filters -- zero false accusations and zero actions in the negative control. 10 of the
+# 180 candidates were admissible. The figures previously quoted here (0.775, 12.3 s,
+# 0.923) came from the 2026-11-15 search, before the hop penalty (A5) and R4 (A7) made
+# the scenario set harder.
 
 #: At or below this TQ a neighbour counts as *gone*, not merely noisy.
 RULES_TQ_DEAD = 0.5

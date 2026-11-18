@@ -956,6 +956,16 @@ single-path evidence produced 290 false accusations across 60 candidates and non
 admissible; with stable routing, 30 of 60 are admissible and the winner is one of them.
 The baseline got *better*, which is the direction we want a baseline to move in.
 
+**Correction — 2026-11-18.** The paragraph above was accurate between A5 and A7 and is
+now superseded; it is kept as the record of that window. R4 (amendment **A7**), the rule
+that can name `interference+grayhole`, fires in exactly the noisy conditions where a
+single path's failure is ambiguous, so the re-search over the full scenario set — S3 and
+S6 included — moved corroboration back to **3**. The committed result at `b3353d4` is
+**3 failing paths**, **180 candidates** and **10 admissible**, with false accusations of
+**403** at corroboration 1, **242** at 2 and **164** at 3
+(`experiments/configs/rules_tuning.csv`, re-tuned in 69a85be). The "30 of 60" and
+"290 false accusations" figures above belong to the post-A5, pre-A7 search.
+
 **The four accepted modules, one line each.**
 `meshsim/simulation.py` — runs one scenario forward in time and can pause while an agent
 thinks, so LLM latency never contaminates PDR.
