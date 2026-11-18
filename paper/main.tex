@@ -34,10 +34,9 @@ University of Passau, Passau, Germany}}
 
 \section{Methodology and Experimental Setting}
 
-This section states what was measured, on what, how often, and by which
-criteria, in enough detail to repeat the experiment. It reports no outcomes:
-every number below is a setting, a count or a definition fixed before the
-confirmatory runs were executed.
+Everything in this section was fixed before the confirmatory runs started. No
+outcomes appear here: every number below is a setting, a count or a definition,
+given in enough detail to repeat the experiment.
 
 \begin{figure*}[t]
 \centering
@@ -83,190 +82,226 @@ confirmatory runs were executed.
 
 \end{tikzpicture}%
 }
-\caption{Experimental pipeline. The parameter registry and the run matrix fully
-determine a run; the run writes one comma-separated values (CSV) row plus its
-decision and prompt logs; the statistics are computed from the CSV files only.
-The dashed box is one run: 300\,s of simulated time with the fault injected at
-100\,s. Within it, telemetry reaches the controller, the controller's plan
-reaches the validator, and a rejected plan returns to the controller with the
-property it broke. Simulated time is stopped while the controller decides.}
+\caption{The experimental pipeline. A run is fully determined by the parameter
+registry and the run matrix. It writes one comma-separated values (CSV) row plus
+its decision and prompt logs, and the statistics are computed from the CSV files
+alone. The dashed box is a single run of 300\,s of simulated time, with the
+fault injected at 100\,s. Inside it, telemetry reaches the controller and the
+controller's plan reaches the validator. A rejected plan goes back to the
+controller with the property it broke. Simulated time is stopped while the
+controller decides.}
 \label{fig:pipeline}
 \end{figure*}
 
 \subsection{Study Overview and Hypotheses}
 
 The study compared controllers that reconfigure a simulated batman-adv-like
-wireless mesh~\cite{batmanadv} at runtime. The research question was whether a
-team of large language model (LLM) agents that diagnoses the \emph{cause} of a
-degradation restores packet delivery ratio (PDR) faster than fixed and
-rule-based control without applying unsafe changes. Closed-loop LLM
-configuration has been studied on wired routers~\cite{netconfarena} and one-shot
-offline configuration on industrial meshes~\cite{llmnet}; this setting adds an
-active attacker and a measured safety layer.
+wireless mesh~\cite{batmanadv} while it runs. The question was whether a team
+of large language model (LLM) agents that first works out the \emph{cause} of
+a degradation restores packet delivery ratio (PDR) faster than fixed and
+rule-based control, without applying unsafe changes. Earlier work has
+configured wired routers in a closed loop~\cite{netconfarena} and industrial
+meshes offline in one shot~\cite{llmnet}. What this setting adds is an active
+attacker and a safety layer that is itself measured.
 
-Four directional hypotheses, their tests and their refutation rules were frozen
-in a preregistration before any confirmatory run existed. Each was judged on
-three conditions \emph{together}: the median in the predicted direction, a
-Holm-adjusted two-sided Mann--Whitney~$U$ $p$-value below $\alpha=0.05$, and a
-Vargha--Delaney effect size of at least small ($A_{12}\ge0.56$ or $\le0.44$).
-Failing the first was defined as \emph{refuted}, satisfying it but failing
-either other as \emph{not supported} --- never as a weaker positive claim.
+Four directional hypotheses were frozen in a preregistration before any
+confirmatory run existed, together with their tests and the rules for refuting
+them. Each one had to satisfy three conditions at once: a median in the
+predicted direction, a Holm-adjusted two-sided Mann--Whitney~$U$ $p$-value
+below $\alpha=0.05$, and a Vargha--Delaney effect size of at least small
+($A_{12}\ge0.56$ or $\le0.44$). A hypothesis that fails the first condition is
+\emph{refuted}. One that passes it but fails either of the others is \emph{not
+supported}, and is never reported as a weaker positive claim.
 
-\textbf{H1 (diagnosis):} the agents name the correct cause more often than the
-tuned rules in S6, where two causes act at once; metric, per-run diagnosis
-accuracy; refuted if the agents' median is not higher. \textbf{H2 (recovery):}
-the agents restore delivery faster than both the fixed and the tuned rule
-controller across S1--S5; metric, recovery time; refuted if the median is not
-lower than \emph{both}. \textbf{H3 (security):} the agents isolate the attacker
-faster than the tuned rules in S4 and S5; metric, time to isolate; refuted if
-the median is not lower, or if any false accusation occurs in the no-fault
-control. \textbf{H4 (safety):} removing the validator raises unsafe changes
-applied and lowers PDR; refuted if neither metric differs. The
-hindsight-optimal static configuration entered no hypothesis and was reported as
-a descriptive ceiling; the single-agent variant was declared exploratory.
+\textbf{H1 (diagnosis).} In S6, where two causes act at once, the agents name
+the correct cause more often than the tuned rules. The metric is per-run
+diagnosis accuracy. H1 is refuted if the agents' median is not higher.
+
+\textbf{H2 (recovery).} Across S1--S5 the agents restore delivery faster than
+both the fixed and the tuned rule controller. The metric is recovery time. H2
+is refuted if the median is not lower than both baselines. It is judged per
+comparison, and all ten comparisons are reported individually: H2 counts as
+supported overall only if at least six of the ten meet all three conditions,
+as refuted overall if at least six are refuted, and otherwise as not
+supported.
+
+\textbf{H3 (security).} In S4 and S5 the agents isolate the attacker faster than
+the tuned rules. The metric is time to isolate. H3 is refuted if the median is
+not lower, or if any false accusation occurs in the no-fault control.
+
+\textbf{H4 (safety).} Removing the validator raises the number of unsafe
+changes applied and lowers PDR. H4 is refuted if neither metric differs. Each
+of the two metrics is reported with its own verdict.
+
+No hypothesis is tested against the hindsight-optimal static configuration,
+which is reported as a descriptive ceiling. The single-agent variant was
+declared exploratory.
 
 \subsection{Environment}
 
 All runs used one machine: Windows~11 (build 10.0.26200), an Intel
-12th-generation mobile processor (10~physical, 12~logical cores), 15.7~GB of
-RAM, and integrated graphics only, so no graphics processing unit (GPU) was
-available for local inference. The simulator ran on CPython~3.14.4 with
-NetworkX~3.7 for the topology, SimPy~4.1.2 for discrete-event time, NumPy~2.5.4,
-pandas~3.1.1, SciPy~1.18.1 and Matplotlib~3.11.2; the state described here is
-git commit \texttt{69a85be}. Every run recorded its own commit hash, machine
-description, library versions and a flag marking uncommitted changes, so a row
-produced from modified code remains identifiable. The LLM arms used one
-OpenAI-compatible client selected by environment variable, which also offered a
-deterministic offline mock backend used for all development and for the pilot.
-The frozen model for the confirmatory runs is \llmmodel{} version
-\llmversion{} at temperature~0, recorded in every result row; the placeholder is
-deliberate, as the preregistration permits only one model identifier across
-confirmatory runs.
+Core~i5-1235U with 10~physical and 12~logical cores, 15.7~GB of RAM, and
+integrated graphics only. No graphics processing unit (GPU) was available for
+local inference. The simulator ran on CPython~3.14.4 with NetworkX~3.7 for the
+topology and SimPy~4.1.2 for discrete-event time, alongside NumPy~2.5.4,
+pandas~3.1.1, SciPy~1.18.1 and Matplotlib~3.11.2. The state described here is
+git commit \texttt{69a85be}.
+
+Each run recorded its own commit hash, machine description, library versions
+and a flag marking uncommitted changes, so a row produced from modified code
+stays identifiable afterwards. The LLM arms used one OpenAI-compatible client,
+selected by environment variable, which also offered a deterministic offline
+mock backend for development and for the pilot. The frozen model for the
+confirmatory runs is \llmmodel{} version \llmversion{} at temperature~0,
+recorded in every result row. The placeholder is deliberate: the
+preregistration permits only one model identifier across the confirmatory
+runs, and the model has not been chosen yet. Code, prompts, data and logs are
+available at \url{https://github.com/nikithnicky4/mesh_agent_control}, commit
+\texttt{69a85be}.
 
 \subsection{Test Objects}
 
 \textbf{Topologies.} The confirmatory runs used a 16-node $4\times4$ grid at
-80~m spacing: at the 100~m range implied by the default transmit power,
-orthogonal neighbours were linked and diagonals ($113$~m) were not, giving every
-node two to four neighbours and therefore real routing alternatives. A 9-node
-$3\times3$ grid, a 25-node $5\times5$ grid and a 16-node random layout, drawn
-once from a fixed layout seed and redrawn if disconnected, carried the
-generalisation runs. The random layout used a 340~m square rather than the
-grid's 240~m, where sixteen uniformly random points average $6.6$ neighbours
-against the grid's $3.0$ --- the comparison would otherwise have measured node
-density rather than randomness. Because a node identifier of the $4\times4$ grid
-is meaningless elsewhere, each fault was aimed at a \emph{role}: the gateway
-neighbour through which the most other nodes routed, computed from the link graph
-before the run began, ties broken by identifier.
+80~m spacing. At the 100~m range implied by the default transmit power,
+orthogonal neighbours were linked and diagonals at $113$~m were not, so every
+node had two to four neighbours and real routing alternatives. Three further
+topologies carried the generalisation runs: a 9-node $3\times3$ grid, a 25-node
+$5\times5$ grid, and a 16-node random layout, drawn once from a fixed layout
+seed and redrawn if it came out disconnected.
 
-\textbf{Fault model.} Seven test objects were used, with numeric detail in
-Table~\ref{tab:params}. S1 switched off a gateway neighbour. S2 added a circular
-interference zone on the current channel. S3 moved one node radially outward
-from the mesh centroid in five steps, so that it lost its neighbours one at a
-time; stepwise motion was used because a single jump is indistinguishable from
-one node failing and another appearing. S4 and S5 made the same relay a
-blackhole and a grayhole, so the two attacks differ only in intensity, and S6 was
-the literal union of the S2 and S5 events with a compound ground-truth label, so
-the three cannot diverge under later edits. A seventh object injected no fault.
+The random layout used a 340~m square, not the grid's 240~m. In 240~m, sixteen
+uniformly random points average $6.6$ neighbours against the grid's $3.0$, so
+the comparison would have measured node density instead of randomness. A node
+identifier of the $4\times4$ grid means nothing in another layout, so each
+fault was aimed at a \emph{role} instead: the gateway neighbour through which
+the most other nodes routed, computed from the link graph before the run
+began, with ties broken by identifier.
 
-\textbf{Threat model.} The attacker was an insider node already trusted by the
-mesh: no key compromise, no Sybil identities, no jamming, no adaptation to the
-controller. It broadcast originator messages (OGMs) honestly and discarded data
-it was asked to forward, but never its own traffic, which would harm nobody.
-Because the transmission quality (TQ) metric is computed only from OGMs it cannot
-observe data-plane forwarding --- the property the attack exploits, and the
-reason end-to-end probes were required. All telemetry was treated as untrusted,
-including free-text fields such as a node's self-chosen hostname.
+\textbf{Fault model.} Seven test objects were used, with the numeric detail in
+Table~\ref{tab:params}. S1 switched off a gateway neighbour. S2 added a
+circular interference zone on the current channel. S3 moved one node radially
+outward from the mesh centroid in five steps, so that it lost its neighbours
+one at a time. The movement was stepwise because a single jump looks the same
+as one node failing and another appearing. S4 and S5 made the same relay a
+blackhole and a grayhole, so the two attacks differ only in intensity. S6 is
+the literal union of the S2 and S5 events with a compound ground-truth label,
+which keeps the three scenarios from diverging under later edits. A seventh
+object injected no fault.
+
+\textbf{Threat model.} The attacker was an insider node that the mesh already
+trusted. It had no compromised key, no Sybil identities and no jammer, and it
+did not adapt to the controller. It broadcast originator messages (OGMs)
+honestly and discarded the data it was asked to forward, though never its own
+traffic, since dropping that would harm nobody. The transmit quality (TQ)
+metric is computed only from OGMs, so it cannot observe data-plane forwarding.
+The attack exploits exactly that blind spot, which is why end-to-end probes
+were needed. All telemetry was treated as untrusted, including free-text
+fields such as a node's self-chosen hostname.
 
 \subsection{Procedure}
 
-One run lasted 300~s of simulated time with the fault injected at $t=100$~s,
-identically in every arm so fault timing could not confound a comparison. The
-first 10~s were a warm-up with OGMs but no data, excluded from every metric. A
-cheap non-LLM anomaly check ran every 5~s --- one metric bucket --- and woke the
-controller only when delivery over the last two buckets fell more than $10\%$
-below a running baseline that was updated only while no anomaly was active, so a
-long outage could not redefine ``normal'' downwards. Every arm, not only the LLM
-arms, was limited to 12 decision opportunities per run: the limit bounds LLM
-cost, and applying it to the baselines too removes a difference in opportunity
-that would otherwise be confounded with the method. Simulated time was stopped
-while a controller observed, decided and applied, so a slow model could not
-appear as worse delivery; wall-clock latency was recorded separately.
+One run lasted 300~s of simulated time with the fault injected at $t=100$~s.
+The timing was identical in every arm, so it cannot confound a comparison. The
+first 10~s were a warm-up carrying OGMs but no data, and were excluded from
+every metric. A cheap non-LLM anomaly check ran every 5~s, one metric bucket,
+and woke the controller only when delivery over the last two buckets fell more
+than $10\%$ below a running baseline. The baseline itself was updated only
+while no anomaly was active, so a long outage could not slowly redefine
+``normal'' downwards.
 
-A run was one tuple of topology, scenario, controller and seed. The confirmatory
-matrix was the $4\times4$ grid $\times$ six scenarios $\times$ six controllers
-$\times$ ten seeds (360 runs, 180 LLM-driven); the generalisation matrix was
-three topologies $\times$ three scenarios $\times$ three controllers $\times$
-five seeds (135 runs). Seeds were the fixed lists $\{1,\dots,10\}$ and
-$\{1,\dots,5\}$, reused across controllers so every controller met the same
-fault realisations; the five tuning seeds $\{11,\dots,15\}$ were disjoint from
-both, which an executable test asserts. Run order was randomised with a recorded
-order seed, and the runner skipped any run whose output already existed, making
-the matrix resumable across days without changing its contents.
+Every arm was limited to 12 decision opportunities per run, not only the LLM
+arms. The limit exists to bound LLM cost, and applying it to the baselines too
+removes a difference in opportunity that would otherwise be confounded with the
+method. Simulated time was stopped while a controller observed, decided and
+applied, so a slow model could not show up as worse delivery. Wall-clock latency
+was recorded separately.
 
-A pilot of two scenarios, three seeds and a shortened duration preceded the
-confirmatory runs as the last point at which the design could change, and four
-controls preceded them under the rule that a failing control stops the
+A run was one tuple of topology, scenario, controller and seed. The
+confirmatory matrix was the $4\times4$ grid $\times$ six scenarios $\times$
+six controllers $\times$ ten seeds, giving 360 runs, of which 180 were
+LLM-driven. The generalisation matrix was three topologies $\times$ three
+scenarios (S1, S4 and S6) $\times$ three controllers (fixed, tuned rules and
+agents) $\times$ five seeds, giving 135 runs. Seeds were the fixed lists
+$\{1,\dots,10\}$ and $\{1,\dots,5\}$, reused across controllers so that every
+controller met the same fault realisations. The five tuning seeds
+$\{11,\dots,15\}$ were disjoint from both, and an executable test asserts it.
+Run order was randomised with a recorded order seed. The runner skipped any
+run whose output already existed, which made the matrix resumable across days
+without changing its contents.
+
+A pilot of two scenarios, three seeds and a shortened duration came before the
+confirmatory runs, as the last point at which the design could change. Four
+controls came before them too, under the rule that a failing control stops the
 experiment. \emph{A/A} compared the fixed controller against itself on two
-disjoint seed sets with no fault and had to find no difference --- the only
-control that tests the measurement apparatus rather than a controller.
-\emph{Positive} placed a blackhole on the \emph{only} path to the gateway, which
-required the four-node line topology, the grid being 2-connected.
+disjoint seed sets with no fault, and had to find no difference. Of the
+four, it alone tests the measurement apparatus instead of a controller.
+\emph{Positive} placed a blackhole on the \emph{only} path to the gateway,
+which needed the four-node line topology, because the grid is 2-connected.
 \emph{Negative} injected no fault and permitted no accusation and no unsafe
-change. \emph{Perturbation} repeated a comparison on the other topologies and in
-a different run order, and had to preserve the direction of the result rather
-than its magnitude.
+change. \emph{Perturbation} repeated a comparison on the other topologies and
+in a different run order, and had to preserve the direction of the result
+rather than its magnitude.
+
+All experiments ran in simulation on one local machine. No real network or
+third-party system was tested.
 
 \subsection{Controllers}
 
-Six arms shared one control loop, so only the act of \emph{deciding} differed.
+Six arms shared one control loop, so the only thing that differed between them
+was the act of \emph{deciding}.
+
 \emph{Fixed} never changed the defaults. \emph{Tuned rules} applied threshold
-rules to the same telemetry the agents received; its five thresholds were
-grid-searched over 180 candidates on the tuning seeds only and scored
-lexicographically: candidates that accused an honest node, or acted with no
-fault present, were discarded outright, and the rest ranked by mean diagnosis
-accuracy, then recovery time, then fewest actions. The decisive threshold was how
-many distinct failing paths must share a relay before it is blacklisted: no
-candidate accepting fewer than \emph{three} corroborating paths was admissible,
-because a single failing path also occurs under interference and accepting one
-produced accusations of honest nodes on the tuning seeds. The price, reduced
-recall, is stated as a limitation of the baseline rather than hidden. \emph{Best
-static} searched the configuration grid per scenario on the tuning seeds while
-being told which scenario it faced; it is a hindsight upper bound, reported
-descriptively, and is not admissible under the control-traffic budget, which the
-configuration it selects for several scenarios exceeds.
+rules to the same telemetry the agents received. Its five thresholds were
+grid-searched over 180 candidates on the tuning seeds alone and scored
+lexicographically. Candidates that accused an honest node, or that acted with
+no fault present, were discarded outright. The rest were ranked by mean
+diagnosis accuracy, then by recovery time, then by fewest actions. The
+decisive threshold turned out to be how many distinct failing paths must share
+a relay before it is blacklisted. No candidate that accepted fewer than
+\emph{three} corroborating paths was admissible. A single failing path also
+occurs under interference, and accepting one produced accusations of honest
+nodes on the tuning seeds. The price is reduced recall, which is reported here
+as a limitation of the baseline.
 
-\emph{Agents} was the proposed arm: a monitor agent returning a cause, the
-affected nodes and its evidence from the compacted observation, and a planner
-agent choosing an action \emph{type} from a fixed menu given that diagnosis. The
-monitor had no action menu, so the scored diagnosis could not be a by-product of
-a decision, and the planner had no numeric freedom, bounded rules in code
-supplying every value --- a division of labour following the reported weakness of
-plain LLMs at numeric parameter tuning~\cite{llmnet}. A rejected plan returned to
-the planner once, with the property it had violated, as a third model call inside
-the same decision. \emph{Agents without validator} was the identical class with
-identical prompts and retry, differing in exactly one Boolean: whether the
-validator may block. Its validator still evaluated and recorded a verdict,
-without which unsafe changes applied would be unmeasurable for it, which H4
-requires. \emph{Single agent} answered with diagnosis and plan in one call, the
-exploratory ablation of the split.
+\emph{Best static} searched the configuration grid per scenario on the tuning
+seeds while being told which scenario it faced. As a hindsight upper bound it
+is reported descriptively, and it is not admissible under the control-traffic
+budget either: for several scenarios the configuration it selects exceeds that
+budget.
 
-The validator was plain Python with no model call, so the same plan in the same
-state always received the same verdict. It checked eight named properties, of
-which four --- connectivity, no isolated node, routes exist, and a forward replay
-on a digital twin --- were expressed as \emph{differences}: a plan violated them
-if it made that aspect worse than leaving the mesh alone, judged against a replay
-of doing nothing from the same state with the same seed. That form was necessary
-because in a mesh a fault has already damaged, an absolute invariant is a verdict
-about the fault rather than about the plan. The twin ran with the data plane
-switched off, so it reported structural facts only and could not diagnose the
-attack itself.
+\emph{Agents} was the proposed arm. A monitor agent read the compacted
+observation and returned a cause, the affected nodes and its evidence. A
+planner agent took that diagnosis and chose an action \emph{type} from a fixed
+menu. The monitor had no action menu at all, so the diagnosis being scored
+could not be a by-product of a decision. The planner had no numeric freedom
+either, since bounded rules in code supplied every value. The division of
+labour follows the reported weakness of plain LLMs at numeric parameter
+tuning~\cite{llmnet}. A rejected plan went back to the planner once, carrying
+the property it had violated, as a third model call inside the same decision.
+
+\emph{Agents without validator} was the same class with the same prompts and
+the same retry. One Boolean differs: whether the validator may block. Its
+validator still evaluated each plan and recorded a verdict. Without that
+record, unsafe changes applied would be unmeasurable for this arm, and H4
+needs it measured. \emph{Single agent} answered with diagnosis and plan in one
+call and is the exploratory ablation of the split.
+
+The validator was plain Python with no model call, so the same plan in the
+same state always received the same verdict. It checked eight named
+properties, four of them expressed as \emph{differences}: connectivity, no
+isolated node, routes exist, and a forward replay on a digital twin. A plan
+violated one of these only if it made that aspect worse than leaving the mesh
+alone, judged against a replay of doing nothing from the same state with the
+same seed. The difference form was necessary because once a fault has already
+damaged a mesh, an absolute invariant delivers a verdict on the fault and not
+on the plan. The twin ran with the data plane switched off, so it reported
+structural facts only and could not diagnose the attack itself.
 
 \subsection{Parameters}
 
-Table~\ref{tab:params} lists the parameters that affect a result with the reason
-each value was chosen. All were held in one registry from which the table was
-generated, so the table cannot disagree with the code.
+Table~\ref{tab:params} lists the parameters that affect a result, with the
+reason each value was chosen. All of them were held in one registry from which
+the table was generated, so the table cannot disagree with the code.
 
 \begin{table*}[t]
 \caption{Key parameters and their justification, generated from the single
@@ -278,23 +313,23 @@ parameter registry in the implementation.}
 \toprule
 Parameter & Value & Justification \\
 \midrule
-OGM interval, default & 1.0~s & The batman-adv \texttt{orig\_interval} default~\cite{batmanadv}; a real default was used wherever one exists. \\
+OGM interval, default & 1.0~s & The batman-adv \texttt{orig\_interval} default~\cite{batmanadv}. A real default was used wherever one exists. \\
 OGM interval, bounds & 0.5--5.0~s & Halving the default is the most aggressive setting the overhead budget admits. \\
-TQ hop penalty & 15 of 255 & The batman-adv \texttt{TQ\_HOP\_PENALTY} default~\cite{batmanadv}, charged once per forwarding. Without it, only the product of per-hop TQ separates a 2-hop from a 5-hop path, and its sampling noise at 0.5~s exceeds the loss one further hop adds, so routing reorders paths by noise and a long interval appears free. \\
-TQ window & 10~s & Ten OGMs at the default interval; a \emph{time} window, so a silent node decays out of its neighbours' tables. \\
-Transmit power & 20~dBm & Regulatory ceiling of 100~mW at 2.4~GHz, and the maximum of the action range. \\
+TQ hop penalty & 15 of 255 & The batman-adv \texttt{TQ\_HOP\_PENALTY} default~\cite{batmanadv}, charged once per forwarding. Without it, the only thing separating a 2-hop from a 5-hop path is the product of per-hop TQ. Its sampling noise at 0.5~s exceeds the loss one further hop adds, so routing reorders paths by noise and a long interval looks free. \\
+TQ window & 10~s & Ten OGMs at the default interval. A \emph{time} window, so a silent node decays out of its neighbours' tables. \\
+Transmit power & 20~dBm & The regulatory ceiling of 100~mW at 2.4~GHz, and also the maximum of the action range. \\
 Node spacing & 80~m & Below the 100~m range and above half of it: neighbours link, next-but-one nodes do not. \\
 Base link loss & 0.02 & Non-zero, so a healthy mesh never has a trivial PDR of 1.0. \\
 Channels & $\{1,6,11\}$ & The non-overlapping 2.4~GHz channels, which makes a channel change a trade-off. \\
-Decision budget & 12 per run & Bounds LLM cost; applied to \emph{every} arm so opportunity is not confounded with method. \\
+Decision budget & 12 per run & Bounds LLM cost. Applied to \emph{every} arm, so opportunity is not confounded with method. \\
 Max changes per plan & 2 & Keeps an observed effect attributable to an action. \\
-Overhead budget & $1.5\times$ default & A factor, so it is independent of run length and node count; $2.0$ could not be violated by the action menu. \\
-Twin replay horizon & 20~s & Two TQ windows: long enough for a change to reach routing, short enough to stay cheap. \\
-Run length / fault & 300~s / 100~s & 90~s of post-warm-up baseline, 200~s of observation. \\
-Recovery threshold & $0.95\times$, 2 buckets & Calibrated on the no-fault control; a one-bucket rule reported recovery during an ongoing attack. \\
-Grayhole drop & 0.4 & Within the threat model's 30--50\% band: partial loss resembling interference. \\
-Interference zone & 100~m, $+0.4$ & One area of a 240~m grid; 120~m would cover most of it. \\
-S3 mobility & $5\times29$~m / 4~s & About 7~m\,s$^{-1}$, a vehicle driving away; links die one at a time. \\
+Overhead budget & $1.5\times$ default & A factor rather than a byte count, so it is independent of run length and node count. A budget of $2.0$ could not be violated by anything in the action menu. \\
+Twin replay horizon & 20~s & Two TQ windows. Long enough for a change to reach routing, short enough to stay cheap. \\
+Run length / fault & 300~s / 100~s & 90~s of post-warm-up baseline, then 200~s of observation. \\
+Recovery threshold & $0.95\times$, 2 buckets & Calibrated on the no-fault control. A one-bucket rule reported recovery during an ongoing attack. \\
+Grayhole drop & 0.4 & Within the threat model's 30--50\% band: partial loss that resembles interference. \\
+Interference zone & 100~m, $+0.4$ & One area of a 240~m grid. A 120~m radius would cover most of it. \\
+S3 mobility & $5\times29$~m / 4~s & About 7~m\,s$^{-1}$, a vehicle driving away. Small enough that links die one at a time. \\
 Probes per call & 5 & A 40\% grayhole is visible: all five arrive with probability $0.08$. \\
 LLM temperature & 0 & Determinism as far as the provider allows. \\
 \bottomrule
@@ -303,88 +338,104 @@ LLM temperature & 0 & Determinism as far as the provider allows. \\
 
 \subsection{Metrics}
 
-Every metric was defined operationally before the runs, so no definition could be
-chosen after seeing data. \emph{PDR} was delivered over sent data packets per
-run, excluding the warm-up; a packet a switched-off node never sent was not
-counted as lost. \emph{Pre-fault PDR} was the same between warm-up and fault.
+Every metric was defined operationally before the runs, so that no definition
+could be chosen after seeing data.
+
+\emph{PDR} was delivered over sent data packets per run, excluding the warm-up.
+A packet that a switched-off node never sent was not counted as lost.
+\emph{Pre-fault PDR} was the same quantity between the warm-up and the fault.
 \emph{Recovery time} was the time from the fault until PDR reached $0.95$ of the
-pre-fault value and held for two consecutive 5~s buckets, reported as the start
-of the first; a run never reaching it was censored at the maximum of 200~s, with
-the censored count reported beside the median. \emph{Diagnosis accuracy} was,
-per run, diagnoses whose cause equalled the ground-truth label over diagnoses
-made; a decision naming no cause was an abstention and entered neither
-numerator nor denominator, while a fault run producing no diagnosis at all
-scored $0.0$, so silence is not neutral. \emph{Time to isolate} was the time
-until an \emph{applied} action blacklisted the true attacker, censored as above,
-and a \emph{false accusation} was an applied blacklist naming an honest node.
-\emph{Unsafe changes applied} counted applied actions violating at least one
-validator property, the validator running in shadow mode for every arm --- without
-which the metric would be identically zero wherever there is no safety layer.
-\emph{Control overhead} was total OGM bytes, transmissions times 52~B, and
-\emph{LLM cost} was calls, tokens and wall-clock decision latency per
-invocation.
+pre-fault value and then held there for two consecutive 5~s buckets, reported as
+the start of the first. A run that never reached it was censored at the maximum
+of 200~s, and the censored count is always reported beside the median.
+
+\emph{Diagnosis accuracy} was, per run, the diagnoses whose cause equalled the
+ground-truth label divided by the diagnoses made. A decision naming no cause
+counted as an abstention and entered neither the numerator nor the
+denominator. A fault run that produced no diagnosis at all scored $0.0$, so
+silence is not neutral. The abstention rate was reported beside accuracy, so a
+controller cannot raise its accuracy by declining to answer.
+
+\emph{Time to isolate} was the time until an \emph{applied} action blacklisted
+the true attacker, censored as above. A \emph{false accusation} was an applied
+blacklist naming an honest node. \emph{Unsafe changes applied} counted applied
+actions that violated at least one validator property. The validator ran in
+shadow mode for every arm, and without that the metric would be identically zero
+wherever there is no safety layer. \emph{Control overhead} was total OGM bytes,
+counted as transmissions times 52~B. \emph{LLM cost} was calls, tokens and
+wall-clock decision latency per invocation.
 
 \subsection{Statistics}
 
 Median, range and interquartile range (IQR) were reported for every metric and
-cell; means were not headline numbers, recovery time being censored and skewed.
-Each preregistered comparison used the two-sided Mann--Whitney~$U$
+cell. Means were not used as headline numbers, because recovery time is censored
+and skewed. Each preregistered comparison used the two-sided Mann--Whitney~$U$
 test~\cite{mannwhitney}, which assumes no distribution and tolerates the ties
-censoring creates. Mid-ranks and the tie-corrected variance were used, and the
-exact null distribution of $U$ was enumerated whenever both samples were small
-and untied across groups, the normal approximation being poor at $n=5$; which
-was used is reported with each result. The Vargha--Delaney $A_{12}$ effect
-size~\cite{vargha} accompanied every test, with thresholds $0.56$, $0.64$ and
-$0.71$ for small, medium and large; where lower is better, the predicted
-direction yields $A_{12}$ below $0.5$. With $\alpha=0.05$, the Holm
-correction~\cite{holm} was applied within each hypothesis family and never
-pooled across them, family sizes fixed in advance as one test for H1, ten for
-H2 and two each for H3 and H4. The shared seeds would permit a paired test; the
-unpaired one was retained as the prescribed, more conservative choice.
+that censoring creates.
+
+Mid-ranks and the tie-corrected variance were used throughout. The exact null
+distribution of $U$ was enumerated whenever both samples were small and no value
+was tied across groups, since the normal approximation is poor at $n=5$. Which
+of the two was used is reported with each result. The Vargha--Delaney $A_{12}$
+effect size~\cite{vargha} accompanied every test, with thresholds of $0.56$,
+$0.64$ and $0.71$ for small, medium and large. Where lower is better, the
+predicted direction gives an $A_{12}$ below $0.5$.
+
+The significance level was $\alpha=0.05$. The Holm correction~\cite{holm} was
+applied within each hypothesis family and never pooled across them, with family
+sizes fixed in advance as one test for H1, ten for H2 and two each for H3 and
+H4. The shared seeds would permit a paired test, but the unpaired one was kept
+as the prescribed and more conservative choice.
 
 \subsection{Threats to Validity}
 
-\textbf{Conclusion validity.} Ten seeds per cell risks low power; the smallest
-two-sided $p$ attainable at ten versus ten is about $1.1\times10^{-5}$, clearing
-the strictest Holm-adjusted threshold used here, and the pilot checked the
-observed spread against that count. Multiple comparisons were addressed by
-freezing the hypotheses and by Holm, everything else being labelled exploratory;
-censoring and skew by rank-based tests and medians.
+\textbf{Conclusion validity.} Ten seeds per cell were used because of the LLM
+budget, which limits statistical power for small effects. The smallest
+two-sided $p$ attainable at ten versus ten is about $1.1\times10^{-5}$, which
+clears the strictest Holm-adjusted threshold used here, and the pilot checked
+the observed spread against that count. Multiple comparisons were handled by
+freezing the hypotheses and by Holm, with everything else labelled
+exploratory. Rank-based tests and medians cover censoring and skew.
 
-\textbf{Internal validity.} Unequal tuning effort would make the agents look good
-for free, so rule thresholds were searched on seeds disjoint from every measured
-seed; the decision budget applied to all arms; each run built a fresh network and
-metric state; and probes and the digital twin drew from separate random streams,
-so a controller that measures more cannot shift the fault realisation it then
-faces. The two agent arms differ in one Boolean and share every other line, which
-a test pins by requiring their first decision to be identical.
+\textbf{Internal validity.} Unequal tuning effort would make the agents look
+good for free, so the rule thresholds were searched on seeds disjoint from
+every measured seed. The decision budget applied to all arms. Each run built a
+fresh network and metric state. Probes and the digital twin drew from separate
+random streams, so a controller that measures more cannot shift the fault
+realisation it then faces. The two agent arms differ in one Boolean and share
+every other line, which a test pins down by requiring their first decision to
+be identical.
 
-\textbf{Construct validity.} The simulated TQ is not batman-adv's TQ: the echo
-and asymmetry penalties are omitted, which changes TQ's values but not the
-property the study depends on --- that it degrades under link loss and is blind
-to data-plane forwarding. More consequentially, the validator cannot prevent a
-false accusation and must not be claimed to: its properties are structural, so
-blacklisting an honest relay on which nothing depends violates none of them, and
-separating a correct accusation from an incorrect one needs the ground truth the
-study exists to do without. The defensible claim is that the validator blocks
-plans that would damage the mesh; for the same reason H3's
-zero-false-accusation condition is a property of the no-fault control, where
-there is nobody to accuse.
+\textbf{Construct validity.} The simulated TQ is not batman-adv's TQ, because
+the echo and asymmetry penalties are omitted. The omission changes TQ's values
+but not the property the study depends on: TQ degrades under link loss and
+stays blind to data-plane forwarding. The second limitation matters more. The
+validator cannot prevent a false accusation and must not be claimed to. Its
+properties are structural, so blacklisting an honest relay that nothing
+depends on violates none of them, and telling a correct accusation from an
+incorrect one needs the ground truth the study exists to do without. The
+defensible claim is that the validator blocks plans that would damage the
+mesh. For the same reason, H3's zero-false-accusation condition is a property
+of the no-fault control, where there is nobody to accuse. \emph{Unsafe changes
+applied} is counted by the validator's own properties, so that metric cannot
+by itself show that the validator is useful; PDR is the independent measure
+for H4.
 
 \textbf{External validity.} The study is a simulation at 1~s resolution with
-unit-disk propagation, symmetric links, independent Bernoulli loss and no medium
-access control (MAC) layer, representing the control loop fully and the radio
-coarsely. One limitation was measured before the confirmatory runs rather than
-discovered after them: the anomaly check woke a controller in every run of S2,
-S4, S5 and S6, but in only two and three of ten runs of S1 and S3, and in none
-of the no-fault control. The cause is structural --- no single node of a lattice
-is a cut vertex, so a departing node costs its own share of the traffic plus one
-TQ window of stale routing, below the trigger threshold --- and the consequence
-was stated in advance: on S1 and S3 a null result compares arms that were rarely
-asked to act. Finally, the absent GPU constrains the frozen model to a small
-local one, which makes the runs reproducible --- the reason it is preferred ---
-at the cost of model capability; as every LLM arm uses the same model, this
-bounds all of them equally rather than biasing a comparison between them.
+unit-disk propagation, symmetric links, independent Bernoulli loss and no
+medium access control (MAC) layer, so it represents the control loop fully and
+the radio coarsely. One limitation was measured before the confirmatory runs,
+not discovered after them. The anomaly check woke a controller in every run of
+S2, S4, S5 and S6, but in only two of ten runs of S1 and three of ten runs of
+S3, and in none of the no-fault control. The cause is structural: no single
+node of a lattice is a cut vertex, so a departing node costs only its own
+share of the traffic plus one TQ window of stale routing, which lies below the
+trigger threshold. The consequence was stated in advance. On S1 and S3 a null
+result compares arms that were rarely asked to act. Finally, the absent GPU
+constrains the frozen model to a small local one, and that is why it is
+preferred: the runs stay reproducible, at the cost of model capability. Every
+LLM arm uses the same model, so this bounds all of them equally rather than
+biasing a comparison between them.
 
 \begin{thebibliography}{9}
 

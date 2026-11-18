@@ -419,3 +419,39 @@ this topology: every variant measured that produced a larger sustained drop did 
 removing the node from the mesh altogether, which makes mobility indistinguishable from
 failure and defeats the purpose of having both. The honest move is to report the
 sensitivity of each scenario next to its result.
+
+### A9 — 2026-11-18 — an overall verdict rule for H2's ten comparisons
+
+**Change.** §2 fixes H2's refutation rule and §5 fixes its family at 2 baselines × 5
+scenarios = 10 Holm-corrected tests, but neither says how ten per-comparison outcomes
+combine into a single verdict for H2 as a whole. That rule is fixed now:
+
+- H2 is **supported overall** if **at least 6 of the 10** comparisons meet all three
+  conditions (a), (b) and (c) of §2;
+- H2 is **refuted overall** if **at least 6 of the 10** are refuted, i.e. the median is
+  not in the predicted direction;
+- in every other case H2 is reported as **not supported**;
+- all 10 comparisons are reported individually, each with its test result and effect
+  size, whatever the overall verdict.
+
+The per-comparison rules of §2 are unchanged. No comparison is dropped, pooled or
+reweighted, and the Holm correction is still applied across the family of 10.
+
+**Why.** The gap was found in review, not in the data. Leaving it open would have meant
+choosing the aggregation rule after seeing which comparisons came out favourable, which
+is what §2 exists to prevent. The pilot (§8) ran on the **mock** LLM backend only —
+every pilot row records `env_llm_model = mock` — so no real agent outcome existed when
+this rule was chosen, and `results/raw/` still contains no confirmatory run.
+
+**Consequence of A8, restated here because it bounds this rule.** S1 and S3 account for
+**4 of the 10** comparisons (two scenarios × two baselines). A8 measured that a
+controller is woken in only 2 of 10 runs of S1 and 3 of 10 of S3, so those four
+comparisons are expected to return "no difference detected" and are not evidence about
+the agents. The threshold of 6 can therefore be reached only if all six of the S2, S4
+and S5 comparisons meet the three conditions. H2's overall verdict is in that sense a
+test of the three scenarios in which the anomaly trigger reliably fires, and the
+per-scenario breakdown will say so.
+
+**Status.** Legitimate: dated before any confirmatory run exists and after the pilot,
+which is the window the freeze rule in the header allows. Decided from the structure of
+the family, not from any observed agent result.

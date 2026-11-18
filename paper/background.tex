@@ -38,20 +38,20 @@ University of Passau, Passau, Germany}}
 
 \section{Background}
 
-This section explains the ideas the rest of the paper relies on: how wireless
-mesh networks work and route traffic, how a mesh routing protocol measures link
-quality, how such networks are evaluated, what LLM-based agents are, and which
-attacks a compromised node can carry out. It ends with the property that makes
-this paper necessary: a routing metric computed from control messages cannot
-observe whether a node forwards data.
+This section covers the ideas the rest of the paper relies on: how wireless
+mesh networks work and route traffic, how a mesh routing protocol measures
+link quality, how such networks are evaluated, what LLM-based agents are, and
+which attacks a compromised node can carry out. It ends with the property that
+makes the paper necessary: a routing metric computed from control messages
+cannot see whether a node forwards data.
 
 \subsection{Wireless Mesh Networks}
 
 A wireless mesh network (WMN) is a multi-hop wireless network built from three
 types of node~\cite{akyildiz}. Mesh routers form a wireless backbone and forward
-traffic for each other, mesh clients such as laptops, phones or sensors connect
-to these routers, and gateway routers connect the mesh to other networks such as
-the Internet. Fig.~\ref{fig:wmn} shows this structure.
+traffic for each other. Mesh clients such as laptops, phones or sensors connect
+to these routers. Gateway routers connect the mesh to other networks such as the
+Internet. Fig.~\ref{fig:wmn} shows the structure.
 
 \begin{figure}[t]
 \centering
@@ -82,57 +82,56 @@ the Internet. Fig.~\ref{fig:wmn} shows this structure.
 \draw[wl] (r4) -- (c3);
 \end{tikzpicture}
 \caption{Architecture of a wireless mesh network, based on~\cite{akyildiz}.
-Dashed lines are wireless links; the backbone is multi-hop.}
+Dashed lines are wireless links. The backbone is multi-hop.}
 \label{fig:wmn}
 \end{figure}
 
-Because a WMN has no central cabling, a packet usually travels over several
-wireless links, or hops, before it reaches its destination~\cite{akyildiz}. Each
-router therefore acts both as an end point and as a relay for others. Most
-routers have more than one neighbour, so the network offers several possible
-paths between two nodes, and when a node or link fails traffic can be moved to
-another path without manual repair --- a property described as
-self-healing~\cite{akyildiz}. Together with their low setup cost, these
-properties make WMNs attractive for broadband home, community and enterprise
-networking~\cite{akyildiz}.
+A WMN has no central cabling, so a packet usually travels over several wireless
+links, or hops, before it reaches its destination~\cite{akyildiz}. Each router
+is therefore both an end point and a relay for others. Most routers have more
+than one neighbour, which gives the network several possible paths between two
+nodes. When a node or link fails, traffic can move to another path without
+manual repair. This property is described as self-healing~\cite{akyildiz}, and
+together with their low setup cost it makes WMNs attractive for broadband home,
+community and enterprise networking~\cite{akyildiz}.
 
 The same properties create the main challenge. Wireless links change in quality,
-nodes may fail or run out of power, and every relay must cooperate for traffic to
-arrive. Choosing the path each packet takes is therefore central to the
-performance of a mesh, and that is the task of the routing protocol.
+nodes may fail or run out of power, and every relay has to cooperate for traffic
+to arrive. Choosing the path each packet takes is therefore central to how a
+mesh performs, and that is the job of the routing protocol.
 
 \subsection{Routing and Link Quality}
 
 A routing protocol decides over which neighbour each packet is forwarded.
 Protocols for ad hoc and mesh networks fall into two groups~\cite{royer}.
 Proactive, or table-driven, protocols keep routes to all destinations up to date
-by exchanging control messages at regular intervals, so a route is available as
-soon as data has to be sent. Reactive, or on-demand, protocols search for a route
-only when a node has data to send, which saves control traffic but delays the
-first packets~\cite{royer}.
+by exchanging control messages at regular intervals, so a route is ready as soon
+as data has to be sent. Reactive, or on-demand, protocols look for a route only
+when a node has data to send, which saves control traffic but delays the first
+packets~\cite{royer}.
 
 Ad hoc On-Demand Distance Vector (AODV) routing is a widely used reactive
-protocol~\cite{aodv}: a source floods a route request, the destination answers
+protocol~\cite{aodv}. A source floods a route request, the destination answers
 along the reverse path, and a broken link on an active route triggers a route
-error and a new discovery. Optimized Link State Routing (OLSR) is
-proactive~\cite{olsr}: nodes exchange periodic HELLO messages and elect
-multipoint relays, which alone forward topology control messages. The IPv6
-Routing Protocol for Low-Power and Lossy Networks (RPL) targets constrained
-devices and arranges nodes into a destination-oriented directed acyclic graph
-rooted at a border router~\cite{rpl}.
+error and a fresh discovery. Optimized Link State Routing (OLSR) is
+proactive~\cite{olsr}. Nodes exchange periodic HELLO messages and elect
+multipoint relays, which are the only nodes that forward topology control
+messages. The IPv6 Routing Protocol for Low-Power and Lossy Networks (RPL)
+targets constrained devices and arranges nodes into a destination-oriented
+directed acyclic graph rooted at a border router~\cite{rpl}.
 
 This paper studies \textbf{batman-adv}, the Better Approach To Mobile Ad hoc
 Networking (advanced), a proactive protocol implemented as a Linux kernel
-module~\cite{batmanadv}. It is the protocol the experiments model, and three of
-its mechanisms matter here. First, every node periodically broadcasts an
+module~\cite{batmanadv}. It is the protocol the experiments model, and three
+of its mechanisms matter here. First, every node periodically broadcasts an
 \emph{originator message} (OGM), by default once per second. Second, each node
-measures a \emph{transmission quality} (TQ) value for every neighbour from the
-share of that neighbour's expected OGMs that actually arrived, so TQ falls when a
-link degrades and decays to zero when a neighbour stops transmitting. Third, the
-quality of a whole route is the product of the per-hop TQ values, reduced once
-per forwarding by a fixed hop penalty, so that a longer path is preferred only
-when its links are genuinely better; the next hop is the first hop of the best
-such route~\cite{batmanadv}.
+measures a \emph{transmit quality} (TQ) value for every neighbour from the
+share of that neighbour's expected OGMs that actually arrived. TQ therefore
+falls when a link degrades and decays to zero when a neighbour stops
+transmitting. Third, the quality of a whole route is the product of the
+per-hop TQ values, reduced once per forwarding by a fixed hop penalty, so a
+longer path wins only when its links are genuinely better. The next hop is the
+first hop of the best such route~\cite{batmanadv}.
 
 \begin{figure}[t]
 \centering
@@ -166,133 +165,136 @@ such route~\cite{batmanadv}.
 \end{tikzpicture}
 \caption{Why a control-plane metric cannot see a forwarding attack. Node~A
 broadcasts its OGMs correctly, so every TQ value along the path stays high and
-the routing table reports a healthy mesh, while the data it is asked to relay
-never reaches the gateway~G.}
+the routing table reports a healthy mesh. The data A is asked to relay never
+reaches the gateway~G.}
 \label{fig:blind}
 \end{figure}
 
-Two properties shared by all of these protocols matter for this paper. First,
-they follow fixed rules: a broken link is noticed only after missing control
-messages, timeouts or failed transmissions, and the protocol reacts the same way
-in every situation~\cite{aodv,olsr}. The thresholds and intervals that govern
-that reaction, such as the OGM interval, are set once at deployment and are not
-revisited as conditions change.
+Two properties shared by all of these protocols matter for this paper. The first
+is that they follow fixed rules. A broken link is noticed only after missing
+control messages, timeouts or failed transmissions, and the protocol reacts the
+same way in every situation~\cite{aodv,olsr}. The thresholds and intervals that
+govern that reaction, such as the OGM interval, are set once at deployment and
+are not revisited as conditions change.
 
-Second, and more consequentially, they assume every node forwards packets as it
-advertises. TQ is computed \emph{only} from OGMs, which are control-plane
+The second matters more. These protocols assume every node forwards packets as
+it advertises. TQ is computed only from OGMs, which are control-plane
 messages, so it measures whether a neighbour's broadcasts arrive and never
 whether that neighbour relays anyone's data. A node can therefore broadcast
-perfectly, keep a TQ near its maximum, and discard every data packet it is asked
-to forward, as Fig.~\ref{fig:blind} shows. The routing metric is structurally
-blind to this behaviour; detecting it requires evidence from the data plane, such
-as end-to-end probes. The attacks that exploit this are described in
-Section~\ref{sec:attacks}.
+perfectly, hold a TQ near its maximum, and discard every data packet it is
+asked to forward, as Fig.~\ref{fig:blind} shows. The routing metric is
+structurally blind to the behaviour, and detecting it needs evidence from the
+data plane, such as end-to-end probes. Section~\ref{sec:attacks} describes the
+attacks that exploit it.
 
 \subsection{Performance Metrics}
 
 Ad hoc and mesh networks are evaluated with quantitative metrics such as
 end-to-end delay, throughput and routing efficiency~\cite{corson}. This paper
-relies on four. The \emph{packet delivery ratio} (PDR) is the share of sent data
-packets that reach their destination. The \emph{end-to-end delay} is the time a
-packet needs from source to destination~\cite{corson}. The \emph{control
-overhead} is how much routing traffic a protocol sends in relation to the data it
-delivers~\cite{corson}; it is what prevents "send control messages more often"
-from appearing to be a free improvement. The \emph{recovery time} is the interval
-between a failure and the moment traffic again reaches its destination over a
-working path.
+relies on four of them. The \emph{packet delivery ratio} (PDR) is the share of
+sent data packets that reach their destination. The \emph{end-to-end delay} is
+the time a packet needs from source to destination~\cite{corson}. The
+\emph{control overhead} is how much routing traffic a protocol sends in relation
+to the data it delivers~\cite{corson}, and it is what stops ``send control
+messages more often'' from looking like a free improvement. The \emph{recovery
+time} is the interval between a failure and the moment traffic again reaches its
+destination over a working path.
 
-Because this work also concerns an attacker and an autonomous controller, two
-further quantities are needed, and neither is standard in the routing literature:
-the \emph{time to isolate} an attacker, and the number of \emph{false
-accusations}, that is, honest nodes excluded from routing by the controller. The
-second exists because a controller that may act on the network can cause damage
-of its own, and a study that measured only delivery would not see it.
+This work also involves an attacker and an autonomous controller, so two further
+quantities are needed. Neither is standard in the routing literature: the
+\emph{time to isolate} an attacker, and the number of \emph{false accusations},
+meaning honest nodes that the controller excludes from routing. The second
+exists because a controller allowed to act on the network can cause damage of
+its own, and a study that measured only delivery would never see it.
 
 \subsection{Software Agents and LLM-Based Agents}
 
-The routing protocols above follow rules written in advance. An alternative is to
-let software agents decide. In computer science an agent is a software system
+The routing protocols above follow rules written in advance. An alternative is
+to let software agents decide. In computer science an agent is a software system
 situated in an environment that can act autonomously in it to reach the goals it
-was given~\cite{wooldridge}: it observes, decides on an action and carries it out
-without a human approving each step. When several agents work together they form
-a multi-agent system, in which each agent usually has a partial view and a
+was given~\cite{wooldridge}. It observes, decides on an action and carries it
+out, without a human approving each step. Several agents working together form a
+multi-agent system, in which each agent usually has a partial view and a
 specific role such as observing, planning or checking~\cite{wooldridge}.
 
-One established way to build such agents is reinforcement learning (RL), in which
+One established way to build such agents is reinforcement learning (RL), where
 an agent learns a policy by trial and error from numerical
 rewards~\cite{sutton}, for example with Q-learning~\cite{watkins}. RL is the
-natural comparison for this work and also the reason it is not used here: an RL
-agent learns only from experience, so it needs many interactions and a training
-phase before its decisions are reliable~\cite{sutton}, and it produces a policy
-rather than an explanation of what went wrong.
+natural point of comparison for this work, and also the reason this work does
+not use it. An RL agent learns only from experience, so it needs many
+interactions and a training phase before its decisions are
+reliable~\cite{sutton}, and what it produces is a policy, not an explanation
+of what went wrong.
 
 A newer approach uses large language models. A large language model (LLM) is a
-neural network trained on text to predict the next word; such models follow
+neural network trained on text to predict the next word. Such models follow
 instructions and solve new tasks from a few examples in their input, without
 task-specific training~\cite{brown}. They can also be connected to external
-tools: the model emits a structured call to a function and receives the result as
-new input~\cite{schick}, and agent designs such as ReAct alternate reasoning
+tools: the model emits a structured call to a function and receives the result
+as new input~\cite{schick}. Agent designs such as ReAct alternate reasoning
 steps with tool calls in a loop~\cite{yao}. Applied to a network, one tool reads
 the state of links and nodes and another changes a setting.
 
 This is attractive for mesh control because the task is diagnostic rather than
-numeric: the symptom of lost traffic is the same for a failed node, a noisy
-channel and a malicious relay, and distinguishing them is a question of
-interpreting evidence. It is also risky, because an LLM's output can sound
-correct and be wrong, a failure known as hallucination~\cite{ji}. An agent acting
-on a network could therefore propose a harmful change, such as one that cuts off
-part of the mesh. One mitigation is to divide the work among several agents with
-different roles, so that one proposes and another reviews before anything is
+numeric. The symptom of lost traffic looks the same for a failed node, a noisy
+channel and a malicious relay, and telling them apart is a question of reading
+evidence. It is also risky, because an LLM's output can sound correct and be
+wrong, a failure known as hallucination~\cite{ji}. An agent acting on a network
+could therefore propose a harmful change, such as one that cuts off part of the
+mesh. One mitigation is to divide the work among several agents with different
+roles, so that one proposes and another reviews before anything is
 applied~\cite{wu}.
 
 \subsection{Guardrails for Agents that Act on a System}
 
-Review by a second LLM inherits the weakness it is meant to catch: a reviewer
-that can be persuaded is not a guarantee, and both agents read the same
-telemetry, which an attacker may influence. The alternative taken in this work is
-a deterministic checker --- ordinary code, not a model --- that evaluates each
-proposed change against stated properties and either approves it or returns the
-property it broke. Such a component can be specified independently of the agent,
-always returns the same verdict for the same input, and can be checked by hand,
-which is what makes a safety claim about an autonomous controller testable rather
-than merely plausible. What it cannot do is decide whether an action is
-\emph{correct}: it can establish that a change does not damage the network, not
-that the node it excludes is really the attacker.
+Review by a second LLM inherits the weakness it is meant to catch. A reviewer
+that can be argued with is not a guarantee, and both agents read the same
+telemetry, which an attacker may influence. The alternative taken in this work
+is a deterministic checker, written in ordinary code instead of as a model,
+that evaluates each proposed change against stated properties and either
+approves it or returns the property it broke. Such a component can be
+specified independently of the agent, always returns the same verdict for the
+same input, and can be checked by hand. Those three properties are what make a
+safety claim about an autonomous controller testable and not merely plausible.
+What it cannot do is decide whether an action is \emph{correct}. It can
+establish that a change does not damage the network, not that the node it
+excludes is really the attacker.
 
 \subsection{Insider Attacks on Multi-Hop Routing}
 \label{sec:attacks}
 
-Because every node forwards traffic for others, a mesh depends on the cooperation
-of all relays. A node taken over by an attacker, called an insider, can therefore
-disrupt communication from inside the network even when the links are
-encrypted~\cite{karlof}, and as Fig.~\ref{fig:blind} showed, the routing metric
+Every node forwards traffic for others, so a mesh depends on the cooperation of
+all its relays. A node taken over by an attacker, called an insider, can
+therefore disrupt communication from inside the network even when the links are
+encrypted~\cite{karlof}. As Fig.~\ref{fig:blind} showed, the routing metric
 itself will not report it.
 
-In a \emph{blackhole} attack the compromised node attracts traffic, for example
-by advertising an attractive route, and then drops all packets it should
-forward~\cite{karlof}. A \emph{selective forwarding} attack, also called a
-\emph{grayhole}, is the subtler variant in which the node drops only a fraction
-of the packets, so the losses resemble ordinary link errors~\cite{karlof}. That
-resemblance is the central difficulty for any detector: partial loss caused by a
-grayhole and partial loss caused by a noisy channel look the same in a delivery
-ratio, and only the control-plane evidence distinguishes them --- interference
-damages OGMs and lowers TQ, whereas a grayhole leaves TQ intact. In an
-\emph{on-off} attack the node alternates between good and bad behaviour, which
-makes it harder to identify from its average behaviour~\cite{sun}.
+In a \emph{blackhole} attack the compromised node attracts traffic, for
+example by advertising an attractive route, and then drops all packets it
+should forward~\cite{karlof}. A \emph{selective forwarding} attack, also
+called a \emph{grayhole}, is the subtler variant in which the node drops only
+a fraction of the packets, so the losses resemble ordinary link
+errors~\cite{karlof}. That resemblance is the central difficulty for any
+detector: partial loss caused by a grayhole and partial loss caused by a noisy
+channel look the same in a delivery ratio, and only the control-plane evidence
+separates them. Interference damages OGMs and lowers TQ, whereas a grayhole
+leaves TQ intact. In an \emph{on-off} attack the node alternates between good
+and bad behaviour, which makes it harder to identify from its average
+behaviour~\cite{sun}.
 
 The classical defences observe forwarding directly. In the watchdog approach a
-node listens to whether its neighbour passes on the packets it was given and
-flags those that do not~\cite{marti}. Trust management systems extend this by
-assigning each node a trust value from its observed behaviour so that low-trust
+node listens to whether its neighbour passes on the packets it was given, and
+flags the ones that do not~\cite{marti}. Trust management systems extend this
+by giving each node a trust value from its observed behaviour, so low-trust
 nodes are avoided when routes are chosen~\cite{sun}. Both assume a node can
 overhear its neighbour's retransmissions, which requires promiscuous reception
-and fails where the relay is out of earshot of the observer. The approach studied
-here instead infers forwarding behaviour from end-to-end probes, which needs no
-overhearing but localises the fault less precisely --- a probe reports that
-traffic was lost, never who lost it.
+and fails where the relay is out of earshot of the observer. The approach
+studied here infers forwarding behaviour from end-to-end probes instead. No
+overhearing is needed, but the fault is localised less precisely, because a
+probe reports that traffic was lost and never who lost it.
 
-With these concepts in place, the next section reviews how existing work has used
-agents to control mesh and other multi-hop wireless networks.
+The next section reviews how existing work has used agents to control mesh and
+other multi-hop wireless networks.
 
 \begin{thebibliography}{18}
 
