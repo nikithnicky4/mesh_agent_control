@@ -369,6 +369,94 @@ seeds per group is 0.1. The same separation at ten versus ten gives p = 1.08 x 1
 the strictest Holm-adjusted threshold in the largest family. The preregistered seed count of
 ten was therefore kept, and no design change was made as a result of the pilot.
 
+## The language model and how it was frozen
+
+All LLM-driven runs used one model, fixed before the confirmatory runs and recorded in
+every result row. The model was **`mesh-qwen3b:v1`**, derived locally from `qwen2.5:3b`
+(3.1 B parameters, Q4_K_M quantisation) through the repository's `Modelfile`, and served
+by Ollama 0.40.17 on the same machine that ran the simulator.
+
+The derived model exists for three reasons, each of which removes a way a run could
+differ from another. First, **`num_ctx` was set to 8192**: Ollama's default context is
+4096 tokens, and the longest prompt in the experiment is approximately 4 900 tokens, so
+the default would have truncated the beginning of a prompt without reporting an error.
+Second, **`temperature 0`** and a **fixed seed** were baked into the model rather than
+passed per request, so a run could not be produced with a different decoding setting.
+Third, the model identifier recorded in each CSV row then names the entire
+configuration, not only the weights.
+
+A local model was chosen over a hosted free tier for reproducibility and because the
+hosted tiers' daily *token* limits, rather than their request limits, made a full pass
+take weeks. The cost of that choice is model capability, which is recorded as a
+limitation rather than treated as a confound: every LLM arm used the identical model,
+context, temperature and seed, so the ablations remain internally valid.
+
+Throughput was measured rather than assumed, on two prompts taken from the logs of
+earlier mock runs. The model processed 39-45 prompt tokens per second and generated
+9.5-10.3 tokens per second, giving **93 seconds per call**, of which 80-90 % was prompt
+processing. This is a long-input, short-output workload: prompts averaged about 3 300
+tokens against roughly 50 tokens of reply.
+
+A separate measurement was needed because the token counts recorded in the prompt logs
+come from a tokenizer-independent heuristic, which undercounts the model's own tokenizer
+by a factor of about 1.5 (2 109 estimated against 3 267 actual on one monitor prompt).
+The heuristic's counts remain in the logs for comparability with the mock runs; the
+measured counts are used wherever cost or context is discussed.
+
+## Verification before the confirmatory runs
+
+Before the confirmatory matrix, the pipeline was exercised end to end against the frozen
+model with a single run of the hardest scenario. This was a verification of the
+apparatus and not an experiment: it had one run, no comparison arm, and no place in the
+preregistered design, so nothing measured in it is reported as a result or used to
+adjust any prompt, parameter or threshold.
+
+What it established was that the model's replies parsed as the pipeline expects (the
+model wraps JSON in code fences, which the existing extractor tolerates because it
+matches braces from the first `{` rather than parsing the whole reply), that the control
+loop closed with a real provider in place of the mock, and that the measured per-call
+cost matched the estimate on which the run schedule was based.
+
+Two defects in the apparatus were found and corrected at this point, neither of which
+touches the experiment. The per-run prompt log was opened in append mode against a fixed
+directory, so a run identifier repeated in a later batch appended to the earlier batch's
+file; the log directory is now scoped to its batch. Separately, loading the `.env` file
+in the runner's entry point caused a test that drove that entry point to query the real
+provider instead of the mock; the test suite now pins the backend to the mock
+unconditionally.
+
+## Analysis procedure
+
+Analysis was implemented in `experiments/analyze.py` as a transcription of the
+preregistration rather than a place where choices were made. The module reads the raw
+CSVs, selects the confirmatory topology, builds each hypothesis's family of comparisons
+exactly as section 2 defines them, applies the Holm correction within each family, and
+writes a report, a machine-readable summary and the tables as CSV. Raw data is only ever
+read; every table is a derived artefact that can be regenerated.
+
+Each hypothesis's overall verdict follows its preregistered aggregation rule: amendment
+A9 for H2's ten comparisons, and amendment A10 for H3's and H4's families of two. A cell
+that has not been run is recorded as a note rather than evaluated, so a partial matrix
+produces an incomplete report instead of a misleading verdict.
+
+## Figures
+
+Figures were produced with matplotlib at 200 dpi. The categorical palette was checked
+with a validator rather than chosen by eye: all five hues lie within one lightness band,
+clear a chroma floor, and keep a colour-vision-deficiency separation of dE 9.1 on the
+worst adjacent pair. Because the worst adjacent pair separates by only dE 5.8 under
+tritanopia, colour is never the sole channel -- each controller also carries a line
+style, a marker and a hatch pattern, which additionally preserves the figures under
+greyscale printing. The hindsight ceiling `best_static` is drawn as a neutral dashed
+reference rather than taking a categorical colour, because it is a bound and not a
+competitor.
+
+No figure uses two y-axes. Where two metrics belong in one figure they are drawn as two
+panels, so that no correlation is implied between scales that were never compared.
+Recovery time is shown as box plots rather than bars of medians, because censored runs
+pile up at the maximum and that feature of the distribution would be hidden by a bar;
+the censored count is printed in the panel.
+
 ## Simulation parameters (filled in as they are implemented)
 
 | Parameter | Value | Source |
