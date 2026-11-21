@@ -1,0 +1,1 @@
+{"run_id": "4x4_grid_S6_agents_seed01", "status": "ok", "order_index": 1, "scenario": "S6", "controller": "agents", "seed": 1, "pdr": 0.8566, "recovery_time_s": 55.0, "git_commit": "af2ea8af55f2ad494213aea9a7a8d2803f2b767d", "recorded_at_utc": "2026-11-21T12:05:20+00:00"}

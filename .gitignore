@@ -32,6 +32,9 @@ scratch/
 # runs with the frozen real model are the auditable record of the results and must be
 # committed deliberately:  git add -f logs/llm/<run_id>.jsonl
 logs/llm/*.jsonl
+# Archived mock logs, moved aside on 2026-11-21 so the real runs start from a clean
+# directory. Same policy, one level down.
+logs/llm/archive-*/
 # logs/runs/<run_id>.json (every decision, verdict and applied action) IS tracked:
 # it is the audit trail behind every number in the results, and it is small.
 
