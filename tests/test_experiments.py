@@ -158,6 +158,23 @@ def test_two_batches_under_one_parent_do_not_overwrite_each_other(tmp_path) -> N
         assert len(logs) == 1, batch
 
 
+def test_a_batch_keeps_its_prompt_log_out_of_the_default_directory(tmp_path) -> None:
+    """The prompt log is *appended* to and a run id repeats across batches.
+
+    Without scoping, a real run writes its prompts into the same file a mock run of
+    the same cell wrote on an earlier day, and `logs/llm/<run>.jsonl` stops being the
+    record of one experiment. This is not hypothetical: it happened on 2026-11-21,
+    when the first real-model run appended 19 rows to a file holding 64 mock rows.
+    """
+    main([
+        "--controllers", "agents", "--scenarios", "S4", "--seeds", "1",
+        "--duration", "120", "--out", str(tmp_path / "batch_one"),
+    ])
+    scoped = sorted((tmp_path / "logs" / "batch_one" / "llm").glob("*.jsonl"))
+    assert len(scoped) == 1, "the batch's prompts belong to the batch"
+    assert scoped[0].read_text(encoding="utf-8").strip(), "the log must not be empty"
+
+
 def test_combine_unions_the_columns_of_every_row(tmp_path) -> None:
     """An older row may predate a column that was added later; nothing is dropped."""
     directory = tmp_path / "runs"

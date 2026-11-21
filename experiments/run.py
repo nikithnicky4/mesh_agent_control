@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from dotenv import load_dotenv
+from agents.llm_client import LLM_LOG_DIR
 from agents.validator import Validator
 from controllers.loop import ControlLoop
 from controllers.registry import OFFLINE_CONTROLLERS, PRIMARY_CONTROLLERS, build_controller, spec
@@ -94,6 +95,7 @@ def execute(
     *,
     write_packets: bool = False,
     log_dir: Path = LOG_DIR,
+    llm_log_dir: Path = LLM_LOG_DIR,
     packets_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Run one cell and return its results row, plus its decision log on disk."""
@@ -115,7 +117,11 @@ def execute(
         # The prompt log is named after the *run*, not the cell: without this every
         # seed of one cell would append to the same file and a diagnosis could no
         # longer be traced back to the run it came from.
-        **({"run_id": run.run_id} if spec(run.controller).uses_llm else {}),
+        **(
+            {"run_id": run.run_id, "llm_log_dir": llm_log_dir}
+            if spec(run.controller).uses_llm
+            else {}
+        ),
     )
     loop = ControlLoop(simulation, controller, scenario, validator)
     started = time.perf_counter()
@@ -254,6 +260,10 @@ def main(argv: list[str] | None = None) -> int:
     default_out = directory.resolve() == RAW_DIR.resolve()
     batch = directory.name
     log_dir = LOG_DIR if default_out else directory.parent / "logs" / batch
+    # The prompt log is appended to, and a run id repeats across batches, so a batch
+    # writing into the default directory would add its rows to whatever an earlier
+    # batch of the same cells left there -- mock and real answers in one file.
+    llm_log_dir = LLM_LOG_DIR if default_out else directory.parent / "logs" / batch / "llm"
     manifest_path = (
         MANIFEST_PATH if default_out else directory.parent / f"{batch}_manifest.jsonl"
     )
@@ -296,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
                 run,
                 write_packets=args.packets,
                 log_dir=log_dir,
+                llm_log_dir=llm_log_dir,
                 packets_dir=directory.parent / "packets",
             )
         except Exception as error:  # noqa: BLE001 - one bad cell must not stop the matrix

@@ -24,9 +24,16 @@ because a variable was forgotten.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-from agents.llm_client import LLMClient, PromptLogger, build_llm_client, logger_for_run
+from agents.llm_client import (
+    LLM_LOG_DIR,
+    LLMClient,
+    PromptLogger,
+    build_llm_client,
+    logger_for_run,
+)
 from agents.monitor import MonitorAgent
 from agents.pipeline import AgentPipelineController
 from agents.planner import PlannerAgent
@@ -51,6 +58,7 @@ def build_agent_controller(
     logger: PromptLogger | None = None,
     validator: Validator | None = None,
     run_id: str = "",
+    llm_log_dir: Path | None = None,
     **kwargs: Any,
 ) -> Controller:
     """One LLM-driven controller for one run.
@@ -62,9 +70,16 @@ def build_agent_controller(
     ``validator`` must be the instance the control loop will use (the runner passes it
     in). Only the pipeline arms need it, and only to tell the planner why a plan was
     rejected; the verdict that counts is still the loop's.
+
+    ``llm_log_dir`` scopes the prompt log to one batch. The logger *appends*, and a
+    run id is not unique across batches, so without this a real run would write into
+    the file a mock run of the same cell wrote on another day -- and the record of
+    "every prompt and response" would be two experiments mixed in one file.
     """
     llm = client or build_llm_client()
-    prompt_log = logger or logger_for_run(run_id or f"{scenario.id}_{name}")
+    prompt_log = logger or logger_for_run(
+        run_id or f"{scenario.id}_{name}", directory=llm_log_dir or LLM_LOG_DIR
+    )
 
     if name == "single_agent":
         return SingleAgentController(
