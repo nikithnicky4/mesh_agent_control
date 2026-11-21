@@ -341,7 +341,17 @@ changed and why. Knowing two or three amendments by name is worth marks:
 
 ---
 
-## Part 10 — What we actually found so far (real numbers, honest)
+## Part 10 — The smoke test: a pipeline check, **not** a result
+
+Read this part knowing what it is. A **smoke test** is one run whose job is to prove the
+machinery works end to end — that answers parse, that the loop closes, that the timing
+is what we budgeted. It is **n = 1**, it was not preregistered, and **nothing in it is
+evidence for or against any hypothesis**. H1–H4 are judged only by the confirmatory
+matrix, through `analyze.py`, under the rules frozen in the preregistration. Quoting a
+smoke run as a finding would be exactly the error preregistration exists to prevent.
+
+So: use these numbers to answer *"did your pipeline actually work with a real model?"*
+and never to answer *"what did you find?"*
 
 From the **real-model smoke test** (one S6 run, `mesh-qwen3b:v1`, 24 calls, 37 minutes):
 
@@ -355,9 +365,20 @@ From the **real-model smoke test** (one S6 run, `mesh-qwen3b:v1`, 24 calls, 37 m
 5. **It still recorded one false accusation and never isolated the real attacker** — K7,
    measured.
 
-Read together, these say: *a small local model cannot be trusted to respect its own
-stated constraints, and the deterministic validator is what makes it safe to deploy
-anyway.* That is a defensible headline, and it is the one the evidence supports.
+What these five points license you to say is narrow and worth saying precisely: *the
+pipeline runs end to end against a real model, at the cost we budgeted, and the
+measurement instruments work.* Nothing more. Whether the validator matters, whether the
+agents diagnose better, and which hypothesis ends up strongest are questions the
+confirmatory runs answer — and the answer stands whichever way it falls, including
+"refuted".
+
+> **Examiner question (hard):** *"Your smoke test already shows the validator blocking
+> six plans. Is that not your result?"*
+> No. It is one run, outside the preregistered design, with n = 1 and no comparison arm.
+> H4 is a comparison of `agents` against `agents_no_validator` over 60 runs each with a
+> Holm-corrected test and an effect size. A single run cannot support, weaken or refute
+> it, and treating it as though it could would be choosing the conclusion before the
+> data.
 
 **Known-weak spots to own before being asked:**
 - **H1's claim had to change.** The rules originally *could not say* `interference+
