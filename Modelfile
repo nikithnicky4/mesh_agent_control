@@ -1,0 +1,24 @@
+# The frozen model for every LLM run in the paper.
+#
+#   ollama create mesh-qwen3b:v1 -f Modelfile
+#
+# Why a derived model rather than plain `qwen2.5:3b`:
+#
+# num_ctx 8192 -- Ollama's default context is 4096 tokens. The longest prompt in this
+#   experiment is about 4 900 real tokens (a 5x5-grid S6 monitor prompt; roughly 3 700
+#   on the confirmatory 4x4 grid), so the default would silently truncate the head of
+#   the prompt. A truncated prompt is not a slower measurement, it is a wrong one.
+#
+# temperature 0 and seed 42 -- the preregistration requires one fixed model and a
+#   deterministic decoding setting for all final runs. Baking them into the model means
+#   a run cannot accidentally be produced with a different setting, and the model id
+#   recorded in every CSV row names the whole configuration rather than just the
+#   weights.
+#
+# The weights are unchanged: this layer adds parameters only, so it costs no extra disk.
+
+FROM qwen2.5:3b
+
+PARAMETER num_ctx 8192
+PARAMETER temperature 0
+PARAMETER seed 42
