@@ -28,6 +28,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from dotenv import load_dotenv
 from agents.validator import Validator
 from controllers.loop import ControlLoop
 from controllers.registry import OFFLINE_CONTROLLERS, PRIMARY_CONTROLLERS, build_controller, spec
@@ -196,6 +197,9 @@ def parse_seeds(text: str) -> tuple[int, ...]:
             seeds.append(int(part))
     return tuple(dict.fromkeys(seeds))
 def main(argv: list[str] | None = None) -> int:
+    # Load .env here, in the entry point, and never in library code: a stray .env
+    # must not be able to point the test suite at a real provider.
+    load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--all", action="store_true", help="the full confirmatory matrix")
     parser.add_argument(

@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from dotenv import load_dotenv
 
 from agents.validator import Validator
 from controllers.loop import ControlLoop
@@ -328,6 +329,9 @@ def control_perturbation(controllers: Sequence[str]) -> ControlResult:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Load .env here, in the entry point, and never in library code: a stray .env
+    # must not be able to point the test suite at a real provider.
+    load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--controllers",
