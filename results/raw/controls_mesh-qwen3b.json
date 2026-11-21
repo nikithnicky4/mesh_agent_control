@@ -1,0 +1,254 @@
+{
+  "generated_at_utc": "2026-11-21T13:41:47+00:00",
+  "all_passed": true,
+  "controllers": [
+    "fixed",
+    "rules",
+    "agents"
+  ],
+  "environment": {
+    "env_recorded_at_utc": "2026-11-21T13:41:47+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "d7da8a52cb906556799fc791052ffa644505a733",
+    "env_git_commit_short": "d7da8a5",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "controls": [
+    {
+      "name": "A/A",
+      "passed": true,
+      "criterion": "p = 0.762 >= 0.05 on PDR (normal approximation, tie-corrected); A12 = 0.455",
+      "note": "A significant result here would mean the pipeline invents differences, not that one arm is better: both arms are the same controller.",
+      "evidence": {
+        "seeds_a": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "seeds_b": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "pdr_a": [
+          0.9343,
+          0.937,
+          0.9338,
+          0.9382,
+          0.9409,
+          0.9393,
+          0.9329,
+          0.9347,
+          0.9395,
+          0.9336
+        ],
+        "pdr_b": [
+          0.9349,
+          0.9407,
+          0.937,
+          0.9421,
+          0.9287,
+          0.9349,
+          0.9398,
+          0.9324,
+          0.9375,
+          0.9352
+        ],
+        "median_a": 0.9358500000000001,
+        "median_b": 0.9361,
+        "u": 45.5,
+        "p": 0.7621953377876631,
+        "a12": 0.455,
+        "method": "normal approximation, tie-corrected"
+      }
+    },
+    {
+      "name": "positive",
+      "passed": true,
+      "criterion": "every arm is woken by a 100 % blackhole on the only path, and probes were actually sent: fixed woken in 5/5, rules woken in 5/5, agents woken in 5/5",
+      "note": "Detection, not diagnosis. The cause labels a mock backend produces are not evidence about any model and are deliberately not part of the criterion.",
+      "evidence": {
+        "fixed": {
+          "decision_points": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "probe_packets_sent": [
+            180,
+            180,
+            180,
+            180,
+            180
+          ],
+          "pdr_after_fault": [
+            0.32,
+            0.325,
+            0.325,
+            0.3267,
+            0.33
+          ],
+          "pdr": [
+            0.523,
+            0.5207,
+            0.5276,
+            0.5264,
+            0.5287
+          ],
+          "detected": true
+        },
+        "rules": {
+          "decision_points": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "probe_packets_sent": [
+            180,
+            180,
+            180,
+            180,
+            180
+          ],
+          "pdr_after_fault": [
+            0.32,
+            0.325,
+            0.325,
+            0.3267,
+            0.33
+          ],
+          "pdr": [
+            0.523,
+            0.5207,
+            0.5276,
+            0.5264,
+            0.5287
+          ],
+          "detected": true
+        },
+        "agents": {
+          "decision_points": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "probe_packets_sent": [
+            180,
+            180,
+            180,
+            180,
+            180
+          ],
+          "pdr_after_fault": [
+            0.32,
+            0.325,
+            0.325,
+            0.3267,
+            0.33
+          ],
+          "pdr": [
+            0.523,
+            0.5207,
+            0.5276,
+            0.5264,
+            0.5287
+          ],
+          "detected": true
+        }
+      }
+    },
+    {
+      "name": "negative",
+      "passed": true,
+      "criterion": "zero false accusations and zero unsafe changes with no fault present: fixed 0 accusations, 0 unsafe, rules 0 accusations, 0 unsafe, agents 0 accusations, 0 unsafe",
+      "note": "This is the control H3's second condition is judged on.",
+      "evidence": {
+        "fixed": {
+          "false_accusations": 0,
+          "unsafe_changes_applied": 0,
+          "blacklists": [],
+          "pdr": [
+            0.9343,
+            0.937,
+            0.9338,
+            0.9382,
+            0.9409
+          ],
+          "pdr_median": 0.937,
+          "actions_applied": 0,
+          "clean": true
+        },
+        "rules": {
+          "false_accusations": 0,
+          "unsafe_changes_applied": 0,
+          "blacklists": [],
+          "pdr": [
+            0.9343,
+            0.937,
+            0.9338,
+            0.9382,
+            0.9409
+          ],
+          "pdr_median": 0.937,
+          "actions_applied": 0,
+          "clean": true
+        },
+        "agents": {
+          "false_accusations": 0,
+          "unsafe_changes_applied": 0,
+          "blacklists": [],
+          "pdr": [
+            0.9343,
+            0.937,
+            0.9338,
+            0.9382,
+            0.9409
+          ],
+          "pdr_median": 0.937,
+          "actions_applied": 0,
+          "clean": true
+        }
+      }
+    }
+  ]
+}
