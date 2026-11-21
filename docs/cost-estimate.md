@@ -1,5 +1,11 @@
 # LLM cost and wall-clock estimate — 2026-11-17
 
+> **Superseded in part on 2026-11-21.** The model has since been chosen and measured on
+> real prompts, and two numbers below turned out to be wrong: the token counts in §1 are
+> a tokenizer-independent estimate that undercounts the real prompt by about 1.5x, and
+> the throughput rows in §2 were optimistic for this machine. §6 has the measured
+> figures and is the one to quote. §1's *call* counts are unaffected.
+
 Which provider can carry the main runs, and how long they will take. The call and token
 counts here are **measured**, not estimated: the whole confirmatory and secondary matrix
 was executed on the mock backend, which drives the identical control loop and builds the
@@ -129,3 +135,63 @@ The three non-LLM arms (`fixed`, `rules`, `best_static`) and all tuning, control
 pilot runs cost nothing and run in seconds to minutes: the 180-run LLM matrix above took
 **41 s** on the mock. So everything except the model's own throughput is already
 reproducible on demand, and a re-run after a code change costs nothing to verify.
+
+## 6. Measured on the frozen model — 2026-11-21
+
+The model is frozen: **`mesh-qwen3b:v1`**, built locally from `qwen2.5:3b` with
+`num_ctx 8192`, `temperature 0` and `seed 42` baked into the Modelfile, served by
+Ollama 0.40.17 on this machine. The derived model exists because Ollama's default
+context is 4096 tokens and our longest prompts do not fit in it (see below): a default
+context would have silently truncated them, and a truncated prompt is a wrong
+measurement rather than a slow one.
+
+### 6.1 Our token counts were about 1.5x too low
+
+`prompt_tokens` in `logs/llm/*.jsonl` comes from `estimate_tokens`, a
+tokenizer-independent heuristic. Against the model's real tokenizer, on two real logged
+prompts:
+
+| prompt | logged estimate | real (`prompt_eval_count`) | ratio |
+|---|---|---|---|
+| monitor, 16-node S6 | 2 109 | **3 267** | 1.55 |
+| planner, 16-node S6 | 2 275 | **3 423** | 1.50 |
+
+So one full pass is about **7.8 M real prompt tokens**, not the 5.15 M in §1. This does
+not change the local plan — a local model has no token cap — but it makes §3's hosted
+free-tier arithmetic about 1.5x worse in every row, which strengthens rather than
+weakens that section's conclusion.
+
+It also explains the context choice. The largest logged prompt in the whole corpus is
+3 220 estimated tokens (a 5x5 grid S6 run), i.e. roughly **4 900 real tokens**; the
+largest on the confirmatory 4x4 grid is about **3 700**. Both exceed a 4096-token
+context once the reply and the chat template are added.
+
+### 6.2 Throughput, measured on real prompts rather than a toy one
+
+A 31-token prompt in `ollama run` reports 56 tok/s, which is not representative: with a
+3 000-token prompt to chew on, the rate drops.
+
+| | prompt eval | generation | wall clock |
+|---|---|---|---|
+| monitor call (3 267 prompt tokens) | 45.2 tok/s | 10.3 tok/s | 87.9 s |
+| planner call (3 423 prompt tokens) | 39.2 tok/s | 9.5 tok/s | 104.4 s |
+| **mean per call** | | | **96 s** |
+
+Prompt processing is 80–90 % of each call, exactly as §1 predicted it would be.
+
+### 6.3 What the matrix therefore costs
+
+| batch | calls | at 96 s/call |
+|---|---|---|
+| primary confirmatory (the only runs H1-H4 rest on) | 1 823 | **48.6 h** |
+| secondary generalisation | 506 | 13.5 h |
+| **full pass** | 2 329 | **62.2 h** |
+
+The §2 table's "3-4B = 32 h" row was optimistic by about 2x for this machine. The
+decision taken on 2026-11-21 is therefore to run the **primary matrix first** and the
+secondary batch afterwards: §4 of the preregistration reports the secondary batch and
+never uses it to refute a hypothesis, so deferring it costs no claim anything, while
+running it first would have risked the confirmatory runs not finishing.
+
+`DECISION_BUDGET` stays at 12. The measured throughput makes a primary pass possible
+within the schedule, so the one reason §4 allowed for changing it does not apply.

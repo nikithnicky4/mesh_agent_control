@@ -455,3 +455,44 @@ per-scenario breakdown will say so.
 **Status.** Legitimate: dated before any confirmatory run exists and after the pilot,
 which is the window the freeze rule in the header allows. Decided from the structure of
 the family, not from any observed agent result.
+
+### A10 — 2026-11-21 — overall verdict rules for H3's and H4's two-test families
+
+**Change.** A9 fixed how H2's ten comparisons combine into one verdict. H3 and H4 have
+the same gap and it is closed now, on the same terms.
+
+**H3** is judged on two scenarios (S4, S5) *and* one categorical condition (zero false
+accusations in the negative control), joined in §2 by *and*:
+
+- **refuted** if either comparison's median is not in the predicted direction, **or**
+  any false accusation occurs in a negative-control run;
+- **supported** only if both comparisons meet all three conditions (a), (b), (c) of §2
+  **and** the negative control is clean;
+- **not supported** in every other case.
+
+The categorical condition dominates: a run of the agents that blacklists an honest node
+refutes H3 however fast the isolation was. That is deliberate, and it is the reason the
+condition was written into §2 in the first place.
+
+**H4** is judged on two metrics (unsafe changes applied, PDR), pooled over S1–S6:
+
+- **supported** only if both comparisons meet all three conditions;
+- **refuted** if neither comparison meets them — the wording already in §2;
+- **not supported** if exactly one does.
+
+Both comparisons are reported individually with their test and effect size whatever the
+overall verdict says, and Holm is still applied within each family of two. Pooling for
+H4 covers the six fault scenarios S1–S6; the negative control N0 is a control run, not
+a scenario of the matrix (§4), and is not pooled in.
+
+**Why.** The gap was found while writing `experiments/analyze.py`, which had to apply
+*some* aggregation rule and could not invent one silently. Leaving it unwritten would
+have meant choosing it after seeing which of the two comparisons came out favourable —
+exactly what A9 was filed to prevent for H2. The conservative reading is taken in both
+cases: a hypothesis with two conditions is supported only when both hold.
+
+**Status.** Legitimate: dated before any confirmatory run exists. `results/raw/`
+contains the pilot, the control runs and one real-model smoke run, all of which are
+excluded from the analyses by §8, and no row of the confirmatory matrix. Decided from
+the structure of the families, not from any observed result.
+
