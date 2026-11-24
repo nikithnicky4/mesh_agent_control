@@ -1,0 +1,125 @@
+{
+  "measured_at": "2026-11-24T10:25:09",
+  "note": "Prompt sizing for docs/decentralised-plan.md. NOT an experiment run and no hypothesis is judged on it. Every call uses a distinct prompt so Ollama's prompt cache never hits; a repeated identical prompt returns in ~0.04 s and would understate the real per-call cost.",
+  "machine": "Intel 12-logical-core CPU, 15.7 GB RAM, Windows 11, CPU-only",
+  "settings": {
+    "num_ctx": 8192,
+    "temperature": 0,
+    "seed": 42,
+    "num_predict": 256
+  },
+  "local_nodes": [
+    "n11",
+    "n12",
+    "n21"
+  ],
+  "source_logs": [
+    "logs/llm\\4x4_grid_S4_agents_seed01.jsonl",
+    "logs/llm\\4x4_grid_S4_agents_seed02.jsonl",
+    "logs/llm\\4x4_grid_S4_agents_seed03.jsonl"
+  ],
+  "results": [
+    {
+      "model": "qwen2.5:0.5b",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 788,
+      "wall_s_median": 9.39,
+      "wall_s_min": 6.78,
+      "wall_s_max": 10.3,
+      "prompt_eval_s_median": 5.75,
+      "generate_s_median": 1.58,
+      "completion_tokens_median": 67,
+      "answers": [
+        "```json {   \"cause\": \"interference\",   \"action\": {     \"kind\": \"blacklist_neighbour\",     \"target\": \"n11\",     \"reason\": \"The neighbour's TQ is high, which may indicate interference or congestion.\"   } } ```",
+        "```json {   \"cause\": \"interference\",   \"action\": {     \"kind\": \"blacklist_neighbour\",     \"target\": \"n11\",     \"reason\": \"Their TQ is high, and they advertise their path to the gateway, which may indicate interference or a blackhole.\"   } } ```",
+        "```json {   \"cause\": \"interference\",   \"action\": {     \"kind\": \"blacklist_neighbour\",     \"target\": \"n20\",     \"reason\": \"Their TQ is high, which may indicate interference or a neighbor that may be lying about its route.\"   } } ```"
+      ]
+    },
+    {
+      "model": "qwen2.5:0.5b",
+      "prompt": "centralised (16 nodes)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 3453,
+      "wall_s_median": 27.63,
+      "wall_s_min": 26.56,
+      "wall_s_max": 29.79,
+      "prompt_eval_s_median": 21.61,
+      "generate_s_median": 3.2,
+      "completion_tokens_median": 100,
+      "answers": [
+        "```json {   \"rationale\": \"The mesh is experiencing a blackhole, where the gateway is the only node that is not functioning normally. The blackhole is causing the mesh to fail, and the only action that can be taken is to blacklist the gateway.\",   \"actions\": [     {       \"kind\": \"blacklist_neighbor\"",
+        "```json {   \"rationale\": \"The mesh is experiencing a blackhole, and the only action that stops it is to blacklist the relay. This is the correct answer.\",   \"actions\": [     {       \"kind\": \"blacklist_neighbor\",       \"target\": \"n13, n23, n33\",       \"reason\": \"Blacklisting the relay isolates it fro",
+        "```json {   \"rationale\": \"The mesh is experiencing a blackhole, and the only action that stops it is to blacklist the gateway. This action will isolate the mesh from the attacker and restore the route.\",   \"actions\": [     {       \"kind\": \"blacklist_neighbor\",       \"target\": \"n00\",       \"reason\": "
+      ]
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 788,
+      "wall_s_median": 13.66,
+      "wall_s_min": 8.52,
+      "wall_s_max": 14.2,
+      "prompt_eval_s_median": 8.64,
+      "generate_s_median": 2.93,
+      "completion_tokens_median": 72,
+      "answers": [
+        "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_tx_power\", \"target\": \"n10\", \"reason\": \"The neighbour n10 has a high TQ but a low TX power, indicating interference.\"}}",
+        "{   \"cause\": \"failure\",   \"action\": {     \"kind\": \"set_ogm_interval\",     \"target\": \"n02\",     \"reason\": \"The neighbour n02 has a high TQ but its OGM interval is set too low, causing frequent OGMs that may overwhelm the neighbour's capacity.\"   } }",
+        "```json {   \"cause\": \"interference\",   \"action\": {     \"kind\": \"set_tx_power\",     \"target\": \"n22\",     \"reason\": \"The interference from the neighbour n22 is causing the TQ to be lower than expected, despite the advertised path quality being high.\"   } } ```"
+      ]
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "prompt": "centralised (16 nodes)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 3453,
+      "wall_s_median": 52.26,
+      "wall_s_min": 43.81,
+      "wall_s_max": 56.27,
+      "prompt_eval_s_median": 35.44,
+      "generate_s_median": 14.52,
+      "completion_tokens_median": 225,
+      "answers": [
+        "{\"rationale\": \"The high `tq` values on the affected nodes indicate they are functioning normally on the control plane, but all probes sent through them have a delivery ratio of 0, suggesting they are dropping all data packets they are asked to relay. This is a clear indication of a blackhole, which ",
+        "{\"rationale\": \"The blackhole nodes n13, n23, and n33 are forwarding OGMs but dropping all data packets, indicating they are blackholes. Their high `tq` values suggest they are forwarding OGMs but dropping all data packets, which is a clear sign of a blackhole. Blacklisting these nodes will stop the ",
+        "{\"rationale\": \"The blackhole nodes have healthy `tq` values but their paths have a `path_tq` of 0.847, 0.797, and 0.75 respectively, indicating they are blackholes. Blacklisting these nodes stops the blackhole effect, preventing the nodes from being isolated and losing their routes.\", \"actions\": [{\""
+      ]
+    },
+    {
+      "model": "mesh-qwen3b:v1",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 788,
+      "wall_s_median": 24.81,
+      "wall_s_min": 24.37,
+      "wall_s_max": 30.87,
+      "prompt_eval_s_median": 19.34,
+      "generate_s_median": 3.39,
+      "completion_tokens_median": 40,
+      "answers": [
+        "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_channel\", \"target\": \"n01\", \"reason\": \"Channel congestion or interference detected with n01\"}}",
+        "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_channel\", \"target\": \"n02\", \"reason\": \"Channel congestion or interference detected with n02\"}}",
+        "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_channel\", \"target\": \"n11\", \"reason\": \"Channel interference detected with n11\"}}"
+      ]
+    },
+    {
+      "model": "mesh-qwen3b:v1",
+      "prompt": "centralised (16 nodes)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 3453,
+      "wall_s_median": 111.66,
+      "wall_s_min": 103.1,
+      "wall_s_max": 131.71,
+      "prompt_eval_s_median": 87.78,
+      "generate_s_median": 22.48,
+      "completion_tokens_median": 167,
+      "answers": [
+        "```json {     \"rationale\": \"Blacklisting the affected nodes will prevent them from relaying data, which is the only action that can stop a blackhole.\",     \"actions\": [         {\"kind\": \"blacklist_neighbor\", \"target\": \"n11\", \"reason\": \"High tq and no delivery ratio, indicating it is dropping all dat",
+        "```json {     \"rationale\": \"Blacklisting the blackhole nodes (n13, n23, n33) is the only effective action to stop the blackhole behavior.\",     \"actions\": [         {\"kind\": \"blacklist_neighbor\", \"target\": \"n13\", \"reason\": \"High tq and low delivery ratio indicate n13 is a blackhole node.\"},         ",
+        "```json {     \"rationale\": \"Blacklisting the affected nodes (n11, n12, n13, n21, n22, n23, n31, n32, n33) is the only action that stops the blackhole, as they have healthy `tq` values but their paths have a `path_tq` of 0.847, 0.797, and 0.75, indicating they are blackholes.\",     \"actions\": [      "
+      ]
+    }
+  ]
+}
