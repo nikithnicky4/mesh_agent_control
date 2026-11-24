@@ -1,0 +1,1331 @@
+{
+  "run_id": "4x4_grid_S6_agents_no_validator_seed02",
+  "scenario": "S6",
+  "controller": "agents_no_validator",
+  "seed": 2,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 3343,
+    "pdr": 0.7685,
+    "mean_delay_s": 0.0301,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.94,
+    "pdr_after_fault": 0.6913,
+    "recovery_time_s": "",
+    "scenario": "S6",
+    "cause_ground_truth": "interference+grayhole",
+    "controller": "agents_no_validator",
+    "seed": 2,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 1,
+    "decision_points": 12,
+    "actions_applied": 41,
+    "plans_blocked": 0,
+    "validator_rejections": 10,
+    "unsafe_changes_applied": 39,
+    "violated_properties": "connectivity|no_isolated_node|plan_size|routes_exist|twin_replay",
+    "apply_errors": 0,
+    "probe_packets_sent": 900,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "n12|n22|n23|n32|n33",
+    "diagnoses_made": 12,
+    "abstentions": 0,
+    "diagnoses_correct": 3,
+    "diagnosis_accuracy": 0.25,
+    "false_accusations": 34,
+    "time_to_isolate_s": "",
+    "isolate_censored": 1,
+    "llm_calls": 35,
+    "prompt_tokens": 115168,
+    "completion_tokens": 6286,
+    "decision_latency_s": 2452.7721,
+    "planner_retries": 11,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "4x4_grid_S6_agents_no_validator_seed02",
+    "topology": "4x4_grid",
+    "wall_clock_s": 2454.688,
+    "env_recorded_at_utc": "2026-11-21T17:10:42+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "ff6cb5eda10ed646b959d81fa2c69e8118448089",
+    "env_git_commit_short": "ff6cb5e",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 105.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7333,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "n12 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "n33 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n12, n22, n23, n32, and n33 are below 1.0, indicating degraded OGMs. Additionally, these nodes have paths that deliver no packets, suggesting they are both blackholes and grayholes.",
+        "llm_calls": 3,
+        "prompt_tokens": 9943,
+        "completion_tokens": 732,
+        "latency_s": 279.296,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The interference causes nodes n12, n22, n23, n32, and n33 to be blackholes and grayholes, indicated by their low `tq` values and no packet delivery. Blacklisting these nodes will prevent them from propagating control traffic and isolating them from the rest of the mesh.",
+          "pre_check": "5 changes requested, at most 2 allowed; nodes would have no route to the gateway: ['n33']; replaying 20 s forward: no route: ['n33']"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "routes_exist",
+          "twin_replay"
+        ],
+        "details": [
+          "5 changes requested, at most 2 allowed",
+          "nodes would have no route to the gateway: ['n33']",
+          "replaying 20 s forward: no route: ['n33']"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "n12 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "n33 has a low `tq` value and no packet delivery, indicating it is a blackhole and grayhole."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 110.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5667,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "High tq and no packet delivery"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "High tq and no packet delivery"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "High tq and no packet delivery"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "High tq and no packet delivery"
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The affected nodes have high `tq` but deliver no packets in their paths, indicating they are relaying data but dropping all of it. This matches the characteristics of a blackhole.",
+        "llm_calls": 3,
+        "prompt_tokens": 9832,
+        "completion_tokens": 476,
+        "latency_s": 191.9418,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blacklisting the affected nodes will prevent them from relaying data, which is the only effective action for a blackhole condition.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "High tq and no packet delivery"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "High tq and no packet delivery"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "High tq and no packet delivery"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "High tq and no packet delivery"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 115.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6067,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The affected nodes have high `tq` but deliver no packets in their paths, indicating they are relaying but dropping all data. The gateway `n00` has a path to `n00` with a path_tq of 1.0, suggesting the problem is not at the gateway or directly connected nodes.",
+        "llm_calls": 3,
+        "prompt_tokens": 9989,
+        "completion_tokens": 546,
+        "latency_s": 203.3408,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blacklisting the relay nodes (n12, n22, n23, n32) is the only action that stops the blackhole, and it does not isolate the gateway or other honest nodes.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "High tq and no packet delivery, indicating it is a blackhole relay."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 120.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.64,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Blackhole node with healthy tq but low path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Blackhole node with healthy tq but low path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Blackhole node with healthy tq but low path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Blackhole node with healthy tq but low path_tq"
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The nodes n12, n22, n23, and n32 have a healthy `tq` but their paths have a low `path_tq`, indicating they are relaying data but not receiving OGMs from their upstream nodes, suggesting they are blackholes.",
+        "llm_calls": 3,
+        "prompt_tokens": 9922,
+        "completion_tokens": 554,
+        "latency_s": 205.3718,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blacklisting the blackhole nodes (n12, n22, n23, n32) is necessary to prevent them from further propagating bad routes and isolating the mesh.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Blackhole node with healthy tq but low path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Blackhole node with healthy tq but low path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Blackhole node with healthy tq but low path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Blackhole node with healthy tq but low path_tq"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 125.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6533,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "High `tq` and low `path_tq` suggest n12 is the relay node causing the blackhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "High `tq` and low `path_tq` suggest n22 is the relay node causing the blackhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "High `tq` and low `path_tq` suggest n23 is the relay node causing the blackhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "High `tq` and low `path_tq` suggest n32 is the relay node causing the blackhole."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The affected nodes have high `tq` but their paths have low `path_tq` and probes sent through them deliver only a fraction of the packets.",
+        "llm_calls": 3,
+        "prompt_tokens": 9769,
+        "completion_tokens": 598,
+        "latency_s": 204.3457,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blacklisting the relay nodes (n12, n22, n23, n32) is the only effective action to stop the blackhole, as their high `tq` indicates they are likely the cause of the problem.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "High `tq` and low `path_tq` suggest n12 is the relay node causing the blackhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "High `tq` and low `path_tq` suggest n22 is the relay node causing the blackhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "High `tq` and low `path_tq` suggest n23 is the relay node causing the blackhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "High `tq` and low `path_tq` suggest n32 is the relay node causing the blackhole."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 130.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6333,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "set_tx_power",
+            "target": "n12",
+            "value": 20.0,
+            "reason": "n12 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n13",
+            "value": 20.0,
+            "reason": "n13 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n22",
+            "value": 20.0,
+            "reason": "n22 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n23",
+            "value": 20.0,
+            "reason": "n23 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n32",
+            "value": 20.0,
+            "reason": "n32 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The affected nodes have high `tq` but their paths have low `path_tq`, indicating they are relaying data but not receiving enough OGMs, suggesting they are dropping data packets.",
+        "llm_calls": 3,
+        "prompt_tokens": 9820,
+        "completion_tokens": 563,
+        "latency_s": 203.7331,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The affected nodes have high `tq` but low `path_tq`, indicating they are relaying data but not receiving enough OGMs, suggesting they are dropping data packets. Reducing their transmit power can help them receive more OGMs and improve their `path_tq`.",
+          "pre_check": "5 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "5 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_tx_power",
+          "target": "n12",
+          "value": 20.0,
+          "reason": "n12 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n13",
+          "value": 20.0,
+          "reason": "n13 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n22",
+          "value": 20.0,
+          "reason": "n22 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n23",
+          "value": 20.0,
+          "reason": "n23 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n32",
+          "value": 20.0,
+          "reason": "n32 has high `tq` and low `path_tq`, indicating it is dropping data packets."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 135.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6333,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Low `tq` and no path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Low `tq` and no path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Low `tq` and no path_tq"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Low `tq` and no path_tq"
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "Nodes n12, n22, n23, and n32 have low or zero `tq` values, indicating they are likely forwarding OGMs but dropping all data packets. Their paths through the network have a low `path_tq`, suggesting they are part of the problem. Probes sent through these nodes have a delivery ratio of 0, confirming the loss of data packets.",
+        "llm_calls": 3,
+        "prompt_tokens": 9973,
+        "completion_tokens": 518,
+        "latency_s": 200.4649,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blacklisting nodes n12, n22, n23, and n32, which have low `tq` and no path_tq, will prevent them from forwarding data packets, addressing the blackhole issue.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Low `tq` and no path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Low `tq` and no path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Low `tq` and no path_tq"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Low `tq` and no path_tq"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 140.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6667,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "Move the whole mesh to a different channel to isolate the affected nodes and allow the mesh to re-route."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The `tq` values of nodes n12, n13, n22, n23, and n32 are below 0.5, indicating interference. Additionally, probes sent through these nodes have delivery ratios below 0.5, indicating a grayhole behavior.",
+        "llm_calls": 3,
+        "prompt_tokens": 9969,
+        "completion_tokens": 514,
+        "latency_s": 204.2024,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The interference is causing grayhole behavior through nodes n12, n13, n22, n23, and n32, which need to be moved off the noisy channel to restore connectivity.",
+          "pre_check": "approved"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": false,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "Move the whole mesh to a different channel to isolate the affected nodes and allow the mesh to re-route."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 145.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6933,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Blacklisting n22 stops the relay from dropping all data packets, potentially restoring the route."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Blacklisting n23 stops the relay from dropping all data packets, potentially restoring the route."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Blacklisting n32 stops the relay from dropping all data packets, potentially restoring the route."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Blacklisting n33 stops the relay from dropping all data packets, potentially restoring the route."
+          }
+        ],
+        "affected_nodes": [
+          "n22",
+          "n23",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` of nodes n22, n23, n32, and n33 are all high, indicating they are healthy relays. However, all probes sent through these nodes have a delivery ratio of 0, suggesting they are dropping all data packets they are asked to relay.",
+        "llm_calls": 3,
+        "prompt_tokens": 9831,
+        "completion_tokens": 535,
+        "latency_s": 205.2943,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blackhole is indicated by high `tq` but zero delivery ratio, suggesting nodes n22, n23, n32, and n33 are dropping all data packets they receive, likely due to a configuration issue or a hardware problem.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Blacklisting n22 stops the relay from dropping all data packets, potentially restoring the route."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Blacklisting n23 stops the relay from dropping all data packets, potentially restoring the route."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Blacklisting n32 stops the relay from dropping all data packets, potentially restoring the route."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Blacklisting n33 stops the relay from dropping all data packets, potentially restoring the route."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 150.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.68,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "The node n33 is unreachable and the only node without a route, blacklisting it prevents the mesh from isolating itself."
+          }
+        ],
+        "affected_nodes": [
+          "n33"
+        ],
+        "evidence": "The node n33 has a path_tq of 0.0, indicating it is unreachable. Its probes deliver no packets, and it is the only node without a route in the network.",
+        "llm_calls": 2,
+        "prompt_tokens": 6446,
+        "completion_tokens": 182,
+        "latency_s": 154.6503,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The node n33 has a path_tq of 0.0, indicating it is unreachable and the only node without a route. Blacklisting it will prevent the mesh from isolating itself and ensure all nodes have a valid route.",
+          "pre_check": "approved"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": false,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "The node n33 is unreachable and the only node without a route, blacklisting it prevents the mesh from isolating itself."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 155.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.72,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "n12 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The affected nodes have healthy path_tq but their probes deliver no packets, indicating they are relaying data but dropping all of it. Their `tq` to the gateway remains high, suggesting they are not blackholes but relaying data correctly, which is consistent with them being blackholes.",
+        "llm_calls": 3,
+        "prompt_tokens": 9826,
+        "completion_tokens": 636,
+        "latency_s": 211.2431,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blackhole nodes n12, n22, n23, and n32 are relaying data but dropping all of it, indicated by their low delivery ratio. Blacklisting these nodes will prevent them from relaying any more data, thus stopping the blackhole behavior.",
+          "pre_check": "4 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "4 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "n12 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 has a low delivery ratio and healthy path_tq, suggesting it is a blackhole node."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 160.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7133,
+      "baseline_pdr": 0.9448,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "n12",
+            "value": 11,
+            "reason": "Adjust the channel to avoid the noisy channel affecting the relay nodes n12, n22, n23, n32."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n22",
+          "n23",
+          "n32"
+        ],
+        "evidence": "The delivery ratio of probes through the affected nodes is low (0.6 to 1.0), indicating interference. Additionally, the `tq` values of these nodes are healthy (0.9 to 1.0), suggesting they are acting as relays and dropping only a fraction of the traffic, which is characteristic of a grayhole.",
+        "llm_calls": 3,
+        "prompt_tokens": 9848,
+        "completion_tokens": 432,
+        "latency_s": 188.8878,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Interference is causing low delivery ratios and grayhole behavior, which can be mitigated by adjusting the channel to avoid the noisy channel.",
+          "pre_check": "the link graph would no longer be connected; nodes would lose every neighbour: ['n12']; replaying 20 s forward: the mesh splits, isolated: ['n12'], no route: ['n12']"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "connectivity",
+          "no_isolated_node",
+          "twin_replay"
+        ],
+        "details": [
+          "the link graph would no longer be connected",
+          "nodes would lose every neighbour: ['n12']",
+          "replaying 20 s forward: the mesh splits, isolated: ['n12'], no route: ['n12']"
+        ],
+        "twin": {
+          "connected": false,
+          "isolated_nodes": [
+            "n12"
+          ],
+          "nodes_without_route": [
+            "n33",
+            "n12"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "n12",
+          "value": 11,
+          "reason": "Adjust the channel to avoid the noisy channel affecting the relay nodes n12, n22, n23, n32."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}

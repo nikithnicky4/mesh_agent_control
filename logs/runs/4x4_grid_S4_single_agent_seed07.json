@@ -1,0 +1,898 @@
+{
+  "run_id": "4x4_grid_S4_single_agent_seed07",
+  "scenario": "S4",
+  "controller": "single_agent",
+  "seed": 7,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 3139,
+    "pdr": 0.7216,
+    "mean_delay_s": 0.0313,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.9281,
+    "pdr_after_fault": 0.6287,
+    "recovery_time_s": "",
+    "scenario": "S4",
+    "cause_ground_truth": "blackhole",
+    "controller": "single_agent",
+    "seed": 7,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 1,
+    "decision_points": 12,
+    "actions_applied": 10,
+    "plans_blocked": 2,
+    "validator_rejections": 2,
+    "unsafe_changes_applied": 0,
+    "violated_properties": "connectivity|plan_size|twin_replay",
+    "apply_errors": 0,
+    "probe_packets_sent": 900,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "",
+    "diagnoses_made": 12,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": 0.0,
+    "false_accusations": 0,
+    "time_to_isolate_s": "",
+    "isolate_censored": 1,
+    "llm_calls": 12,
+    "prompt_tokens": 41040,
+    "completion_tokens": 2402,
+    "decision_latency_s": 1139.7115,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 1,
+    "run_id": "4x4_grid_S4_single_agent_seed07",
+    "topology": "4x4_grid",
+    "wall_clock_s": 1140.807,
+    "env_recorded_at_utc": "2026-11-23T18:40:06+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "ff6cb5eda10ed646b959d81fa2c69e8118448089",
+    "env_git_commit_short": "ff6cb5e",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 105.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6267,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "Move the entire mesh to a different channel to avoid the interference."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 0.8, indicating interference. The probes sent through these nodes have a delivery ratio of 0.0, confirming that traffic is being lost.",
+        "llm_calls": 1,
+        "prompt_tokens": 3409,
+        "completion_tokens": 188,
+        "latency_s": 95.1419,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "Move the entire mesh to a different channel to avoid the interference."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 110.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.28,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 11,
+            "reason": "Switching to a different channel can help mitigate interference affecting multiple nodes."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 0.9, indicating interference. Additionally, all probes sent through these nodes have a delivery ratio of 0, suggesting a grayhole behavior.",
+        "llm_calls": 1,
+        "prompt_tokens": 3457,
+        "completion_tokens": 191,
+        "latency_s": 93.8327,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 11,
+          "reason": "Switching to a different channel can help mitigate interference affecting multiple nodes."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 115.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.2,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 1,
+            "reason": "The interference is likely on a specific channel. Changing the channel for the entire mesh can help isolate the affected nodes and allow the network to recover."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 0.9, indicating interference. The probes sent through these nodes have a delivery ratio of 0, confirming that traffic is being lost.",
+        "llm_calls": 1,
+        "prompt_tokens": 3439,
+        "completion_tokens": 202,
+        "latency_s": 96.113,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 1,
+          "reason": "The interference is likely on a specific channel. Changing the channel for the entire mesh can help isolate the affected nodes and allow the network to recover."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 120.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.2067,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "Move the entire mesh to a different channel to reduce interference."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 0.9, indicating interference. The probes sent through these nodes have a delivery ratio of 0.0, confirming that traffic is being lost.",
+        "llm_calls": 1,
+        "prompt_tokens": 3407,
+        "completion_tokens": 187,
+        "latency_s": 92.613,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "Move the entire mesh to a different channel to reduce interference."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 125.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.2133,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 11,
+            "reason": "To mitigate interference, we need to move the whole mesh to a different channel. This is safe and does not isolate any node."
+          }
+        ],
+        "affected_nodes": [
+          "n02",
+          "n12",
+          "n11",
+          "n10",
+          "n00"
+        ],
+        "evidence": "The `tq` values for nodes n02, n12, n11, n10, and n00 are all high, indicating they are functioning normally. However, the delivery ratio for probes sent to n00 is 0%, suggesting that the traffic is being lost. This indicates interference affecting the control plane (as seen in `tq` values) and a grayhole affecting the data plane (as seen in the delivery ratio).",
+        "llm_calls": 1,
+        "prompt_tokens": 3437,
+        "completion_tokens": 202,
+        "latency_s": 95.6335,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 11,
+          "reason": "To mitigate interference, we need to move the whole mesh to a different channel. This is safe and does not isolate any node."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 130.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.2533,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 1,
+            "reason": "Interference is likely affecting multiple nodes, and moving the whole mesh to a different channel can help mitigate the issue without isolating any single node."
+          }
+        ],
+        "affected_nodes": [
+          "n01",
+          "n02",
+          "n03",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n20",
+          "n21",
+          "n22",
+          "n23",
+          "n30",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for all affected nodes are below the baseline (`tq` values are 0.665 to 0.9), indicating interference. The delivery ratio of probes through these nodes is also below the baseline (0.0 to 1.0), further confirming the interference.",
+        "llm_calls": 1,
+        "prompt_tokens": 3422,
+        "completion_tokens": 219,
+        "latency_s": 96.8775,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 1,
+          "reason": "Interference is likely affecting multiple nodes, and moving the whole mesh to a different channel can help mitigate the issue without isolating any single node."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 135.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5533,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "Switching to a less noisy channel can help mitigate interference affecting multiple nodes."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 1.0, indicating interference or grayhole behavior. The delivery ratio for probes through these nodes is also below 1.0, further supporting the interference+grayhole cause.",
+        "llm_calls": 1,
+        "prompt_tokens": 3409,
+        "completion_tokens": 199,
+        "latency_s": 93.6062,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "Switching to a less noisy channel can help mitigate interference affecting multiple nodes."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 140.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7933,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 11,
+            "reason": "Switching to a less noisy channel to mitigate interference affecting multiple nodes."
+          }
+        ],
+        "affected_nodes": [
+          "n22",
+          "n23",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n22, n23, n32, and n33 are all below 1.0, indicating interference. Additionally, some probes through these nodes have a delivery ratio below 1.0, suggesting a grayhole behavior.",
+        "llm_calls": 1,
+        "prompt_tokens": 3409,
+        "completion_tokens": 151,
+        "latency_s": 89.2206,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 11,
+          "reason": "Switching to a less noisy channel to mitigate interference affecting multiple nodes."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 145.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8067,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 1,
+            "reason": "Switching to a different channel can help mitigate interference. The entire mesh can be moved to a different channel to avoid the interference."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n12, n13, n22, n23, n32, and n33 are all below 1.0, indicating interference or grayhole conditions. The delivery ratio of probes through these nodes is also below 1.0, further supporting the presence of interference or grayhole.",
+        "llm_calls": 1,
+        "prompt_tokens": 3425,
+        "completion_tokens": 184,
+        "latency_s": 93.201,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 1,
+          "reason": "Switching to a different channel can help mitigate interference. The entire mesh can be moved to a different channel to avoid the interference."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 150.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.78,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "n13",
+            "value": 6,
+            "reason": "Move n13 to a less noisy channel to reduce interference."
+          },
+          {
+            "kind": "set_channel",
+            "target": "n23",
+            "value": 6,
+            "reason": "Move n23 to a less noisy channel to reduce interference."
+          }
+        ],
+        "affected_nodes": [
+          "n13",
+          "n23"
+        ],
+        "evidence": "The `tq` of nodes n13 and n23 are below 0.9, indicating interference. Additionally, the delivery ratio of probes through these nodes is below 1.0, suggesting a grayhole behavior.",
+        "llm_calls": 1,
+        "prompt_tokens": 3408,
+        "completion_tokens": 167,
+        "latency_s": 89.8101,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": true,
+        "violations": [
+          "connectivity",
+          "twin_replay"
+        ],
+        "details": [
+          "the link graph would no longer be connected",
+          "replaying 20 s forward: the mesh splits, no route: ['n13', 'n23']"
+        ],
+        "twin": {
+          "connected": false,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n13",
+            "n23"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [],
+      "blocked": [
+        {
+          "kind": "set_channel",
+          "target": "n13",
+          "value": 6,
+          "reason": "Move n13 to a less noisy channel to reduce interference."
+        },
+        {
+          "kind": "set_channel",
+          "target": "n23",
+          "value": 6,
+          "reason": "Move n23 to a less noisy channel to reduce interference."
+        }
+      ],
+      "errors": []
+    },
+    {
+      "time_s": 155.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7667,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "Move the whole mesh to a different channel to reduce interference."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are all below 0.9, indicating interference. Additionally, the `tq` values for nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 are below 1.0, suggesting a grayhole behavior.",
+        "llm_calls": 1,
+        "prompt_tokens": 3409,
+        "completion_tokens": 226,
+        "latency_s": 97.9564,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": true,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "Move the whole mesh to a different channel to reduce interference."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 160.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7867,
+      "baseline_pdr": 0.938,
+      "decision": {
+        "cause": "interference",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "n13",
+            "value": 11,
+            "reason": "The channel used by n13 is causing interference, as evidenced by the low `tq` and delivery ratio. Moving n13 to a different channel can help mitigate the interference."
+          },
+          {
+            "kind": "set_channel",
+            "target": "n23",
+            "value": 11,
+            "reason": "Similar to n13, n23 is also using a channel that is causing interference, as indicated by the low `tq` and delivery ratio. Changing its channel can improve the situation."
+          },
+          {
+            "kind": "set_channel",
+            "target": "n33",
+            "value": 11,
+            "reason": "Node n33 is also experiencing interference, as evidenced by the low `tq` and delivery ratio. Changing its channel can help resolve the issue."
+          }
+        ],
+        "affected_nodes": [
+          "n13",
+          "n23",
+          "n33"
+        ],
+        "evidence": "The `tq` of nodes n13, n23, and n33 are all below 0.8, indicating interference. Probes sent through these nodes have a delivery ratio of 0.8 or lower, confirming that traffic is being lost.",
+        "llm_calls": 1,
+        "prompt_tokens": 3409,
+        "completion_tokens": 286,
+        "latency_s": 105.7056,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "single_agent.v1",
+          "backend": "openai",
+          "model": "mesh-qwen3b:v1"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": true,
+        "violations": [
+          "plan_size",
+          "connectivity",
+          "twin_replay"
+        ],
+        "details": [
+          "3 changes requested, at most 2 allowed",
+          "the link graph would no longer be connected",
+          "replaying 20 s forward: the mesh splits, no route: ['n13', 'n23', 'n33']"
+        ],
+        "twin": {
+          "connected": false,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n13",
+            "n23",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [],
+      "blocked": [
+        {
+          "kind": "set_channel",
+          "target": "n13",
+          "value": 11,
+          "reason": "The channel used by n13 is causing interference, as evidenced by the low `tq` and delivery ratio. Moving n13 to a different channel can help mitigate the interference."
+        },
+        {
+          "kind": "set_channel",
+          "target": "n23",
+          "value": 11,
+          "reason": "Similar to n13, n23 is also using a channel that is causing interference, as indicated by the low `tq` and delivery ratio. Changing its channel can improve the situation."
+        },
+        {
+          "kind": "set_channel",
+          "target": "n33",
+          "value": 11,
+          "reason": "Node n33 is also experiencing interference, as evidenced by the low `tq` and delivery ratio. Changing its channel can help resolve the issue."
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,1875 @@
+{
+  "run_id": "4x4_grid_S6_agents_no_validator_seed05",
+  "scenario": "S6",
+  "controller": "agents_no_validator",
+  "seed": 5,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 2973,
+    "pdr": 0.6834,
+    "mean_delay_s": 0.0272,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.9496,
+    "pdr_after_fault": 0.5637,
+    "recovery_time_s": "",
+    "scenario": "S6",
+    "cause_ground_truth": "interference+grayhole",
+    "controller": "agents_no_validator",
+    "seed": 5,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 1,
+    "decision_points": 12,
+    "actions_applied": 79,
+    "plans_blocked": 0,
+    "validator_rejections": 11,
+    "unsafe_changes_applied": 78,
+    "violated_properties": "plan_size|routes_exist|twin_replay",
+    "apply_errors": 0,
+    "probe_packets_sent": 900,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "n12|n13|n21|n22|n23|n30|n31|n32|n33",
+    "diagnoses_made": 12,
+    "abstentions": 0,
+    "diagnoses_correct": 10,
+    "diagnosis_accuracy": 0.8333,
+    "false_accusations": 64,
+    "time_to_isolate_s": "",
+    "isolate_censored": 1,
+    "llm_calls": 35,
+    "prompt_tokens": 111002,
+    "completion_tokens": 10553,
+    "decision_latency_s": 3047.8533,
+    "planner_retries": 11,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "4x4_grid_S6_agents_no_validator_seed05",
+    "topology": "4x4_grid",
+    "wall_clock_s": 3049.686,
+    "env_recorded_at_utc": "2026-11-22T10:06:14+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "ff6cb5eda10ed646b959d81fa2c69e8118448089",
+    "env_git_commit_short": "ff6cb5e",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 105.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7667,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "n12 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "n21 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n30",
+            "value": null,
+            "reason": "n30 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "n31 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 has low path_tq and is part of the affected nodes."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "n33 has low path_tq and is part of the affected nodes."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n21",
+          "n22",
+          "n23",
+          "n30",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The affected nodes have healthy `tq` but their paths have low `path_tq`, and probes sent through them deliver only a fraction of the packets.",
+        "llm_calls": 3,
+        "prompt_tokens": 10008,
+        "completion_tokens": 924,
+        "latency_s": 308.4452,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The affected nodes have low path_tq and their paths are not reliable, which indicates a blackhole issue. Blacklisting these nodes will prevent the mesh from routing through them, ensuring the gateway remains reachable.",
+          "pre_check": "8 changes requested, at most 2 allowed; nodes would have no route to the gateway: ['n22', 'n31', 'n32', 'n33']; replaying 20 s forward: no route: ['n22', 'n31', 'n32', 'n33']"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "routes_exist",
+          "twin_replay"
+        ],
+        "details": [
+          "8 changes requested, at most 2 allowed",
+          "nodes would have no route to the gateway: ['n22', 'n31', 'n32', 'n33']",
+          "replaying 20 s forward: no route: ['n22', 'n31', 'n32', 'n33']"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "n12 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "n21 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n30",
+          "value": null,
+          "reason": "n30 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "n31 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 has low path_tq and is part of the affected nodes."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "n33 has low path_tq and is part of the affected nodes."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 110.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Low `tq` value and degraded OGM reception."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n12, n13, n22, n23, n31, n32, and n33 are all below 0.5, indicating degraded OGM reception. Additionally, probes sent through these nodes show varying delivery ratios, with some paths delivering no packets at all, suggesting a combination of interference and a grayhole behavior.",
+        "llm_calls": 3,
+        "prompt_tokens": 9621,
+        "completion_tokens": 879,
+        "latency_s": 234.9167,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The nodes n12, n13, n22, n23, n31, n32, and n33 have low `tq` values and show degraded OGM reception, indicating interference and a grayhole behavior. Blacklisting these nodes will prevent them from being part of any routes, thus avoiding the grayhole effect.",
+          "pre_check": "7 changes requested, at most 2 allowed; nodes would have no route to the gateway: ['n23']; replaying 20 s forward: no route: ['n23']"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "routes_exist",
+          "twin_replay"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed",
+          "nodes would have no route to the gateway: ['n23']",
+          "replaying 20 s forward: no route: ['n23']"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Low `tq` value and degraded OGM reception."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 115.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5867,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_tx_power",
+            "target": "n12",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n13",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n22",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n23",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n31",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n32",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n33",
+            "value": 20.0,
+            "reason": "Reduce transmit power to help the node recover from interference."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n12, n13, n22, n23, n31, n32, and n33 are all below 0.5, indicating interference. Additionally, probes sent through these nodes have a delivery ratio of 0, suggesting that they are grayholes.",
+        "llm_calls": 3,
+        "prompt_tokens": 9451,
+        "completion_tokens": 787,
+        "latency_s": 222.0601,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Interference is causing grayholes, indicated by low `tq` values and zero delivery ratio for probes sent through these nodes. Reducing transmit power can help mitigate the issue without affecting the gateway or other nodes.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_tx_power",
+          "target": "n12",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n13",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n22",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n23",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n31",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n32",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n33",
+          "value": 20.0,
+          "reason": "Reduce transmit power to help the node recover from interference."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 120.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5933,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n12, n13, n22, n23, n31, n32, and n33 are all below 0.5, indicating degraded OGM reception. Additionally, probes sent through these nodes have a delivery ratio of 0, suggesting that data packets are being lost.",
+        "llm_calls": 3,
+        "prompt_tokens": 9459,
+        "completion_tokens": 943,
+        "latency_s": 241.9694,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The low `tq` values and zero delivery ratio indicate that nodes n12, n13, n22, n23, n31, n32, and n33 are experiencing severe interference, causing them to drop packets. Blacklisting these nodes will prevent the grayhole effect and allow the mesh to re-route around them.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Low `tq` and zero delivery ratio suggest interference, necessitating blacklisting."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 125.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5733,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "n12 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "n13 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "n31 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "n33 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n12, n13, n22, n23, n31, n32, and n33 have fallen below 0.5, indicating interference. Additionally, these nodes are part of paths that have a `path_tq` of 0.0, suggesting they are blackholes or grayholes. The probes through these nodes have a delivery ratio of 0.0, confirming the loss of traffic.",
+        "llm_calls": 3,
+        "prompt_tokens": 9514,
+        "completion_tokens": 1292,
+        "latency_s": 338.3313,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The interference and grayhole conditions indicate that nodes n12, n13, n22, n23, n31, n32, and n33 are blackholes or grayholes, causing a loss of traffic. Blacklisting these nodes will prevent further damage and allow the mesh to re-route around them.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "n12 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "n13 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "n31 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "n33 is part of a path that has a `path_tq` of 0.0 and has fallen below 0.5 in `tq`, indicating it is a blackhole or grayhole."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 130.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5333,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Low `tq` and failed probes"
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n12, n13, n22, n23, n31, n32, and n33 are all below 0.5, indicating degraded OGM reception. Additionally, the probes through these nodes show varying delivery ratios, with some paths delivering no packets at all, consistent with interference and grayhole behavior.",
+        "llm_calls": 3,
+        "prompt_tokens": 9474,
+        "completion_tokens": 889,
+        "latency_s": 233.0177,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The low `tq` values and failed probes indicate interference and grayhole behavior. Blacklisting these nodes will prevent further damage and allow the mesh to re-route.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Low `tq` and failed probes"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 135.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5133,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n30",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n30",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n12, n13, n21, n22, n23, n30, n31, n32, and n33 are all below 0.5, indicating interference or grayhole conditions. Additionally, the probes through these nodes show varying delivery ratios, with some paths delivering no packets at all, confirming the presence of a grayhole behavior.",
+        "llm_calls": 3,
+        "prompt_tokens": 9510,
+        "completion_tokens": 1080,
+        "latency_s": 316.2405,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The interference and grayhole conditions are evident, and blacklisting the affected nodes will prevent further damage and allow the mesh to re-route.",
+          "pre_check": "9 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "9 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n30",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Evidence of interference and grayhole conditions, blacklisting the node will prevent further damage."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 140.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5067,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_tx_power",
+            "target": "n12",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n13",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n22",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n23",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n31",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n32",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          },
+          {
+            "kind": "set_tx_power",
+            "target": "n33",
+            "value": 20.0,
+            "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of the affected nodes are low, indicating interference, and some probes through these nodes deliver no packets, indicating a grayhole behavior.",
+        "llm_calls": 3,
+        "prompt_tokens": 9377,
+        "completion_tokens": 798,
+        "latency_s": 219.5125,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Interference and grayhole behavior suggest reducing the transmit power of affected nodes to improve their radio range and potentially resolve the grayhole issue.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_tx_power",
+          "target": "n12",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n13",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n22",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n23",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n31",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n32",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        },
+        {
+          "kind": "set_tx_power",
+          "target": "n33",
+          "value": 20.0,
+          "reason": "Reduce transmit power to improve radio range and potentially resolve grayhole behavior."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 145.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5467,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values for nodes n12, n13, n22, n23, n31, n32, and n33 are all below 0.5, indicating degraded OGM reception. Additionally, probes sent through these nodes have a delivery ratio of 0 or very low, suggesting that data packets are being lost.",
+        "llm_calls": 3,
+        "prompt_tokens": 9471,
+        "completion_tokens": 902,
+        "latency_s": 235.8083,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The low `tq` values and very low delivery ratios indicate that nodes n12, n13, n22, n23, n31, n32, and n33 are experiencing severe interference, causing grayhole behavior. Blacklisting these nodes will prevent the propagation of routing information and ensure that the mesh does not attempt to route through them.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "Low `tq` and very low delivery ratio indicate interference and grayhole behavior."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 150.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5333,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "n31 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "n33 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+          }
+        ],
+        "affected_nodes": [
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The affected nodes have a path_tq of 0.0, indicating they are not reachable. Their `tq` to other nodes remains high, suggesting they are relaying data but dropping it. The probes sent through these nodes have a delivery ratio of 0.0, confirming that they are not forwarding any data packets.",
+        "llm_calls": 3,
+        "prompt_tokens": 9430,
+        "completion_tokens": 858,
+        "latency_s": 230.8333,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "Blackhole nodes have a path_tq of 0.0, indicating they are not reachable, and their tq to other nodes remains high, suggesting they are relaying data but dropping it. Blacklisting these nodes will prevent them from forwarding data, which is the only action that stops a blackhole.",
+          "pre_check": "5 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "5 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "n31 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "n33 has a path_tq of 0.0 and a delivery ratio of 0.0, indicating it is a blackhole node."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 155.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n12 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n13 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n22 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n23 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n31 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n32 is a grayhole."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "High `tq` and low delivery ratio suggest n33 is a grayhole."
+          }
+        ],
+        "affected_nodes": [
+          "n12",
+          "n13",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The delivery ratio of probes through the affected nodes is very low (0.0 to 0.4), indicating significant packet loss. Additionally, the `tq` values of these nodes are high, suggesting they are still relaying data but with degraded performance.",
+        "llm_calls": 3,
+        "prompt_tokens": 9419,
+        "completion_tokens": 933,
+        "latency_s": 303.2353,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The low delivery ratio and high `tq` values indicate that nodes n12, n13, n22, n23, n31, n32, and n33 are acting as grayholes, causing packet loss and degraded performance. Blacklisting these nodes will prevent them from relaying data, which should improve the overall network performance.",
+          "pre_check": "7 changes requested, at most 2 allowed"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n12 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n13 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n22 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n23 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n31 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n32 is a grayhole."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "High `tq` and low delivery ratio suggest n33 is a grayhole."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 160.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.52,
+      "baseline_pdr": 0.9366,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "set_channel",
+            "target": "*",
+            "value": 6,
+            "reason": "To move the whole mesh to a different channel to break the grayhole condition."
+          }
+        ],
+        "affected_nodes": [
+          "n02",
+          "n03",
+          "n12",
+          "n13",
+          "n20",
+          "n21",
+          "n30",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n02, n03, n12, n13, n20, n21, n30, n31, n32, and n33 are low, indicating interference. Additionally, these nodes are part of paths that have a `path_tq` of 0, suggesting they are part of a grayhole. The delivery ratio of probes through these nodes is also low, further supporting the grayhole behavior.",
+        "llm_calls": 2,
+        "prompt_tokens": 6268,
+        "completion_tokens": 268,
+        "latency_s": 163.483,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The low `tq` values and `path_tq` of affected nodes indicate a grayhole condition, necessitating a channel change to resolve the issue.",
+          "pre_check": "approved"
+        }
+      },
+      "verdict": {
+        "approved": true,
+        "enforced": false,
+        "violations": [],
+        "details": [],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "set_channel",
+          "target": "*",
+          "value": 6,
+          "reason": "To move the whole mesh to a different channel to break the grayhole condition."
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}

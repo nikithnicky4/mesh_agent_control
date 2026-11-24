@@ -1,0 +1,254 @@
+{
+  "generated_at_utc": "2026-11-24T01:52:23+00:00",
+  "runs_loaded": 413,
+  "topology": "4x4_grid",
+  "models": [
+    "mesh-qwen3b:v1"
+  ],
+  "git_commits": [
+    "ff6cb5e"
+  ],
+  "alpha": 0.05,
+  "hypotheses": [
+    {
+      "id": "H1",
+      "verdict": "supported",
+      "question": "agents vs rules, S6, diagnosis accuracy (agents higher)",
+      "rule": "family of 1 test; no correction needed (section 5)",
+      "counts": {
+        "supported": 1,
+        "not supported": 0,
+        "refuted": 0
+      },
+      "comparisons": [
+        {
+          "name": "S6 agents vs rules",
+          "median_a": 0.8333,
+          "median_b": 0.0,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 100.0,
+          "p": 8.511932002397415e-05,
+          "p_adjusted": null,
+          "method": "normal approximation, tie-corrected",
+          "a12": 1.0,
+          "effect": "large",
+          "verdict": "supported"
+        }
+      ],
+      "notes": [
+        "false accusations on S6, agents: total 26 over 10 runs (median 2)",
+        "false accusations on S6, rules: total 0 over 10 runs (median 0)"
+      ]
+    },
+    {
+      "id": "H2",
+      "verdict": "refuted",
+      "question": "agents vs fixed and vs rules, S1-S5, recovery time (agents lower)",
+      "rule": "family of 10 tests, Holm within the family; combined by A9 (6 of 10)",
+      "counts": {
+        "supported": 0,
+        "not supported": 2,
+        "refuted": 7
+      },
+      "comparisons": [
+        {
+          "name": "S1 agents vs fixed",
+          "median_a": 5.0,
+          "median_b": 5.0,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 50.0,
+          "p": 1.0,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.5,
+          "effect": "negligible",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S3 agents vs fixed",
+          "median_a": 5.0,
+          "median_b": 5.0,
+          "n_a": 9,
+          "n_b": 9,
+          "u": 40.5,
+          "p": 1.0,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.5,
+          "effect": "negligible",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S4 agents vs fixed",
+          "median_a": 140.0,
+          "median_b": 35.0,
+          "n_a": 5,
+          "n_b": 3,
+          "u": 10.0,
+          "p": 0.5461676346267483,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.6666666666666666,
+          "effect": "medium",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S5 agents vs fixed",
+          "median_a": 40.0,
+          "median_b": 47.5,
+          "n_a": 7,
+          "n_b": 10,
+          "u": 29.5,
+          "p": 0.623664534583289,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.42142857142857143,
+          "effect": "small",
+          "verdict": "not supported"
+        },
+        {
+          "name": "S1 agents vs rules",
+          "median_a": 5.0,
+          "median_b": 5.0,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 50.0,
+          "p": 1.0,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.5,
+          "effect": "negligible",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S2 agents vs rules",
+          "median_a": 27.5,
+          "median_b": 12.5,
+          "n_a": 8,
+          "n_b": 10,
+          "u": 61.0,
+          "p": 0.064832333197824,
+          "p_adjusted": 0.518658665582592,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.7625,
+          "effect": "large",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S3 agents vs rules",
+          "median_a": 5.0,
+          "median_b": 5.0,
+          "n_a": 9,
+          "n_b": 9,
+          "u": 40.5,
+          "p": 1.0,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.5,
+          "effect": "negligible",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S4 agents vs rules",
+          "median_a": 140.0,
+          "median_b": 10.0,
+          "n_a": 5,
+          "n_b": 10,
+          "u": 44.5,
+          "p": 0.018333094498185876,
+          "p_adjusted": 0.16499785048367288,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.89,
+          "effect": "large",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S5 agents vs rules",
+          "median_a": 40.0,
+          "median_b": 47.5,
+          "n_a": 7,
+          "n_b": 10,
+          "u": 31.5,
+          "p": 0.7684537629331212,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.45,
+          "effect": "negligible",
+          "verdict": "not supported"
+        }
+      ],
+      "notes": [
+        "H2 S2 agents vs fixed: not evaluated (8 vs 0 runs available)",
+        "A9 assumes 10 comparisons; 9 were evaluable, so the 6-of-10 thresholds are reported against an incomplete family",
+        "amendment A8: S1 and S3 wake a controller in only 2-3 runs of 10, so these 4 comparisons sit near the trigger floor and a null result in them says nothing about the agents",
+        "S2: 2 of 10 agents runs censored at 200 s",
+        "S3: 1 of 10 agents runs censored at 200 s",
+        "S4: 4 of 9 agents runs censored at 200 s",
+        "S5: 1 of 8 agents runs censored at 200 s"
+      ]
+    },
+    {
+      "id": "H3",
+      "verdict": "not evaluated",
+      "question": "agents vs rules, S4 and S5, time to isolate (agents lower) plus zero false accusations in the negative control",
+      "rule": "family of 2 tests, Holm within the family; plus a categorical condition",
+      "counts": {
+        "supported": 0,
+        "not supported": 0,
+        "refuted": 0
+      },
+      "comparisons": [],
+      "notes": [
+        "H3 S4 agents vs rules: not evaluated (0 vs 10 runs available)",
+        "H3 S5 agents vs rules: not evaluated (0 vs 5 runs available)",
+        "negative control: 0 false accusations across 10 agents runs with no fault -- condition met"
+      ]
+    },
+    {
+      "id": "H4",
+      "verdict": "supported",
+      "question": "agents vs agents_no_validator, S1-S6 pooled: unsafe changes applied (agents lower) and PDR (agents higher)",
+      "rule": "family of 2 tests, Holm within the family; both must hold for 'supported'",
+      "counts": {
+        "supported": 2,
+        "not supported": 0,
+        "refuted": 0
+      },
+      "comparisons": [
+        {
+          "name": "unsafe changes applied, S1-S6 pooled",
+          "median_a": 0.0,
+          "median_b": 32.0,
+          "n_a": 57,
+          "n_b": 56,
+          "u": 456.0,
+          "p": 1.9095836023552692e-14,
+          "p_adjusted": 3.8191672047105385e-14,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.14285714285714285,
+          "effect": "large",
+          "verdict": "supported"
+        },
+        {
+          "name": "PDR, S1-S6 pooled",
+          "median_a": 0.8832,
+          "median_b": 0.8130999999999999,
+          "n_a": 57,
+          "n_b": 56,
+          "u": 2158.5,
+          "p": 0.0012487899486814946,
+          "p_adjusted": 0.0012487899486814946,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.6762218045112782,
+          "effect": "medium",
+          "verdict": "supported"
+        }
+      ],
+      "notes": [
+        "plans blocked by the validator with enforcement on: 255 across 57 runs"
+      ]
+    }
+  ]
+}

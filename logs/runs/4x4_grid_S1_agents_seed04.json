@@ -1,0 +1,267 @@
+{
+  "run_id": "4x4_grid_S1_agents_seed04",
+  "scenario": "S1",
+  "controller": "agents",
+  "seed": 4,
+  "row": {
+    "packets_sent": 4150,
+    "packets_delivered": 3857,
+    "pdr": 0.9294,
+    "mean_delay_s": 0.0352,
+    "ogm_transmissions": 4600,
+    "control_overhead_bytes": 239200,
+    "overhead_ratio": 0.1012,
+    "pdr_before_fault": 0.9459,
+    "pdr_after_fault": 0.9214,
+    "recovery_time_s": 5.0,
+    "scenario": "S1",
+    "cause_ground_truth": "failure",
+    "controller": "agents",
+    "seed": 4,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 0,
+    "decision_points": 1,
+    "actions_applied": 0,
+    "plans_blocked": 1,
+    "validator_rejections": 1,
+    "unsafe_changes_applied": 0,
+    "violated_properties": "plan_size|routes_exist|twin_replay",
+    "apply_errors": 0,
+    "probe_packets_sent": 75,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "",
+    "diagnoses_made": 1,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": 0.0,
+    "false_accusations": 0,
+    "time_to_isolate_s": "",
+    "isolate_censored": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 10469,
+    "completion_tokens": 1501,
+    "decision_latency_s": 379.4254,
+    "planner_retries": 1,
+    "malformed_answers": 0,
+    "validator_enforced": 1,
+    "run_id": "4x4_grid_S1_agents_seed04",
+    "topology": "4x4_grid",
+    "wall_clock_s": 379.918,
+    "env_recorded_at_utc": "2026-11-23T02:02:15+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "ff6cb5eda10ed646b959d81fa2c69e8118448089",
+    "env_git_commit_short": "ff6cb5e",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 105.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8414,
+      "baseline_pdr": 0.9394,
+      "decision": {
+        "cause": "interference+grayhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n11",
+            "value": null,
+            "reason": "n11 has a `tq` of 0.5 and a `path_tq` of 0.6, suggesting it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "n12 has a `tq` of 0.4 and a `path_tq` of 0.797, indicating it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "n13 has a `tq` of 0.9 and a `path_tq` of 0.739, suggesting it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "n21 has a `tq` of 1.0 and a `path_tq` of 0.886, indicating it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "n22 has a `tq` of 1.0 and a `path_tq` of 0.834, suggesting it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "n23 has a `tq` of 1.0 and a `path_tq` of 0.785, indicating it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n31",
+            "value": null,
+            "reason": "n31 has a `tq` of 1.0 and a `path_tq` of 0.834, suggesting it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n32",
+            "value": null,
+            "reason": "n32 has a `tq` of 1.0 and a `path_tq` of 0.785, indicating it is part of a failing path."
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "n33 has a `tq` of 0.9 and a `path_tq` of 0.665, suggesting it is part of a failing path."
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n13",
+          "n21",
+          "n22",
+          "n23",
+          "n31",
+          "n32",
+          "n33"
+        ],
+        "evidence": "The `tq` values of nodes n11, n12, n13, n21, n22, n23, n31, n32, and n33 have fallen below 0.5, indicating interference. Additionally, these nodes have a `path_tq` of 0.6, 0.797, 0.739, 0.886, 0.834, 0.785, 0.834, 0.785, and 0.665 respectively, suggesting they are part of failing paths. Probes sent through these nodes have a delivery ratio of 0.8, 1.0, 1.0, 0.8, 1.0, 1.0, 1.0, 1.0, and 0.6, indica",
+        "llm_calls": 3,
+        "prompt_tokens": 10469,
+        "completion_tokens": 1501,
+        "latency_s": 379.4254,
+        "retries": 1,
+        "malformed_answers": 0,
+        "notes": {
+          "monitor": {
+            "prompt_version": "monitor.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "planner": {
+            "prompt_version": "planner.v1",
+            "backend": "openai",
+            "model": "mesh-qwen3b:v1"
+          },
+          "rationale": "The interference is affecting multiple nodes, causing them to have low `tq` and high `path_tq`, indicating they are part of failing paths. Blacklisting these nodes will prevent the propagation of bad routes and improve overall network stability.",
+          "pre_check": "9 changes requested, at most 2 allowed; nodes would have no route to the gateway: ['n22', 'n23', 'n32', 'n33']; replaying 20 s forward: no route: ['n02', 'n03', 'n12', 'n13', 'n22', 'n23', 'n32', 'n33']"
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": true,
+        "violations": [
+          "plan_size",
+          "routes_exist",
+          "twin_replay"
+        ],
+        "details": [
+          "9 changes requested, at most 2 allowed",
+          "nodes would have no route to the gateway: ['n22', 'n23', 'n32', 'n33']",
+          "replaying 20 s forward: no route: ['n02', 'n03', 'n12', 'n13', 'n22', 'n23', 'n32', 'n33']"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [
+            "n22",
+            "n23",
+            "n32",
+            "n33",
+            "n02",
+            "n03",
+            "n12",
+            "n13"
+          ],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [],
+      "blocked": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n11",
+          "value": null,
+          "reason": "n11 has a `tq` of 0.5 and a `path_tq` of 0.6, suggesting it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "n12 has a `tq` of 0.4 and a `path_tq` of 0.797, indicating it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "n13 has a `tq` of 0.9 and a `path_tq` of 0.739, suggesting it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "n21 has a `tq` of 1.0 and a `path_tq` of 0.886, indicating it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "n22 has a `tq` of 1.0 and a `path_tq` of 0.834, suggesting it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "n23 has a `tq` of 1.0 and a `path_tq` of 0.785, indicating it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n31",
+          "value": null,
+          "reason": "n31 has a `tq` of 1.0 and a `path_tq` of 0.834, suggesting it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n32",
+          "value": null,
+          "reason": "n32 has a `tq` of 1.0 and a `path_tq` of 0.785, indicating it is part of a failing path."
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "n33 has a `tq` of 0.9 and a `path_tq` of 0.665, suggesting it is part of a failing path."
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
