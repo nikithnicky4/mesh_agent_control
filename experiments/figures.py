@@ -193,14 +193,18 @@ def figure_recovery(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOG
     for index, controller in enumerate(present):
         style = SERIES[controller]
         positions, data = [], []
+        flat: list[tuple[float, float]] = []
         for slot, scenario in enumerate(H2_SCENARIOS):
             values = runs.values(
                 "recovery_time_s", controller=controller, scenario=scenario, topology=topology
             )
             if not values:
                 continue
-            positions.append(slot + (index - (len(present) - 1) / 2) * width)
+            position = slot + (index - (len(present) - 1) / 2) * width
+            positions.append(position)
             data.append(values)
+            if min(values) == max(values):
+                flat.append((position, values[0]))
         if not data:
             continue
         boxes = axes.boxplot(
@@ -225,6 +229,20 @@ def figure_recovery(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOG
             patch.set_linewidth(1.0)
             if style.hatch:
                 patch.set_hatch(style.hatch)
+        # A cell in which every run came out identical -- in practice, every run
+        # censored at the maximum -- has zero spread, so its box collapses to a line
+        # one pixel high and effectively disappears. It is drawn explicitly instead:
+        # "this arm never recovered, in any run" is the strongest statement the panel
+        # makes, and it must not be the faintest mark on it.
+        for position, value in flat:
+            axes.plot(
+                [position - width * 0.41, position + width * 0.41],
+                [value, value],
+                color=style.color,
+                linewidth=3.4,
+                solid_capstyle="butt",
+                zorder=3,
+            )
 
     censored_notes = []
     for slot, scenario in enumerate(H2_SCENARIOS):
@@ -236,7 +254,7 @@ def figure_recovery(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOG
     for slot, count, total in censored_notes:
         if count:
             axes.annotate(
-                f"{count}/{total}\ncensored",
+                f"agents {count}/{total}\ncensored",
                 xy=(slot, 0.98),
                 xycoords=("data", "axes fraction"),
                 ha="center",
