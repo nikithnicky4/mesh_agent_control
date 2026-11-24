@@ -1,6 +1,58 @@
 {
-  "generated_at_utc": "2026-11-24T08:47:47+00:00",
+  "generated_at_utc": "2026-11-24T08:55:24+00:00",
   "runs_loaded": 413,
+  "runs_attempted": 420,
+  "runs_incomplete": [
+    {
+      "run_id": "4x4_grid_S4_agents_seed06",
+      "scenario": "S4",
+      "controller": "agents",
+      "seed": 6,
+      "error": "KeyError: \"unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'\""
+    },
+    {
+      "run_id": "4x4_grid_S5_agents_seed05",
+      "scenario": "S5",
+      "controller": "agents",
+      "seed": 5,
+      "error": "KeyError: \"unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'\""
+    },
+    {
+      "run_id": "4x4_grid_S5_agents_seed07",
+      "scenario": "S5",
+      "controller": "agents",
+      "seed": 7,
+      "error": "KeyError: \"unknown node id: '1'\""
+    },
+    {
+      "run_id": "4x4_grid_S4_agents_no_validator_seed01",
+      "scenario": "S4",
+      "controller": "agents_no_validator",
+      "seed": 1,
+      "error": "KeyError: \"unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'\""
+    },
+    {
+      "run_id": "4x4_grid_S4_agents_no_validator_seed06",
+      "scenario": "S4",
+      "controller": "agents_no_validator",
+      "seed": 6,
+      "error": "KeyError: \"unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'\""
+    },
+    {
+      "run_id": "4x4_grid_S4_agents_no_validator_seed07",
+      "scenario": "S4",
+      "controller": "agents_no_validator",
+      "seed": 7,
+      "error": "KeyError: \"unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'\""
+    },
+    {
+      "run_id": "4x4_grid_S6_agents_no_validator_seed03",
+      "scenario": "S6",
+      "controller": "agents_no_validator",
+      "seed": 3,
+      "error": "KeyError: \"unknown node id: 'n13,n20,n21,n22,n23,n30,n31,n32,n33'\""
+    }
+  ],
   "topology": "4x4_grid",
   "models": [
     "mesh-qwen3b:v1"

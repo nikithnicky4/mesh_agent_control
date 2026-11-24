@@ -505,6 +505,102 @@ code being brought into line with text that was frozen on 2026-11-12. It is reco
 rather than in preregistration section 9 for that reason: section 9 is for design changes,
 and no design decision was made on 2026-11-24.
 
+## Runs that did not complete, and malformed planner output
+
+7 of the 420 attempted runs raised an exception and produced no row. All 7 are LLM-driven
+pipeline arms, all 7 are in the attack and overlap scenarios, and none of the 210 runs of
+the three non-LLM arms failed:
+
+| controller | attempted | failed | share |
+|---|---|---|---|
+| `fixed`, `rules`, `best_static` | 70 each | 0 | 0 % |
+| `single_agent` | 70 | 0 | 0 % |
+| `agents` | 70 | 3 | 4.3 % |
+| `agents_no_validator` | 70 | 4 | 5.7 % |
+
+**One cause, in the planner's output.** Every one of the 7 ended in
+`KeyError: unknown node id`. In 6 of them the planner put a *list* of node ids into the
+`target` field, which takes exactly one: `'n11,n12,n13,n21,n22,n23,n31,n32,n33'`. In the
+seventh it put `'1'`. The prompt log of the run before each crash shows the model naming
+each node in its own action correctly, then collapsing all of them into a single action
+with a comma-joined target when it was asked again. 4 of the 7 crashed on the retry that
+follows a validator rejection (A4), 3 on the first planner call.
+
+**Why it was fatal rather than counted.** `actions_from_dicts` validates the action
+*kind* against the menu enum and drops anything outside it, which is why no run ever
+applied an invented action type: across the 1 775 planner calls of the runs that
+completed, **0** off-menu action kinds got through. The `target` field had no equivalent check: `Action.targets()` returns
+it verbatim and `bounded_value` then calls `MeshNetwork.node()` on it unguarded, which
+raises. The later `apply_action` *does* catch `KeyError` and records an apply error, so
+the same bad target one stage downstream would have been counted instead of fatal. The
+asymmetry is the bug: **the action type was constrained and the action target was not.**
+
+**They are reported, not re-run.** The preregistration has no rule for a crashed run; see
+the next subsection. The runner is resumable and skips runs whose CSV exists, so
+re-running the batch would have retried exactly these 7 and nothing else. They are not a
+random sample -- they are the runs in which the planner's output was worst -- so filling
+them in after the verdicts were known would condition the sample on the outcome. The
+affected cells therefore carry n = 9 (S4 `agents`, S4 `agents_no_validator`) or n = 8
+(S5 `agents`) instead of 10, and `experiments/analyze.py` prints the count, the per-arm
+share and the error of every one of them in section 3 of `results/analysis/results.md`,
+generated from `results/raw/manifest.jsonl` rather than typed by hand.
+
+**Which way the missing runs push.** Omitting them is conservative *for the agents*, not
+against them. In each one the planner had just produced an unusable plan, so a completed
+version would most plausibly have ended in a censored recovery and a censored isolation —
+the maximum on both metrics. The two refutations are therefore, if anything, understated,
+and the 7 missing runs cannot have manufactured them. Nothing is imputed on the strength
+of that reasoning: an argument about direction is not a measurement, and section 3
+censors runs that ran, not runs that never produced a row.
+
+**Malformed answers that were survived.** Separately from the 7 crashes, the planner
+returned something that could not be parsed as JSON 4 times in `agents` and 5 times in
+`agents_no_validator`, and never in `single_agent`. Those 9 were caught: the run records
+`malformed = True`, substitutes `no_action` and continues, so they cost a decision instead
+of ending a run.
+
+The denominators, over S1-S6: 2 557 LLM calls in total, of which 1 775 were planner calls
+(351 + 431 invocations of the two pipeline arms, plus 279 and 363 validator-rejection
+retries, plus `single_agent`'s 351 combined calls). The implied invocation counts match
+the recorded `decision_points` exactly, which is the arithmetic check that A4's call
+accounting held in practice.
+
+So **16 planner answers were unusable at this model size**: 9 that could not be parsed,
+survived, and 7 that parsed cleanly but named a target that does not exist, each of which
+ended its run. That is the result, and it is reported under RQ4 rather than treated as
+noise. Note that the 7 crashed runs wrote no row, so their own calls are not inside the
+1 775 — the rate cannot be stated as a clean fraction of one denominator, and is not.
+
+## What the preregistration says about a run that does not complete
+
+**It says nothing.** There is no rule for a crashed or incomplete run anywhere in
+sections 1-8 or in amendments A1-A10. The only exclusion rule in the document is section
+8's, and it covers the pilot: "Pilot runs are written to `results/raw/pilot/` and are
+excluded from all analyses." Nothing authorises excluding, replacing or re-running a
+confirmatory run, and nothing sets a minimum n per cell.
+
+Three things in the document nevertheless bear on it:
+
+1. **The freeze rule** (header): "Design changes are allowed after the pilot (section 8)
+   and **never after the main runs begin**." Deciding now whether to re-run the 7 would be
+   a design decision taken with the verdicts already known — precisely what the freeze
+   rule forbids, and precisely what amendments A9 and A10 were filed early to avoid.
+2. **Section 4's resumability**: "the runner is resumable (a run whose CSV exists is
+   skipped)". This is what makes a selective re-run a single command, and therefore what
+   makes the restraint necessary rather than automatic.
+3. **Section 3's treatment of absence**, twice over: a fault run with no diagnosis "scores
+   **0.0** (failing to diagnose is not neutral)", and a run that never recovers "is
+   recorded as the maximum possible value". The preregistration's consistent position is
+   that a controller's failure to act is an outcome of that controller, not missing data.
+   A crashed run is the same kind of event one level up — the arm failed to produce a
+   usable decision at all — so it is reported as a result of the arm.
+
+The gap is recorded here and in `docs/threats-to-validity.md` rather than closed by an
+amendment, because any rule written now would be written knowing which runs failed and
+which hypotheses they touch. For the decentralised work (`docs/decentralised-plan.md`) the
+rule is preregistered *before* the runs: a run that raises is recorded as a failure of its
+arm, re-run never, and the per-arm crash rate is a reported metric.
+
 ## Figures
 
 Figures were produced with matplotlib at 200 dpi. The categorical palette was checked

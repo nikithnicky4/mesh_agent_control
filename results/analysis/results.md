@@ -1,6 +1,6 @@
 # Results
 
-Generated 2026-11-24T08:47:47Z from 413 runs.
+Generated 2026-11-24T08:55:24Z from 413 runs.
 Confirmatory topology `4x4_grid`; model(s) ['mesh-qwen3b:v1']; code ['ff6cb5e'].
 
 Every verdict below applies the three conditions of preregistration section 2
@@ -423,7 +423,35 @@ is called "better" or "faster" without its test and effect size beside it.
 | N0 | agents_no_validator | 10 | 0 | 0 | 0 | 0 | 0 |
 | N0 | single_agent | 10 | 0 | 0 | 0 | 0 | 0 |
 
-## 3. LLM cost per arm (S1-S6)
+## 3. Runs that did not complete
+
+7 of 420 attempted runs raised an
+exception and produced no row. A crashed run is a result of its arm, not a
+gap in the data: it is a run in which the controller never produced a usable
+decision. None was re-run -- the preregistration has no rule for that, and
+the freeze rule forbids adding one once the results are known -- so the
+affected cells carry a reduced n, reported with every median above.
+
+| controller | attempted | failed | share |
+|---|---|---|---|
+| fixed | 70 | 0 | 0.0% |
+| rules | 70 | 0 | 0.0% |
+| best_static | 70 | 0 | 0.0% |
+| agents | 70 | 3 | 4.3% |
+| agents_no_validator | 70 | 4 | 5.7% |
+| single_agent | 70 | 0 | 0.0% |
+
+| run_id | scenario | controller | seed | error |
+|---|---|---|---|---|
+| 4x4_grid_S4_agents_seed06 | S4 | agents | 6 | KeyError: "unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'" |
+| 4x4_grid_S5_agents_seed05 | S5 | agents | 5 | KeyError: "unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'" |
+| 4x4_grid_S5_agents_seed07 | S5 | agents | 7 | KeyError: "unknown node id: '1'" |
+| 4x4_grid_S4_agents_no_validator_seed01 | S4 | agents_no_validator | 1 | KeyError: "unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'" |
+| 4x4_grid_S4_agents_no_validator_seed06 | S4 | agents_no_validator | 6 | KeyError: "unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'" |
+| 4x4_grid_S4_agents_no_validator_seed07 | S4 | agents_no_validator | 7 | KeyError: "unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'" |
+| 4x4_grid_S6_agents_no_validator_seed03 | S6 | agents_no_validator | 3 | KeyError: "unknown node id: 'n13,n20,n21,n22,n23,n30,n31,n32,n33'" |
+
+## 4. LLM cost per arm (S1-S6)
 
 | controller | runs | llm_calls_total | llm_calls_median | prompt_tokens_total | completion_tokens_total | decision_latency_s_median | planner_retries_total | malformed_answers_total | actions_applied_total |
 |---|---|---|---|---|---|---|---|---|---|
@@ -434,13 +462,13 @@ is called "better" or "faster" without its test and effect size beside it.
 | agents_no_validator | 56 | 1225 | 32 | 3.95502e+06 | 266722 | 2274.75 | 363 | 5 | 1722 |
 | single_agent | 60 | 351 | 3 | 1.19999e+06 | 65991 | 282.222 | 0 | 0 | 302 |
 
-## 4. Exploratory (section 7) -- reported, never confirmatory
+## 5. Exploratory (section 7) -- reported, never confirmatory
 
 - single_agent vs agents, pdr, S1-S6 pooled: median 0.8833 (range 0.7025-0.9425, IQR 0.086425) vs median 0.8832 (range 0.6938-0.9393, IQR 0.0788); U=1794, p=0.6489 [normal approximation, tie-corrected], A12=0.525 (negligible) -> not supported
 - single_agent vs agents, diagnosis_accuracy, S1-S6 pooled: median 0 (range 0-1, IQR 0.35415) vs median 0 (range 0-1, IQR 0.5); U=1604.5, p=0.4874 [normal approximation, tie-corrected], A12=0.469 (negligible) -> refuted
 - single_agent vs agents, llm_calls, S1-S6 pooled: median 3 (range 0-12, IQR 11.25) vs median 17 (range 0-36, IQR 33); U=1062, p=0.0003525 [normal approximation, tie-corrected], A12=0.311 (medium) -> supported
 
-## 5. Generalisation to other topologies (section 4) -- direction only
+## 6. Generalisation to other topologies (section 4) -- direction only
 
 _no rows_
 

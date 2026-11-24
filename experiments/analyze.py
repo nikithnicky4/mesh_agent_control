@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -127,6 +128,83 @@ def is_censored(row: dict[str, str], metric: str) -> bool:
     if flag is None:
         return False
     return (_float(row.get(flag)) or 0.0) > 0.0
+
+
+#: ``{topology}_{scenario}_{controller}_seed{NN}``, the id every run is written under.
+RUN_ID = re.compile(r"^(?P<topology>.+)_(?P<scenario>S\d|N0)_(?P<controller>.+)_seed(?P<seed>\d+)$")
+
+
+def load_manifest(path: Path) -> list[dict[str, object]]:
+    """Every line of the runner's ``manifest.jsonl``, or ``[]`` if there is none.
+
+    The manifest is the only record of a run that produced **no** CSV, so it is the only
+    place an incomplete run can be counted. Rows are de-duplicated on ``run_id``, keeping
+    the last, because a resumed batch appends.
+    """
+    if path.is_file():
+        candidate = path
+    else:
+        candidate = path / "manifest.jsonl"
+        if not candidate.is_file():
+            candidate = path.parent / "manifest.jsonl"
+    if not candidate.is_file():
+        return []
+    seen: dict[str, dict[str, object]] = {}
+    for line in candidate.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        run_id = str(entry.get("run_id", ""))
+        if run_id:
+            seen[run_id] = entry
+    return list(seen.values())
+
+
+def incomplete_runs(
+    manifest: Sequence[dict[str, object]], topology: str = PRIMARY_TOPOLOGY
+) -> list[dict[str, object]]:
+    """The runs that were attempted and produced no row, one record each.
+
+    A crashed run is a result, not a gap in the data: it is a run in which an arm failed
+    to produce a decision at all. It cannot enter a metric -- there is no run to measure
+    -- so it is reported separately, with the error that ended it, and the affected cell
+    carries its reduced n. The preregistration has no rule for re-running these, and the
+    freeze rule forbids inventing one after the results are known, so none were re-run.
+    """
+    out: list[dict[str, object]] = []
+    for entry in manifest:
+        if str(entry.get("status", "ok")) == "ok":
+            continue
+        match = RUN_ID.match(str(entry.get("run_id", "")))
+        if match is None or match["topology"] != topology:
+            continue
+        out.append(
+            {
+                "run_id": entry.get("run_id", ""),
+                "scenario": match["scenario"],
+                "controller": match["controller"],
+                "seed": int(match["seed"]),
+                "error": str(entry.get("error", "")).strip(),
+            }
+        )
+    return sorted(out, key=lambda r: (str(r["controller"]), str(r["scenario"]), r["seed"]))
+
+
+def attempted_runs(
+    manifest: Sequence[dict[str, object]], topology: str = PRIMARY_TOPOLOGY
+) -> dict[str, int]:
+    """How many runs were *attempted* per controller, completed or not."""
+    out: dict[str, int] = {}
+    for entry in manifest:
+        match = RUN_ID.match(str(entry.get("run_id", "")))
+        if match is None or match["topology"] != topology:
+            continue
+        out[match["controller"]] = out.get(match["controller"], 0) + 1
+    return out
 
 
 def numbers(rows: Iterable[dict[str, str]], metric: str) -> list[float]:
@@ -680,7 +758,12 @@ def write_csv(path: Path, rows: Sequence[dict[str, object]]) -> None:
         writer.writerows(rows)
 
 
-def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) -> list[str]:
+def report_lines(
+    runs: RunSet,
+    hypotheses: Sequence[Hypothesis],
+    topology: str,
+    manifest: Sequence[dict[str, object]] = (),
+) -> list[str]:
     """The whole analysis as Markdown: the source for the paper's Results section."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     lines = [
@@ -735,7 +818,58 @@ def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) 
             ["scenario", "controller", "n", "censored", "median", "min", "max", "iqr"],
         )
 
-    lines += ["## 3. LLM cost per arm (S1-S6)", ""]
+    lines += ["## 3. Runs that did not complete", ""]
+    incomplete = incomplete_runs(manifest, topology)
+    attempted = attempted_runs(manifest, topology)
+    if not manifest:
+        lines += ["_no manifest found, so incomplete runs cannot be counted_", ""]
+    elif not incomplete:
+        lines += [
+            f"None: every one of the {sum(attempted.values())} attempted runs produced a row.",
+            "",
+        ]
+    else:
+        by_controller: dict[str, int] = {}
+        for record in incomplete:
+            key = str(record["controller"])
+            by_controller[key] = by_controller.get(key, 0) + 1
+        lines += [
+            f"{len(incomplete)} of {sum(attempted.values())} attempted runs raised an",
+            "exception and produced no row. A crashed run is a result of its arm, not a",
+            "gap in the data: it is a run in which the controller never produced a usable",
+            "decision. None was re-run -- the preregistration has no rule for that, and",
+            "the freeze rule forbids adding one once the results are known -- so the",
+            "affected cells carry a reduced n, reported with every median above.",
+            "",
+        ]
+        lines += _md_table(
+            [
+                {
+                    "controller": controller,
+                    "attempted": attempted.get(controller, 0),
+                    "failed": by_controller.get(controller, 0),
+                    "share": f"{by_controller.get(controller, 0) / attempted[controller]:.1%}",
+                }
+                for controller in CONTROLLERS
+                if attempted.get(controller)
+            ],
+            ["controller", "attempted", "failed", "share"],
+        )
+        lines += _md_table(
+            [
+                {
+                    "run_id": record["run_id"],
+                    "scenario": record["scenario"],
+                    "controller": record["controller"],
+                    "seed": record["seed"],
+                    "error": record["error"],
+                }
+                for record in incomplete
+            ],
+            ["run_id", "scenario", "controller", "seed", "error"],
+        )
+
+    lines += ["## 4. LLM cost per arm (S1-S6)", ""]
     lines += _md_table(
         cost_rows(runs, topology),
         [
@@ -752,7 +886,7 @@ def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) 
         ],
     )
 
-    lines += ["## 4. Exploratory (section 7) -- reported, never confirmatory", ""]
+    lines += ["## 5. Exploratory (section 7) -- reported, never confirmatory", ""]
     exploratory = exploratory_rows(runs, topology)
     if exploratory:
         for comparison in exploratory:
@@ -761,7 +895,7 @@ def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) 
     else:
         lines += ["_no exploratory comparisons available_", ""]
 
-    lines += ["## 5. Generalisation to other topologies (section 4) -- direction only", ""]
+    lines += ["## 6. Generalisation to other topologies (section 4) -- direction only", ""]
     lines += _md_table(
         secondary_rows(runs),
         [
@@ -778,12 +912,17 @@ def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) 
 
 
 def summary_json(
-    runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str
+    runs: RunSet,
+    hypotheses: Sequence[Hypothesis],
+    topology: str,
+    manifest: Sequence[dict[str, object]] = (),
 ) -> dict[str, object]:
     """A machine-readable copy of every verdict, for tests and for the paper's numbers."""
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "runs_loaded": len(runs.rows),
+        "runs_attempted": sum(attempted_runs(manifest, topology).values()) or None,
+        "runs_incomplete": incomplete_runs(manifest, topology),
         "topology": topology,
         "models": runs.models,
         "git_commits": runs.commits,
@@ -826,13 +965,14 @@ def analyze(
     runs = RunSet.from_path(runs_path)
     if not runs.rows:
         raise SystemExit(f"no run CSVs found under {runs_path}")
+    manifest = load_manifest(runs_path)
     hypotheses = all_hypotheses(runs, topology)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     (out_dir / "results.md").write_text(
-        "\n".join(report_lines(runs, hypotheses, topology)) + "\n", encoding="utf-8"
+        "\n".join(report_lines(runs, hypotheses, topology, manifest)) + "\n", encoding="utf-8"
     )
-    summary = summary_json(runs, hypotheses, topology)
+    summary = summary_json(runs, hypotheses, topology, manifest)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     descriptives: list[dict[str, object]] = []
@@ -843,6 +983,7 @@ def analyze(
     write_csv(out_dir / "descriptives.csv", descriptives)
     write_csv(out_dir / "cost.csv", cost_rows(runs, topology))
     write_csv(out_dir / "secondary.csv", secondary_rows(runs))
+    write_csv(out_dir / "incomplete.csv", incomplete_runs(manifest, topology))
     write_csv(
         out_dir / "comparisons.csv",
         [
@@ -876,7 +1017,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     summary = analyze(Path(args.runs), Path(args.out), args.topology)
-    print(f"{summary['runs_loaded']} runs from {args.runs}; model(s) {summary['models']}")
+    incomplete = summary["runs_incomplete"]
+    print(
+        f"{summary['runs_loaded']} runs from {args.runs}; model(s) {summary['models']}; "
+        f"{len(incomplete)} attempted run(s) did not complete"  # type: ignore[arg-type]
+    )
     for hypothesis in summary["hypotheses"]:  # type: ignore[index]
         counts = hypothesis["counts"]
         print(

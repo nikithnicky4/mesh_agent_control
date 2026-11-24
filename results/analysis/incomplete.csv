@@ -1,0 +1,8 @@
+run_id,scenario,controller,seed,error
+4x4_grid_S4_agents_seed06,S4,agents,6,"KeyError: ""unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'"""
+4x4_grid_S5_agents_seed05,S5,agents,5,"KeyError: ""unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'"""
+4x4_grid_S5_agents_seed07,S5,agents,7,"KeyError: ""unknown node id: '1'"""
+4x4_grid_S4_agents_no_validator_seed01,S4,agents_no_validator,1,"KeyError: ""unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'"""
+4x4_grid_S4_agents_no_validator_seed06,S4,agents_no_validator,6,"KeyError: ""unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'"""
+4x4_grid_S4_agents_no_validator_seed07,S4,agents_no_validator,7,"KeyError: ""unknown node id: 'n11,n12,n13,n21,n22,n23,n31,n32,n33'"""
+4x4_grid_S6_agents_no_validator_seed03,S6,agents_no_validator,3,"KeyError: ""unknown node id: 'n13,n20,n21,n22,n23,n30,n31,n32,n33'"""

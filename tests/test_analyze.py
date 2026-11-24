@@ -27,6 +27,8 @@ from experiments.analyze import (
     hypothesis_h4,
     censored_total,
     censoring_bound,
+    incomplete_runs,
+    load_manifest,
     load_rows,
     numbers,
 )
@@ -437,3 +439,66 @@ def test_analyze_writes_every_artefact_and_a_machine_readable_summary(tmp_path: 
 def test_analyze_refuses_an_empty_directory(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         analyze(tmp_path, tmp_path / "out")
+
+
+# ------------------------------------------- runs that crashed (counted as a result)
+
+NEWLINE = chr(10)
+
+
+def test_incomplete_runs_are_parsed_from_the_manifest(tmp_path: Path) -> None:
+    """A crashed run writes no CSV, so the manifest is the only place it can be counted."""
+    lines = [
+        json.dumps(
+            {
+                "run_id": "4x4_grid_S4_agents_seed06",
+                "status": "failed",
+                "error": "KeyError: unknown node id",
+            }
+        ),
+        json.dumps({"run_id": "4x4_grid_S1_fixed_seed01", "status": "ok"}),
+        json.dumps(
+            {"run_id": "9x9_grid_S4_agents_seed01", "status": "failed", "error": "elsewhere"}
+        ),
+    ]
+    (tmp_path / "manifest.jsonl").write_text(NEWLINE.join(lines) + NEWLINE, encoding="utf-8")
+    manifest = load_manifest(tmp_path)
+    assert len(manifest) == 3
+
+    incomplete = incomplete_runs(manifest)
+    assert [r["run_id"] for r in incomplete] == ["4x4_grid_S4_agents_seed06"]
+    assert incomplete[0]["controller"] == "agents"
+    assert incomplete[0]["scenario"] == "S4"
+    assert incomplete[0]["seed"] == 6
+
+
+def test_load_manifest_tolerates_no_manifest(tmp_path: Path) -> None:
+    assert load_manifest(tmp_path) == []
+    assert incomplete_runs([]) == []
+
+
+def test_a_crashed_run_is_never_imputed_into_a_metric(tmp_path: Path) -> None:
+    """A crashed run must not reappear as a value: section 3 censors runs that *ran*.
+
+    Imputing anything for a run that produced no row at all would be a rule invented
+    after the results were known. The run is reported in its own section instead, and
+    the affected cell's n simply drops.
+    """
+    header = "run_id,controller,scenario,topology,seed,recovery_time_s,recovery_censored"
+    body = [
+        f"4x4_grid_S4_agents_seed{seed:02d},agents,S4,4x4_grid,{seed},50,0"
+        for seed in range(1, 10)
+    ]
+    (tmp_path / "all_runs.csv").write_text(
+        NEWLINE.join([header] + body) + NEWLINE, encoding="utf-8"
+    )
+    (tmp_path / "manifest.jsonl").write_text(
+        json.dumps(
+            {"run_id": "4x4_grid_S4_agents_seed10", "status": "failed", "error": "boom"}
+        )
+        + NEWLINE,
+        encoding="utf-8",
+    )
+    runs = RunSet.from_path(tmp_path)
+    assert len(runs.values("recovery_time_s", controller="agents", scenario="S4")) == 9
+    assert len(incomplete_runs(load_manifest(tmp_path))) == 1
