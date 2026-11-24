@@ -16,6 +16,11 @@ combine), and this file is a transcription of those sections. The three verdict 
 *supported*, *not supported*, *refuted* -- come from :class:`experiments.stats.Comparison`,
 which applies conditions (a) median direction, (b) Holm-adjusted p < alpha, and (c) at
 least a small A12, together.
+
+Section 3's **censoring substitution** is applied in :func:`numbers`: for recovery time
+and time to isolate, a run that never reached the event enters the sample at
+``run_end - fault_time`` rather than dropping out of it. See the deviation note dated
+2026-11-24 in ``docs/methodology-notes.md``.
 """
 
 from __future__ import annotations
@@ -81,18 +86,76 @@ def load_rows(path: Path) -> list[dict[str, str]]:
     return list(rows.values())
 
 
+#: The two metrics section 3 censors, mapped to the column that flags a censored run.
+#: Section 3, *recovery time*: "a run that never reaches it is recorded as the maximum
+#: possible value, ``run_end - fault_time`` = 200 s, and counted separately as censored";
+#: *time to isolate* is defined as "censored at 200 s, as above". The runner writes those
+#: runs as a blank cell plus a flag, so the substitution has to happen here.
+CENSORED_METRICS: dict[str, str] = {
+    "recovery_time_s": "recovery_censored",
+    "time_to_isolate_s": "isolate_censored",
+}
+
+
+def _float(raw: object) -> float | None:
+    """``raw`` as a float, or ``None`` if it is blank, absent or not a number."""
+    if raw in ("", None):
+        return None
+    try:
+        return float(raw)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def censoring_bound(row: dict[str, str]) -> float | None:
+    """The value section 3 substitutes for a censored run: ``run_end - fault_time``.
+
+    Read from the row rather than hard-coded at 200 s, so a batch with a different run
+    length or fault time still gets the bound section 3 defines rather than this
+    design's number.
+    """
+    duration = _float(row.get("duration_s"))
+    fault = _float(row.get("fault_time_s"))
+    if duration is None or fault is None:
+        return None
+    return duration - fault
+
+
+def is_censored(row: dict[str, str], metric: str) -> bool:
+    """Whether this run is a censored observation of ``metric`` (section 3)."""
+    flag = CENSORED_METRICS.get(metric)
+    if flag is None:
+        return False
+    return (_float(row.get(flag)) or 0.0) > 0.0
+
+
 def numbers(rows: Iterable[dict[str, str]], metric: str) -> list[float]:
-    """The metric's values, skipping rows where it is absent or not a number."""
+    """The metric's values, with section 3's censoring substitution applied.
+
+    For ``recovery_time_s`` and ``time_to_isolate_s`` a run that never reached the event
+    is **not** missing data: section 3 defines it as the maximum possible value,
+    ``run_end - fault_time``. The runner records such a run as a blank cell with its
+    ``*_censored`` flag set, so without the substitution those runs drop out of the
+    sample entirely -- which would quietly restrict each comparison to the runs that
+    succeeded and would flatter whichever arm fails most often. A value that *was*
+    measured is never overridden.
+
+    Every other metric keeps the plain behaviour: blanks and non-numbers are skipped.
+    """
     out: list[float] = []
     for row in rows:
-        raw = row.get(metric, "")
-        if raw in ("", None):
+        value = _float(row.get(metric))
+        if value is None and is_censored(row, metric):
+            value = censoring_bound(row)
+        if value is None:
             continue
-        try:
-            out.append(float(raw))
-        except (TypeError, ValueError):
-            continue
+        out.append(value)
     return out
+
+
+def censored_total(rows: Sequence[dict[str, str]], metric: str) -> int:
+    """How many of ``rows`` are censored observations of ``metric``."""
+    return sum(1 for row in rows if is_censored(row, metric))
 
 
 @dataclass(frozen=True)
@@ -189,6 +252,40 @@ def _missing(name: str, a: Sequence[float], b: Sequence[float]) -> str | None:
     return None
 
 
+def _censoring_notes(
+    runs: "RunSet",
+    metric: str,
+    controllers: Sequence[str],
+    scenarios: Sequence[str],
+    topology: str,
+) -> list[str]:
+    """One note per cell that contains censored runs.
+
+    Section 3 requires the censored count to be reported next to the median, because a
+    median made partly of substituted maxima says something different from one made of
+    measured times.
+    """
+    notes: list[str] = []
+    for controller in controllers:
+        for scenario in scenarios:
+            rows = runs.select(controller=controller, scenario=scenario, topology=topology)
+            censored = censored_total(rows, metric)
+            if not censored:
+                continue
+            bounds = {
+                bound
+                for row in rows
+                if is_censored(row, metric)
+                and (bound := censoring_bound(row)) is not None
+            }
+            at = f" at {bounds.pop():g} s" if len(bounds) == 1 else ""
+            notes.append(
+                f"{scenario}: {censored} of {len(rows)} {controller} runs never reached it "
+                f"and enter the test censored{at}, as section 3 prescribes"
+            )
+    return notes
+
+
 def hypothesis_h1(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> Hypothesis:
     """H1: on S6, ``agents`` diagnose the compound cause more often than tuned rules.
 
@@ -275,14 +372,9 @@ def hypothesis_h2(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> Hypothesis:
             f"{len(weak)} comparisons sit near the trigger floor and a null result in them "
             "says nothing about the agents"
         )
-    for scenario in H2_SCENARIOS:
-        censored = runs.values(
-            "recovery_censored", controller="agents", scenario=scenario, topology=topology
-        )
-        if censored and sum(censored):
-            hypothesis.notes.append(
-                f"{scenario}: {sum(censored):g} of {len(censored)} agents runs censored at 200 s"
-            )
+    hypothesis.notes += _censoring_notes(
+        runs, "recovery_time_s", ("agents", "fixed", "rules"), H2_SCENARIOS, topology
+    )
     return hypothesis
 
 
@@ -293,6 +385,11 @@ def hypothesis_h3(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> Hypothesis:
     control: a single applied blacklist naming an honest node refutes H3 outright,
     whatever the timing comparison says. The validator cannot prevent that (threat K7),
     so it is measured rather than assumed.
+
+    A run in which the attacker was never isolated is a censored observation at
+    ``run_end - fault_time``, not a missing one (section 3). An arm that never isolates
+    the attacker therefore has a measurable, maximal time to isolate -- it is not
+    excused from the comparison.
     """
     hypothesis = Hypothesis(
         id="H3",
@@ -317,6 +414,9 @@ def hypothesis_h3(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> Hypothesis:
             continue
         family.append(compare(f"{scenario} agents vs rules", a, b, lower_is_better=True))
     hypothesis.family = holm(family) if family else []
+    hypothesis.notes += _censoring_notes(
+        runs, "time_to_isolate_s", ("agents", "rules"), ("S4", "S5"), topology
+    )
 
     control_rows = runs.select(
         controller="agents", scenario=NEGATIVE_CONTROL, topology=topology
@@ -444,13 +544,17 @@ COST_METRICS: tuple[str, ...] = (
 def descriptive_rows(
     runs: RunSet, metric: str, topology: str, scenarios: Sequence[str]
 ) -> list[dict[str, object]]:
-    """One row per (scenario, controller): median, range, IQR, n -- never a mean."""
+    """One row per (scenario, controller): median, range, IQR, n -- never a mean.
+
+    ``censored`` is how many of the ``n`` values are section 3 substitutions rather than
+    measured times; section 3 requires it next to the median. It is 0 for every metric
+    that cannot be censored.
+    """
     out: list[dict[str, object]] = []
     for scenario in scenarios:
         for controller in CONTROLLERS:
-            values = runs.values(
-                metric, controller=controller, scenario=scenario, topology=topology
-            )
+            rows = runs.select(controller=controller, scenario=scenario, topology=topology)
+            values = numbers(rows, metric)
             if not values:
                 continue
             stats = describe(values)
@@ -461,6 +565,7 @@ def descriptive_rows(
                     "controller": controller,
                     "metric": metric,
                     "n": stats.n,
+                    "censored": censored_total(rows, metric),
                     "median": stats.median,
                     "min": stats.minimum,
                     "max": stats.maximum,
@@ -625,7 +730,10 @@ def report_lines(runs: RunSet, hypotheses: Sequence[Hypothesis], topology: str) 
         if not rows:
             continue
         lines += [f"### {metric} ({direction} is better)", ""]
-        lines += _md_table(rows, ["scenario", "controller", "n", "median", "min", "max", "iqr"])
+        lines += _md_table(
+            rows,
+            ["scenario", "controller", "n", "censored", "median", "min", "max", "iqr"],
+        )
 
     lines += ["## 3. LLM cost per arm (S1-S6)", ""]
     lines += _md_table(

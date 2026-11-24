@@ -439,6 +439,72 @@ A9 for H2's ten comparisons, and amendment A10 for H3's and H4's families of two
 that has not been run is recorded as a note rather than evaluated, so a partial matrix
 produces an incomplete report instead of a misleading verdict.
 
+Section 3's censoring substitution is applied when the values are read, not per
+hypothesis: a run that never reached the event enters its sample at
+`run_end − fault_time` and is counted as censored, for recovery time and for time to
+isolate alike. A controller that never recovers, or never isolates the attacker, is
+therefore measured at the maximum rather than omitted from the comparison. The censored
+count is reported next to every median it affects. This was corrected on 2026-11-24 after
+the confirmatory runs; see the deviation note below.
+
+## Deviations from the preregistered analysis
+
+### 2026-11-24 — analysis bug fixed to match the preregistered rule; no data changed
+
+**What was wrong.** Section 3 censors two metrics: recovery time and time to isolate. A
+run that never reaches the event "is recorded as the maximum possible value,
+`run_end − fault_time` = 200 s, and counted separately as censored". The runner
+implemented the second half of that rule and not the first: it wrote such a run as an
+*empty* cell plus a `recovery_censored` / `isolate_censored` flag. `experiments/analyze.py`
+read the values with a helper that skipped empty cells, so every censored run dropped out
+of its sample instead of entering it at 200 s.
+
+**Why it mattered.** Dropping a censored run does not lose a neutral data point. It
+removes exactly the runs in which a controller *failed*, so every comparison was computed
+on the subset where both arms succeeded, and the arm that failed more often was flattered
+most. In two cells the effect was total: `agents` never isolated the attacker in any S4 or
+S5 run, so H3 had zero values on the agents side and was reported as **not evaluated**
+rather than tested, and `fixed` never recovered in any S2 run, so the S2 `agents` vs
+`fixed` comparison was dropped from H2's family of ten.
+
+**The fix.** `numbers()` in `experiments/analyze.py` now applies section 3's substitution:
+if a value is absent *and* the run's censoring flag is set, the run enters the sample at
+`duration_s − fault_time_s`, read from the row rather than hard-coded, so a batch with a
+different run length gets the bound section 3 defines. A value that was measured is never
+overridden; a blank with no flag set is still skipped; metrics with no censoring rule are
+untouched. The censored count is now printed next to every median, in the hypothesis notes
+and as a `censored` column in the descriptive tables, which is what section 3 asks for.
+`experiments/figures.py` reads values through the same helper, so `fig_recovery.png` was
+regenerated; the other four figures use no censored metric and are unchanged.
+
+**No data changed.** Nothing under `results/raw/` was edited, deleted or re-run, and no
+prompt, threshold, parameter, hypothesis or decision rule was touched. The pre-fix state
+of the raw data, the analysis tables and the figures is commit `9c95e9b`, so every number
+below can be diffed against what the buggy analysis produced. Verified: `results/raw/` is
+byte-identical across the two commits.
+
+**What moved.** The corrected analysis applies the same preregistered rules to a complete
+sample, and it moves verdicts in both directions:
+
+| | before the fix | after the fix |
+|---|---|---|
+| H1 | supported | supported (unchanged) |
+| H2 | refuted — family of 9, 0 supported / 2 not supported / 7 refuted | refuted — family of **10**, **1 supported** / 1 not supported / 8 refuted |
+| H3 | **not evaluated** | **refuted** (both comparisons; negative control still clean) |
+| H4 | supported | supported (unchanged) |
+
+Within H2, S2 `agents` vs `fixed` became evaluable and is the one comparison that meets
+all three conditions of section 2 (median 32.5 s vs 200 s, Holm-adjusted p = 0.0075,
+A12 = 0.10, large). H3 became refuted because the agents isolated the true attacker in
+0 of 9 S4 runs and 0 of 8 S5 runs, against 10 of 10 for the tuned rules in S4 at a median
+of 10 s. Neither movement was available to choose: the substitution is the preregistered
+rule, and it was applied to every cell at once.
+
+**Status.** Not an amendment. Section 3 was not changed and could not be — this is the
+code being brought into line with text that was frozen on 2026-11-12. It is recorded here
+rather than in preregistration section 9 for that reason: section 9 is for design changes,
+and no design decision was made on 2026-11-24.
+
 ## Figures
 
 Figures were produced with matplotlib at 200 dpi. The categorical palette was checked

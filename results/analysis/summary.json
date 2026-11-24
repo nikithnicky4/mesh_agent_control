@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-11-24T01:52:23+00:00",
+  "generated_at_utc": "2026-11-24T08:47:47+00:00",
   "runs_loaded": 413,
   "topology": "4x4_grid",
   "models": [
@@ -47,9 +47,9 @@
       "question": "agents vs fixed and vs rules, S1-S5, recovery time (agents lower)",
       "rule": "family of 10 tests, Holm within the family; combined by A9 (6 of 10)",
       "counts": {
-        "supported": 0,
-        "not supported": 2,
-        "refuted": 7
+        "supported": 1,
+        "not supported": 1,
+        "refuted": 8
       },
       "comparisons": [
         {
@@ -67,12 +67,26 @@
           "verdict": "refuted"
         },
         {
+          "name": "S2 agents vs fixed",
+          "median_a": 32.5,
+          "median_b": 200.0,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 10.0,
+          "p": 0.0007467880185760833,
+          "p_adjusted": 0.0074678801857608335,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.1,
+          "effect": "large",
+          "verdict": "supported"
+        },
+        {
           "name": "S3 agents vs fixed",
-          "median_a": 5.0,
-          "median_b": 5.0,
-          "n_a": 9,
-          "n_b": 9,
-          "u": 40.5,
+          "median_a": 7.5,
+          "median_b": 7.5,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 50.0,
           "p": 1.0,
           "p_adjusted": 1.0,
           "method": "normal approximation, tie-corrected",
@@ -82,31 +96,31 @@
         },
         {
           "name": "S4 agents vs fixed",
-          "median_a": 140.0,
-          "median_b": 35.0,
-          "n_a": 5,
-          "n_b": 3,
-          "u": 10.0,
-          "p": 0.5461676346267483,
+          "median_a": 180.0,
+          "median_b": 200.0,
+          "n_a": 9,
+          "n_b": 10,
+          "u": 36.0,
+          "p": 0.4392854650158049,
           "p_adjusted": 1.0,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.6666666666666666,
-          "effect": "medium",
-          "verdict": "refuted"
+          "a12": 0.4,
+          "effect": "small",
+          "verdict": "not supported"
         },
         {
           "name": "S5 agents vs fixed",
-          "median_a": 40.0,
+          "median_a": 47.5,
           "median_b": 47.5,
-          "n_a": 7,
+          "n_a": 8,
           "n_b": 10,
-          "u": 29.5,
-          "p": 0.623664534583289,
+          "u": 39.5,
+          "p": 1.0,
           "p_adjusted": 1.0,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.42142857142857143,
-          "effect": "small",
-          "verdict": "not supported"
+          "a12": 0.49375,
+          "effect": "negligible",
+          "verdict": "refuted"
         },
         {
           "name": "S1 agents vs rules",
@@ -124,25 +138,25 @@
         },
         {
           "name": "S2 agents vs rules",
-          "median_a": 27.5,
+          "median_a": 32.5,
           "median_b": 12.5,
-          "n_a": 8,
+          "n_a": 10,
           "n_b": 10,
-          "u": 61.0,
-          "p": 0.064832333197824,
-          "p_adjusted": 0.518658665582592,
+          "u": 81.0,
+          "p": 0.019840622817469455,
+          "p_adjusted": 0.15872498253975564,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.7625,
+          "a12": 0.81,
           "effect": "large",
           "verdict": "refuted"
         },
         {
           "name": "S3 agents vs rules",
-          "median_a": 5.0,
-          "median_b": 5.0,
-          "n_a": 9,
-          "n_b": 9,
-          "u": 40.5,
+          "median_a": 7.5,
+          "median_b": 7.5,
+          "n_a": 10,
+          "n_b": 10,
+          "u": 50.0,
           "p": 1.0,
           "p_adjusted": 1.0,
           "method": "normal approximation, tie-corrected",
@@ -152,57 +166,89 @@
         },
         {
           "name": "S4 agents vs rules",
-          "median_a": 140.0,
+          "median_a": 180.0,
           "median_b": 10.0,
-          "n_a": 5,
+          "n_a": 9,
           "n_b": 10,
-          "u": 44.5,
-          "p": 0.018333094498185876,
-          "p_adjusted": 0.16499785048367288,
+          "u": 84.5,
+          "p": 0.0012826322955445946,
+          "p_adjusted": 0.011543690659901351,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.89,
+          "a12": 0.9388888888888889,
           "effect": "large",
           "verdict": "refuted"
         },
         {
           "name": "S5 agents vs rules",
-          "median_a": 40.0,
+          "median_a": 47.5,
           "median_b": 47.5,
-          "n_a": 7,
+          "n_a": 8,
           "n_b": 10,
-          "u": 31.5,
-          "p": 0.7684537629331212,
+          "u": 41.5,
+          "p": 0.9288690397621258,
           "p_adjusted": 1.0,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.45,
+          "a12": 0.51875,
           "effect": "negligible",
-          "verdict": "not supported"
+          "verdict": "refuted"
         }
       ],
       "notes": [
-        "H2 S2 agents vs fixed: not evaluated (8 vs 0 runs available)",
-        "A9 assumes 10 comparisons; 9 were evaluable, so the 6-of-10 thresholds are reported against an incomplete family",
         "amendment A8: S1 and S3 wake a controller in only 2-3 runs of 10, so these 4 comparisons sit near the trigger floor and a null result in them says nothing about the agents",
-        "S2: 2 of 10 agents runs censored at 200 s",
-        "S3: 1 of 10 agents runs censored at 200 s",
-        "S4: 4 of 9 agents runs censored at 200 s",
-        "S5: 1 of 8 agents runs censored at 200 s"
+        "S2: 2 of 10 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S3: 1 of 10 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S4: 4 of 9 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S5: 1 of 8 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S2: 10 of 10 fixed runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S3: 1 of 10 fixed runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S4: 7 of 10 fixed runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S3: 1 of 10 rules runs never reached it and enter the test censored at 200 s, as section 3 prescribes"
       ]
     },
     {
       "id": "H3",
-      "verdict": "not evaluated",
+      "verdict": "refuted",
       "question": "agents vs rules, S4 and S5, time to isolate (agents lower) plus zero false accusations in the negative control",
       "rule": "family of 2 tests, Holm within the family; plus a categorical condition",
       "counts": {
         "supported": 0,
         "not supported": 0,
-        "refuted": 0
+        "refuted": 2
       },
-      "comparisons": [],
+      "comparisons": [
+        {
+          "name": "S4 agents vs rules",
+          "median_a": 200.0,
+          "median_b": 10.0,
+          "n_a": 9,
+          "n_b": 10,
+          "u": 90.0,
+          "p": 0.0001098064109323893,
+          "p_adjusted": 0.0002196128218647786,
+          "method": "normal approximation, tie-corrected",
+          "a12": 1.0,
+          "effect": "large",
+          "verdict": "refuted"
+        },
+        {
+          "name": "S5 agents vs rules",
+          "median_a": 200.0,
+          "median_b": 185.0,
+          "n_a": 8,
+          "n_b": 10,
+          "u": 60.0,
+          "p": 0.028325934131733455,
+          "p_adjusted": 0.028325934131733455,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.75,
+          "effect": "large",
+          "verdict": "refuted"
+        }
+      ],
       "notes": [
-        "H3 S4 agents vs rules: not evaluated (0 vs 10 runs available)",
-        "H3 S5 agents vs rules: not evaluated (0 vs 5 runs available)",
+        "S4: 9 of 9 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S5: 8 of 8 agents runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
+        "S5: 5 of 10 rules runs never reached it and enter the test censored at 200 s, as section 3 prescribes",
         "negative control: 0 false accusations across 10 agents runs with no fault -- condition met"
       ]
     },

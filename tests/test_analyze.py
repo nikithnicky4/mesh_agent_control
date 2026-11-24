@@ -25,6 +25,8 @@ from experiments.analyze import (
     hypothesis_h2,
     hypothesis_h3,
     hypothesis_h4,
+    censored_total,
+    censoring_bound,
     load_rows,
     numbers,
 )
@@ -85,6 +87,64 @@ def separated(
 def test_numbers_skips_blanks_and_non_numbers() -> None:
     rows = [{"pdr": "0.9"}, {"pdr": ""}, {"pdr": "n/a"}, {}]
     assert numbers(rows, "pdr") == [0.9]
+
+
+# -------------------------------------------------- section 3 censoring substitution
+
+
+def _censored_row(metric: str, flag: str) -> dict[str, str]:
+    """A run that never reached the event: blank cell, flag set, 300 s run, fault at 100 s."""
+    return {metric: "", flag: "1", "duration_s": "300", "fault_time_s": "100"}
+
+
+@pytest.mark.parametrize(
+    "metric,flag",
+    [("recovery_time_s", "recovery_censored"), ("time_to_isolate_s", "isolate_censored")],
+)
+def test_censored_runs_enter_the_sample_at_the_maximum(metric: str, flag: str) -> None:
+    """Section 3: a run that never reaches the event is *recorded as* run_end - fault_time.
+
+    This is the bug fixed on 2026-11-24: the blank cell used to drop out of the sample,
+    so an arm that never isolated the attacker had no values at all and H3 could not be
+    evaluated. The censored run is an observation, not missing data.
+    """
+    rows = [{metric: "40", flag: "0"}, _censored_row(metric, flag)]
+    assert numbers(rows, metric) == [40.0, 200.0]
+
+
+@pytest.mark.parametrize(
+    "metric,flag",
+    [("recovery_time_s", "recovery_censored"), ("time_to_isolate_s", "isolate_censored")],
+)
+def test_a_measured_value_is_never_overridden_by_the_substitution(
+    metric: str, flag: str
+) -> None:
+    row_with_both = _censored_row(metric, flag) | {metric: "40"}
+    assert numbers([row_with_both], metric) == [40.0]
+
+
+def test_a_blank_without_the_flag_is_still_skipped() -> None:
+    rows = [{"recovery_time_s": "", "duration_s": "300", "fault_time_s": "100"}]
+    assert numbers(rows, "recovery_time_s") == []
+
+
+def test_the_substitution_is_read_from_the_run_not_hard_coded() -> None:
+    """A 600 s run with the fault at 100 s censors at 500 s, not at this design's 200 s."""
+    row_600 = {
+        "recovery_time_s": "",
+        "recovery_censored": "1",
+        "duration_s": "600",
+        "fault_time_s": "100",
+    }
+    assert censoring_bound(row_600) == 500.0
+    assert numbers([row_600], "recovery_time_s") == [500.0]
+
+
+def test_the_substitution_does_not_touch_uncensorable_metrics() -> None:
+    """``pdr`` has no censoring rule, so a blank stays missing even next to a set flag."""
+    rows = [{"pdr": "", "recovery_censored": "1", "duration_s": "300", "fault_time_s": "100"}]
+    assert numbers(rows, "pdr") == []
+    assert censored_total(rows, "pdr") == 0
 
 
 def test_load_rows_deduplicates_on_run_id(tmp_path: Path) -> None:
@@ -243,6 +303,51 @@ def test_h3_refuted_by_a_single_false_accusation_however_fast() -> None:
     assert hypothesis.counts["supported"] == 2
     assert hypothesis.overall == "refuted"
     assert any("VIOLATED" in note for note in hypothesis.notes)
+
+
+def test_h3_evaluates_an_arm_that_never_isolated_the_attacker() -> None:
+    """The regression test for the 2026-11-24 analysis fix.
+
+    ``agents`` never isolate the attacker (every run censored), ``rules`` always do.
+    Before the fix the agents side had zero values and H3 came out "not evaluated";
+    section 3 makes every one of those runs a maximal observation, so the comparison
+    exists and the median is not in H3's predicted direction -- refuted.
+    """
+    rows: list[dict[str, str]] = []
+    for scenario in ("S4", "S5"):
+        for seed in range(1, 11):
+            rows.append(
+                row(
+                    "agents",
+                    scenario,
+                    seed,
+                    time_to_isolate_s="",
+                    isolate_censored=1,
+                    duration_s=300,
+                    fault_time_s=100,
+                )
+            )
+            rows.append(
+                row(
+                    "rules",
+                    scenario,
+                    seed,
+                    time_to_isolate_s=10.0 + seed * 0.01,
+                    isolate_censored=0,
+                    duration_s=300,
+                    fault_time_s=100,
+                )
+            )
+    for seed in range(1, 11):
+        rows.append(row("agents", NEGATIVE_CONTROL, seed, false_accusations=0.0))
+
+    hypothesis = hypothesis_h3(runset(*rows))
+    assert len(hypothesis.family) == 2
+    assert all(c.a.n == 10 for c in hypothesis.family)
+    assert all(c.a.median == 200.0 for c in hypothesis.family)
+    assert hypothesis.overall == "refuted"
+    assert any("enter the test censored at 200 s" in note for note in hypothesis.notes)
+    assert not any("not evaluated" in note for note in hypothesis.notes)
 
 
 def test_h3_says_so_when_the_negative_control_is_absent() -> None:
