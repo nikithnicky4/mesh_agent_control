@@ -143,6 +143,47 @@ Ollama — the decentralised figures, the results tables and the cheat sheet. No
 
 ---
 
+## LORA-GUIDE ready — Nikith: run it
+
+**The gate is open.** `docs/LORA-GUIDE.md` said it was not ready until the dataset was
+frozen. It now is: `results/dataset/dataset_v1.jsonl.gz`, 14 343 rows, SHA-256
+`862179fd063bf18d2e6ebd10d0df002bd99e872b547f9ff9f1f2671f7cd59926`, committed with its
+datasheet **before** any training — which is the property that makes H7 reportable at all.
+
+**This is not urgent and it does not block anything.** It runs on a Kaggle GPU, so it does
+not compete with the laptop; you can do it tonight, tomorrow, or at the weekend. H7 is
+09.12–16.12 work. But it is the one step on the critical path that **only you can do**, so
+it is here rather than buried in a guide.
+
+**What it costs you:** about 20 minutes of attention, then ~1 hour unattended.
+
+**Before you start, in the project folder:**
+
+```
+.venv\Scripts\python.exe -m experiments.dataset_unpack
+```
+
+That expands the dataset from its 1.56 MB archive and **refuses to write anything that is
+not the frozen file**, so if it succeeds you are holding the right data. Then follow
+`docs/LORA-GUIDE.md` from step 1.
+
+**Three things in that guide I changed today, so do not work from an older copy:**
+
+1. **The library versions are pinned exactly** and there is a 10-second step 3b that
+   asserts the call signatures before you spend an hour training. The old guide said
+   `trl>=0.9`, which today installs a version where the training cell **cannot run** —
+   you would have hit a `TypeError` with the session clock going.
+2. **llama.cpp is built with CMake.** `make llama-quantize` cannot work any more; the old
+   cell hid that failure and you would have discovered it later with "file not found".
+3. **Four `.gguf` files come back, not three.** The extra one is the *untuned* model
+   through the same pipeline. It is the control that separates the tuning effect from a
+   quantiser difference — without it a sceptic can explain away any H7 result.
+
+**If step 3b's assertions fail, stop and send me the printed versions.** Do not adjust the
+call to match whatever pip installed.
+
+---
+
 ## What needs you — one decision, nothing blocking
 
 1. **[DECISION NEEDED] The offline accuracy check will use a stratified SUBSET of the
