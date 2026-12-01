@@ -89,7 +89,13 @@ def compare(a_path, b_path):
     return 0 if ok else 1
 
 
-if sys.argv[1] == "capture":
-    capture(sys.argv[2])
-else:
-    sys.exit(compare(sys.argv[2], sys.argv[3]))
+# Guarded so that another module can import SYSTEM, USER and call() without this CLI
+# running on sys.argv. Unguarded, `from experiments.verify_models import call` executed
+# compare() against whatever arguments the importing program happened to be given.
+# Behaviour when this file is RUN is unchanged, including `python -I verify_models.py`
+# as the GPU guide spells it: __name__ is "__main__" either way.
+if __name__ == "__main__":
+    if sys.argv[1] == "capture":
+        capture(sys.argv[2])
+    else:
+        sys.exit(compare(sys.argv[2], sys.argv[3]))

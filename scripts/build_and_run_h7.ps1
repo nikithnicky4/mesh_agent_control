@@ -166,6 +166,17 @@ if ($PSCmdlet.ShouldProcess('model digests', 'capture')) {
         Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
 }
 
+# The pre-flight. The intended check was the training loss in the Kaggle notebook output,
+# which is not on this machine and needs Nikith's login; this is the local substitute, and
+# it runs here -- after the models exist, before 60 simulation runs -- so that a tune which
+# changed nothing is known in 30 seconds instead of in three hours. It GATES NOTHING: a
+# preregistered arm is never abandoned on the strength of a one-prompt diagnostic.
+if ($PSCmdlet.ShouldProcess('tuning smoke check', 'run')) {
+    Write-Log 'pre-flight: did the tuning reach the output?'
+    & $py -m experiments.tuning_smoke --gguf-dir $GgufDir 2>&1 |
+        ForEach-Object { Write-Log "  $_" }
+}
+
 # ---------------------------------------------------------------- 2. simulation arms
 
 foreach ($arm in $present) {

@@ -5,6 +5,137 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [DECISION NEEDED] 2026-12-02 00:50 — I could not check the training loss. Here is what I checked instead, and what it does not cover.
+
+**You asked me to confirm in the Kaggle notebook output that the loss decreased for
+`adapter_all` before H7 runs. I cannot: the notebook output is not on this machine.**
+Only the four `.gguf` files were downloaded — no `trainer_state.json`, no log, no
+notebook export — and the notebook itself needs your Kaggle login. **This is an action
+only you can do**, so by your own rule I did not stop on it. I ran the strongest local
+substitute and started H7.
+
+**Three different failure modes, and they need different evidence. Only one is now ruled
+out.**
+
+| | failure mode | evidence | state |
+|---|---|---|---|
+| 1 | no adapter applied, or all-zero weights | four distinct SHA-256 digests | **ruled out** |
+| 2 | weights changed, behaviour did not | fixed-prompt answers differ, base vs tuned | checked at H7 start |
+| 3 | **loss fell on the wrong tokens** | H7's schema-valid rate; offline eval | **not ruled out** |
+
+**Why the digests settle (1).** Q4_K_M quantisation is deterministic, so merging an
+all-zero adapter into the base and re-quantising would reproduce the base file **byte for
+byte**. The four files are 397,807,744 B each — equal size is expected, same architecture
+and same quantisation — but their digests are four distinct values:
+
+```
+mesh-qwen05b-base-q4km.gguf   075ee6c70778e98b…
+mesh-qwen05b-200-q4km.gguf    32fd8678aa257222…
+mesh-qwen05b-1000-q4km.gguf   e8ccc421c8a4b221…
+mesh-qwen05b-all-q4km.gguf    a1c4fec004588bbf…
+```
+
+So the merge happened and the adapters are non-zero. **That is less than the loss curve
+would have told you**, and I am not going to write it up as though it were the same thing.
+
+**What (3) means for the paper, and why it is a [DECISION NEEDED] rather than an [INFO].**
+A masking bug that supervised the prompt instead of the completion drives loss towards
+zero, changes the weights, and changes the answers — it would pass every check I can run
+here and look healthy. If H7 comes out **negative**, there are then two explanations the
+data cannot separate: tuning a 0.5B genuinely does not fix credit assignment, or the
+training run was broken. **Those are very different sentences in a paper.** Please open
+the notebook and tell me the loss curve for `adapter_all` — first and last logged loss is
+enough. If it decreased, the negative result stands on its own; if it is flat or near
+zero, H7 is uninterpretable and must be reported as such.
+
+**New: `experiments/tuning_smoke.py`**, run by `build_and_run_h7.ps1` between building
+the models and launching the arms. It prints the digests, sends every arm the frozen
+A12 prompt, and flags a tuned answer that is byte-identical to the pipeline-base
+control's. It **gates nothing** — a preregistered arm is never abandoned on a
+one-prompt diagnostic — and it defines no metric. 8 tests, the import-guard one checked
+to fail without the fix.
+
+**One real bug found on the way.** `experiments/verify_models.py` had no
+`if __name__ == "__main__"` guard, so `from experiments.verify_models import call`
+executed its CLI against the importing program's `sys.argv`. It was not inert: the import
+**ran `capture()` against all four A12 models**, made four LLM calls, and then crashed
+trying to open `C:/Users/Nicky/Desktop` as JSON. Guarded now; running the file is
+unchanged, including `python -I verify_models.py` as the GPU guide spells it.
+
+---
+
+## [INFO] 2026-12-02 00:40 — H7 now runs without me. It is stage 5 of the same Scheduled Task.
+
+**H7 could only ever have been started by hand**, which is the thing you asked me to make
+sure was not true. `logs/matrix_complete.marker` was written at 22:44, and the watchdog's
+very first line is `if (Test-Path $doneMarker) { exit 0 }` — so every firing since has
+exited immediately. The queue had no H7 stage to reach.
+
+**It has one now**, with a marker of its own: `logs/h7_complete.marker`. The matrix marker
+keeps meaning "H5 and H6 are done" and is **not** rewritten, because it is a dated record
+of when that happened. `-Status` prints the new stage and currently ends with
+`next arm: H7 (incomplete)`.
+
+**Two paths can now launch H7 — me, and the Scheduled Task — so it needed three guards:**
+
+- **`Test-OfflineBusy`.** `experiments.offline_eval` holds Ollama for ~20 min per model
+  but is **not** an `experiments.run`, so `Test-RunnerBusy` was blind to it. Without this
+  the watchdog would have launched H7 beside the running baseline and halved the
+  throughput of both — exactly the competition you said to avoid. Verified live: the
+  guard refused with `pid 32180`.
+- **`Test-H7Busy`.** The chain's first minutes are `ollama create`, with **no python
+  process alive at all**, so a firing ten minutes in would have started a second copy.
+- **A PID lock inside `build_and_run_h7.ps1`.** The authority has to be there, because the
+  watchdog cannot see a copy that is *about to* exist. A PID tested for liveness is also
+  unambiguous where a command-line match is not: matching on the command line
+  misidentifies the script's **own parent shell** as a competitor. A crash leaves a stale
+  lock, which the next run clears — a crash cannot wedge H7.
+
+**One thing this fixed that I had not been looking for.** The pre-arm commit is now
+`Invoke-PreArmCommit` and runs before H7 too. Without it H7's 60 rows would have recorded
+`env_git_dirty=True`: `git_state()` is read once per process, and the offline baseline's
+CSV was still uncommitted. Every arm so far got this protection; H7 would not have.
+
+---
+
+## [INFO] 2026-12-02 00:45 — The 7 incomplete runs, named. All one bug, and the validator could not have stopped it.
+
+You asked which arm, scenario, seed and why. All 7 are the **same** exception —
+`KeyError: unknown node id` raised inside `src/agents/pipeline.py` at
+`self.planner.plan(...)`.
+
+| run | arm | scenario | seed | the target the model asked for |
+|---|---|---|---|---|
+| `4x4_grid_S4_agents_no_validator_seed01` | no_validator | S4 | 1 | `n11,n12,n13,n21,n22,n23,n31,n32,n33` |
+| `4x4_grid_S4_agents_no_validator_seed06` | no_validator | S4 | 6 | `n11,n12,…,n33` |
+| `4x4_grid_S4_agents_no_validator_seed07` | no_validator | S4 | 7 | `n11,n12,…,n33` |
+| `4x4_grid_S6_agents_no_validator_seed03` | no_validator | S6 | 3 | `n13,n20,n21,n22,n23,n30,n31,n32,n33` |
+| `4x4_grid_S4_agents_seed06` | **agents** | S4 | 6 | `n11,n12,…,n33` |
+| `4x4_grid_S5_agents_seed05` | **agents** | S5 | 5 | `n11,n12,…,n33` |
+| `4x4_grid_S5_agents_seed07` | **agents** | S5 | 7 | **`1`** |
+
+**By arm:** `agents_no_validator` 4 (S4 ×3, S6 ×1) · `agents` 3 (S4 ×1, S5 ×2). That is
+exactly why `agents` S4 = 9 and S5 = 8 in every table.
+
+**Why.** In six of the seven the 3B tried to blacklist **nine nodes at once by
+comma-joining their ids into the single `target` field** — a 9-node string where a node id
+belongs. In the seventh it emitted the bare string `1` instead of a node id. The action
+*target* was never checked against the node set before use, so the `KeyError` escaped the
+planner and killed the run.
+
+**The detail worth a sentence in the paper: three of them are in the arm that HAS the
+validator.** The crash happens **inside the planner**, before the validator is ever
+consulted — `pipeline.py:65` on the first plan, `pipeline.py:73` on the re-plan after a
+rejection. So a deterministic safety layer placed after planning cannot protect against a
+malformed target; it only sees plans that were well formed enough to construct. This is
+the same gap as H4, one stage earlier, and it is an argument for validating the action
+*target* at parse time rather than at apply time.
+
+**Still reported, not re-run**, and the `src/` fix stays deferred — as decided, because
+changing the planner would change the arms that produced every other number.
+
+---
+
 ## [WARNING] 2026-12-01 23:05 — H5 was pooling all three models. Caught, fixed, pinned.
 
 **This is the most serious thing found today, and it only existed for about twenty
