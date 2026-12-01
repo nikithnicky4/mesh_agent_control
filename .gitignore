@@ -69,3 +69,6 @@ logs/*_batch.pid
 results/dataset/dataset_v1.jsonl
 logs/*_chain.log
 logs/*_chain.pid
+
+# The code zip is a build product of experiments.final_package, rebuilt on demand.
+docs/mesh-agent-control-code.zip

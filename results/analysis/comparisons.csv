@@ -14,10 +14,12 @@ H3,S4 agents vs rules,200.0,10.0,9,10,90.0,0.0001098064109323893,0.0002196128218
 H3,S5 agents vs rules,200.0,185.0,8,10,60.0,0.028325934131733455,0.028325934131733455,"normal approximation, tie-corrected",0.75,large,refuted
 H4,"unsafe changes applied, S1-S6 pooled",0.0,32.0,57,56,456.0,1.9095836023552692e-14,3.8191672047105385e-14,"normal approximation, tie-corrected",0.14285714285714285,large,supported
 H4,"PDR, S1-S6 pooled",0.8832,0.8130999999999999,57,56,2158.5,0.0012487899486814946,0.0012487899486814946,"normal approximation, tie-corrected",0.6762218045112782,medium,supported
-H5a,"time to isolate (local def.), S4",15.0,200.0,2,9,0.0,0.0028210264925374595,0.005642052985074919,"normal approximation, tie-corrected",0.0,large,supported
-H5a,"time to isolate (local def.), S5",60.0,200.0,2,8,0.0,0.005188607552315538,0.005642052985074919,"normal approximation, tie-corrected",0.0,large,supported
-H5b,"recovery time, S2",200.0,32.5,3,10,27.0,0.045233497255859456,0.13570049176757837,"normal approximation, tie-corrected",0.9,large,refuted
-H5b,"recovery time, S4",105.0,180.0,2,9,7.5,0.8042682944049695,1.0,"normal approximation, tie-corrected",0.4166666666666667,small,not supported
-H5b,"recovery time, S5",100.0,47.5,2,8,8.0,1.0,1.0,"normal approximation, tie-corrected",0.5,negligible,refuted
-H5c,"false accusations, S1-S6 pooled",9.0,0.0,9,57,470.0,2.7477099679984462e-05,2.7477099679984462e-05,"normal approximation, tie-corrected",0.9161793372319688,large,refuted
-H5d,"LLM calls, S1-S6 pooled",49.0,17.0,9,57,431.5,0.001028242404539137,0.001028242404539137,"normal approximation, tie-corrected",0.8411306042884991,large,supported
+H5a,"time to isolate (local def.), S4",15.0,200.0,3,9,0.0,0.0015528602863108532,0.0022707273323288035,"normal approximation, tie-corrected",0.0,large,supported
+H5a,"time to isolate (local def.), S5",55.0,200.0,5,8,0.0,0.0011353636661644018,0.0022707273323288035,"normal approximation, tie-corrected",0.0,large,supported
+H5b,"recovery time, S1",5.0,5.0,3,10,12.0,0.6448785318423731,1.0,"normal approximation, tie-corrected",0.4,small,refuted
+H5b,"recovery time, S2",200.0,32.5,4,10,36.0,0.02235630216755724,0.1117815108377862,"normal approximation, tie-corrected",0.9,large,refuted
+H5b,"recovery time, S3",2.5,7.5,2,10,4.5,0.27069232543394595,1.0,"normal approximation, tie-corrected",0.225,large,not supported
+H5b,"recovery time, S4",200.0,180.0,3,9,14.5,0.9212314474626715,1.0,"normal approximation, tie-corrected",0.5370370370370371,negligible,refuted
+H5b,"recovery time, S5",20.0,47.5,5,8,13.5,0.3771411397870088,1.0,"normal approximation, tie-corrected",0.3375,medium,not supported
+H5c,"false accusations, S1-S6 pooled",9.0,0.0,20,57,929.5,1.3375633621137695e-05,1.3375633621137695e-05,"normal approximation, tie-corrected",0.8153508771929825,large,refuted
+H5d,"LLM calls, S1-S6 pooled",41.0,17.0,20,57,784.5,0.012299274749267841,0.012299274749267841,"normal approximation, tie-corrected",0.6881578947368421,medium,supported

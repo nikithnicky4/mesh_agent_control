@@ -1,6 +1,6 @@
 # Results — every preregistered hypothesis
 
-Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ff6cb5e`. Analysis generated 2026-12-01T12:45:17+00:00.
+Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ff6cb5e`. Analysis generated 2026-12-01T13:54:32+00:00.
 
 Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison counts as **supported** only if the median is in the predicted direction, the Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).
 
@@ -112,66 +112,61 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| time to isolate (local def.), S4 | 15 | 200 | 2 | 9 | 0 | 0.002821 | 0.005642 | 0 | large | supported |
-| time to isolate (local def.), S5 | 60 | 200 | 2 | 8 | 0 | 0.005189 | 0.005642 | 0 | large | supported |
+| time to isolate (local def.), S4 | 15 | 200 | 3 | 9 | 0 | 0.001553 | 0.002271 | 0 | large | supported |
+| time to isolate (local def.), S5 | 55 | 200 | 5 | 8 | 0 | 0.001135 | 0.002271 | 0 | large | supported |
 
-### H5b — overall verdict: **not evaluated**
+### H5b — overall verdict: **refuted**
 
 *agents_local vs agents, S1-S5: recovery time (local lower)*
 
 **Verdict rule.** family of 5 tests, Holm within the family; A11 refutes H5b only if fewer than 3 of the 5 medians are in the predicted direction. Reported individually and does NOT enter the H5 overall verdict (amendment A8: S1 and S3 barely wake a controller)
 
-- H5b S1: not evaluated (1 vs 10 runs available)
-- H5b S3: not evaluated (0 vs 10 runs available)
-- medians in the predicted direction: 1 of 3 (A11 refutes H5b below 3 of 5)
-- INCOMPLETE: 3 of 5 scenarios (S1-S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result.
+- medians in the predicted direction: 2 of 5 (A11 refutes H5b below 3 of 5)
 
 `median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| recovery time, S2 | 200 | 32.5 | 3 | 10 | 27 | 0.04523 | 0.1357 | 0.9 | large | refuted |
-| recovery time, S4 | 105 | 180 | 2 | 9 | 7.5 | 0.8043 | 1 | 0.4167 | small | not supported |
-| recovery time, S5 | 100 | 47.5 | 2 | 8 | 8 | 1 | 1 | 0.5 | negligible | refuted |
+| recovery time, S1 | 5 | 5 | 3 | 10 | 12 | 0.6449 | 1 | 0.4 | small | refuted |
+| recovery time, S2 | 200 | 32.5 | 4 | 10 | 36 | 0.02236 | 0.1118 | 0.9 | large | refuted |
+| recovery time, S3 | 2.5 | 7.5 | 2 | 10 | 4.5 | 0.2707 | 1 | 0.225 | large | not supported |
+| recovery time, S4 | 200 | 180 | 3 | 9 | 14.5 | 0.9212 | 1 | 0.537 | negligible | refuted |
+| recovery time, S5 | 20 | 47.5 | 5 | 8 | 13.5 | 0.3771 | 1 | 0.3375 | medium | not supported |
 
-### H5c — overall verdict: **not evaluated**
+### H5c — overall verdict: **refuted**
 
 *agents_local vs agents, S1-S6 pooled: false accusations per run (local NOT higher)*
 
 **Verdict rule.** family of 1 test; A11 refutes H5c only if the local median is HIGHER
 
 - A11 phrases this prediction as 'not higher', not 'lower', so equal medians satisfy it. N0 is a control run and is NOT pooled here (amendment A10).
-- INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
 
 `median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| false accusations, S1-S6 pooled | 9 | 0 | 9 | 57 | 470 | 2.748e-05 | 2.748e-05 | 0.9162 | large | refuted |
+| false accusations, S1-S6 pooled | 9 | 0 | 20 | 57 | 929.5 | 1.338e-05 | 1.338e-05 | 0.8154 | large | refuted |
 
-### H5d — overall verdict: **not evaluated**
+### H5d — overall verdict: **supported**
 
 *agents_local vs agents, S1-S6 pooled: LLM calls per run (local HIGHER)*
 
 **Verdict rule.** family of 1 test. A cost statement, not a quality claim: it does NOT enter the H5 overall verdict. A11 predicts local higher and says a median that is not higher would mean our cost model is wrong
 
-- INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
-
 `median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| LLM calls, S1-S6 pooled | 49 | 17 | 9 | 57 | 431.5 | 0.001028 | 0.001028 | 0.8411 | large | supported |
+| LLM calls, S1-S6 pooled | 41 | 17 | 20 | 57 | 784.5 | 0.0123 | 0.0123 | 0.6882 | medium | supported |
 
-### H5 — overall verdict: **not evaluated**
+### H5 — overall verdict: **not supported**
 
 *Overall: does moving the agents into the nodes isolate the attacker faster without accusing more honest nodes?*
 
 **Verdict rule.** supported only if H5a AND H5c both meet all three conditions; refuted if H5a's median is not in the predicted direction in BOTH S4 and S5; not supported otherwise. H5b and H5d are reported but do not enter this verdict
 
-- not evaluated: H5a or H5c has no data yet, so the overall rule cannot be applied. Reported as incomplete rather than as a verdict.
-- H5a supported; H5c not evaluated (the two that decide it)
-- H5b not evaluated; H5d not evaluated (reported, not decisive)
+- H5a supported; H5c refuted (the two that decide it)
+- H5b refuted; H5d supported (reported, not decisive)
 - Never report H5a's isolation time alone. A11 and the pilot both require it to travel with false accusations (H5c), blast radius and mesh_partitioned: the pilot isolated the attacker in all three runs precisely because it was blacklisting almost everybody.
 
 _No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
@@ -182,11 +177,11 @@ _No comparison could be computed yet: see the notes above for which cells are mi
 
 **Verdict rule.** family of 6 tests, Holm within the family. Supported if all three schema-valid comparisons (H6a-H6c) meet the three conditions; refuted if none of them does; not supported otherwise. H6d-H6f are the secondary reading and do not decide the verdict
 
-- H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (1 vs 0 runs available)
-- H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (1 vs 0 runs available)
+- H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
+- H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
 - H6 H6c schema-valid rate, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
-- H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (5 vs 0 runs available)
-- H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (5 vs 0 runs available)
+- H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
+- H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
 - H6 H6f diagnosis accuracy, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
 
 _No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
@@ -227,11 +222,11 @@ A Wilson interval is defined for a proportion, so it is computed on the pooled p
 
 ## Censoring
 
-**Recovery time: 167 of 430 runs censored at 200 s.**
+**Recovery time: 171 of 441 runs censored at 200 s.**
 
-**Time to isolate: 155 of 430 runs censored at 200 s.**
+**Time to isolate: 155 of 441 runs censored at 200 s.**
 
-Both counts are out of the 423 runs that completed, of 430 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
+Both counts are out of the 434 runs that completed, of 441 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
 
 The per-run flags are in `raw_results_table.csv`.
 

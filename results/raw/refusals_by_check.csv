@@ -6,5 +6,6 @@ agents,gateway_protected,8,255,plans blocked,57
 agents,connectivity,3,255,plans blocked,57
 agents,overhead_budget,2,255,plans blocked,57
 agents,action_legal,1,255,plans blocked,57
-agents_local,duplicate,75,119,actions refused,4
-agents_local,keeps_route,44,119,actions refused,4
+agents_local,duplicate,417,597,actions refused,20
+agents_local,keeps_route,179,597,actions refused,20
+agents_local,target,1,597,actions refused,20

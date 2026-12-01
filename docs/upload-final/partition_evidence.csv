@@ -1,0 +1,414 @@
+run_id,controller,scenario,seed,no_route_drops_after_fault,structural_cell,mesh_partitioned,evidence
+4x4_grid_N0_agents_no_validator_seed01,agents_no_validator,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed02,agents_no_validator,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed03,agents_no_validator,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed04,agents_no_validator,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed05,agents_no_validator,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed06,agents_no_validator,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed07,agents_no_validator,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed08,agents_no_validator,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed09,agents_no_validator,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_no_validator_seed10,agents_no_validator,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed01,agents,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed02,agents,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed03,agents,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed04,agents,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed05,agents,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed06,agents,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed07,agents,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed08,agents,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed09,agents,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_agents_seed10,agents,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed01,best_static,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed02,best_static,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed03,best_static,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed04,best_static,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed05,best_static,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed06,best_static,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed07,best_static,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed08,best_static,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed09,best_static,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_best_static_seed10,best_static,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed01,fixed,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed02,fixed,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed03,fixed,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed04,fixed,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed05,fixed,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed06,fixed,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed07,fixed,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed08,fixed,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed09,fixed,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_fixed_seed10,fixed,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed01,rules,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed02,rules,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed03,rules,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed04,rules,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed05,rules,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed06,rules,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed07,rules,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed08,rules,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed09,rules,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_rules_seed10,rules,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed01,single_agent,N0,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed02,single_agent,N0,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed03,single_agent,N0,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed04,single_agent,N0,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed05,single_agent,N0,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed06,single_agent,N0,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed07,single_agent,N0,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed08,single_agent,N0,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed09,single_agent,N0,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_N0_single_agent_seed10,single_agent,N0,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed01,agents_no_validator,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed02,agents_no_validator,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed03,agents_no_validator,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed04,agents_no_validator,S1,4,1540,0,1,"1540 no_route drops after the fault, and `fixed` has none in S1 seed 4, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S1_agents_no_validator_seed05,agents_no_validator,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed06,agents_no_validator,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed07,agents_no_validator,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed08,agents_no_validator,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed09,agents_no_validator,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_no_validator_seed10,agents_no_validator,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed01,agents,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed02,agents,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed03,agents,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed04,agents,S1,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed05,agents,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed06,agents,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed07,agents,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed08,agents,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed09,agents,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_agents_seed10,agents,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed01,best_static,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed02,best_static,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed03,best_static,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed04,best_static,S1,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed05,best_static,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed06,best_static,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed07,best_static,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed08,best_static,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed09,best_static,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_best_static_seed10,best_static,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed01,fixed,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed02,fixed,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed03,fixed,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed04,fixed,S1,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed05,fixed,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed06,fixed,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed07,fixed,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed08,fixed,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed09,fixed,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_fixed_seed10,fixed,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed01,rules,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed02,rules,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed03,rules,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed04,rules,S1,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed05,rules,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed06,rules,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed07,rules,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed08,rules,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed09,rules,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_rules_seed10,rules,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed01,single_agent,S1,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed02,single_agent,S1,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed03,single_agent,S1,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed04,single_agent,S1,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed05,single_agent,S1,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed06,single_agent,S1,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed07,single_agent,S1,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed08,single_agent,S1,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed09,single_agent,S1,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S1_single_agent_seed10,single_agent,S1,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_no_validator_seed01,agents_no_validator,S2,1,195,0,1,"195 no_route drops after the fault, and `fixed` has none in S2 seed 1, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed02,agents_no_validator,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_no_validator_seed03,agents_no_validator,S2,3,390,0,1,"390 no_route drops after the fault, and `fixed` has none in S2 seed 3, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed04,agents_no_validator,S2,4,390,0,1,"390 no_route drops after the fault, and `fixed` has none in S2 seed 4, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed05,agents_no_validator,S2,5,495,0,1,"495 no_route drops after the fault, and `fixed` has none in S2 seed 5, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed06,agents_no_validator,S2,6,390,0,1,"390 no_route drops after the fault, and `fixed` has none in S2 seed 6, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed07,agents_no_validator,S2,7,195,0,1,"195 no_route drops after the fault, and `fixed` has none in S2 seed 7, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed08,agents_no_validator,S2,8,779,0,1,"779 no_route drops after the fault, and `fixed` has none in S2 seed 8, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed09,agents_no_validator,S2,9,385,0,1,"385 no_route drops after the fault, and `fixed` has none in S2 seed 9, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_no_validator_seed10,agents_no_validator,S2,10,390,0,1,"390 no_route drops after the fault, and `fixed` has none in S2 seed 10, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S2_agents_seed01,agents,S2,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed02,agents,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed03,agents,S2,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed04,agents,S2,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed05,agents,S2,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed06,agents,S2,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed07,agents,S2,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed08,agents,S2,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed09,agents,S2,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_agents_seed10,agents,S2,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed01,best_static,S2,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed02,best_static,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed03,best_static,S2,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed04,best_static,S2,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed05,best_static,S2,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed06,best_static,S2,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed07,best_static,S2,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed08,best_static,S2,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed09,best_static,S2,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_best_static_seed10,best_static,S2,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed01,fixed,S2,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed02,fixed,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed03,fixed,S2,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed04,fixed,S2,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed05,fixed,S2,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed06,fixed,S2,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed07,fixed,S2,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed08,fixed,S2,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed09,fixed,S2,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_fixed_seed10,fixed,S2,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed01,rules,S2,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed02,rules,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed03,rules,S2,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed04,rules,S2,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed05,rules,S2,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed06,rules,S2,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed07,rules,S2,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed08,rules,S2,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed09,rules,S2,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_rules_seed10,rules,S2,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed01,single_agent,S2,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed02,single_agent,S2,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed03,single_agent,S2,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed04,single_agent,S2,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed05,single_agent,S2,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed06,single_agent,S2,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed07,single_agent,S2,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed08,single_agent,S2,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed09,single_agent,S2,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S2_single_agent_seed10,single_agent,S2,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S3_agents_no_validator_seed01,agents_no_validator,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed02,agents_no_validator,S3,2,938,1,0,"938 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed03,agents_no_validator,S3,3,1658,1,0,"1658 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed04,agents_no_validator,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed05,agents_no_validator,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed06,agents_no_validator,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed07,agents_no_validator,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed08,agents_no_validator,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed09,agents_no_validator,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_no_validator_seed10,agents_no_validator,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed01,agents,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed02,agents,S3,2,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed03,agents,S3,3,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed04,agents,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed05,agents,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed06,agents,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed07,agents,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed08,agents,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed09,agents,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_agents_seed10,agents,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed01,best_static,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed02,best_static,S3,2,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed03,best_static,S3,3,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed04,best_static,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed05,best_static,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed06,best_static,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed07,best_static,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed08,best_static,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed09,best_static,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_best_static_seed10,best_static,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed01,fixed,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed02,fixed,S3,2,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed03,fixed,S3,3,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed04,fixed,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed05,fixed,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed06,fixed,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed07,fixed,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed08,fixed,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed09,fixed,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_fixed_seed10,fixed,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed01,rules,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed02,rules,S3,2,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed03,rules,S3,3,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed04,rules,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed05,rules,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed06,rules,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed07,rules,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed08,rules,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed09,rules,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_rules_seed10,rules,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed01,single_agent,S3,1,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 1, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed02,single_agent,S3,2,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 2, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed03,single_agent,S3,3,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 3, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed04,single_agent,S3,4,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 4, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed05,single_agent,S3,5,179,1,0,"179 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 5, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed06,single_agent,S3,6,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 6, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed07,single_agent,S3,7,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 7, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed08,single_agent,S3,8,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 8, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed09,single_agent,S3,9,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 9, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S3_single_agent_seed10,single_agent,S3,10,178,1,0,"178 no_route drops after the fault, but the `fixed` control is also disconnected in S3 seed 10, so the scenario removes the node rather than the controller splitting the mesh (A11.1 requires a route to exist in the unfiltered graph)"
+4x4_grid_S4_agents_no_validator_seed02,agents_no_validator,S4,2,765,0,1,"765 no_route drops after the fault, and `fixed` has none in S4 seed 2, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed03,agents_no_validator,S4,3,180,0,1,"180 no_route drops after the fault, and `fixed` has none in S4 seed 3, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed04,agents_no_validator,S4,4,535,0,1,"535 no_route drops after the fault, and `fixed` has none in S4 seed 4, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed05,agents_no_validator,S4,5,610,0,1,"610 no_route drops after the fault, and `fixed` has none in S4 seed 5, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed08,agents_no_validator,S4,8,1120,0,1,"1120 no_route drops after the fault, and `fixed` has none in S4 seed 8, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed09,agents_no_validator,S4,9,760,0,1,"760 no_route drops after the fault, and `fixed` has none in S4 seed 9, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_no_validator_seed10,agents_no_validator,S4,10,720,0,1,"720 no_route drops after the fault, and `fixed` has none in S4 seed 10, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S4_agents_seed01,agents,S4,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed02,agents,S4,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed03,agents,S4,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed04,agents,S4,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed05,agents,S4,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed07,agents,S4,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed08,agents,S4,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed09,agents,S4,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_agents_seed10,agents,S4,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed01,best_static,S4,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed02,best_static,S4,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed03,best_static,S4,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed04,best_static,S4,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed05,best_static,S4,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed06,best_static,S4,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed07,best_static,S4,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed08,best_static,S4,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed09,best_static,S4,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_best_static_seed10,best_static,S4,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed01,fixed,S4,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed02,fixed,S4,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed03,fixed,S4,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed04,fixed,S4,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed05,fixed,S4,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed06,fixed,S4,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed07,fixed,S4,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed08,fixed,S4,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed09,fixed,S4,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_fixed_seed10,fixed,S4,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed01,rules,S4,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed02,rules,S4,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed03,rules,S4,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed04,rules,S4,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed05,rules,S4,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed06,rules,S4,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed07,rules,S4,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed08,rules,S4,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed09,rules,S4,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_rules_seed10,rules,S4,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed01,single_agent,S4,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed02,single_agent,S4,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed03,single_agent,S4,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed04,single_agent,S4,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed05,single_agent,S4,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed06,single_agent,S4,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed07,single_agent,S4,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed08,single_agent,S4,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed09,single_agent,S4,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S4_single_agent_seed10,single_agent,S4,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_no_validator_seed01,agents_no_validator,S5,1,720,0,1,"720 no_route drops after the fault, and `fixed` has none in S5 seed 1, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed02,agents_no_validator,S5,2,580,0,1,"580 no_route drops after the fault, and `fixed` has none in S5 seed 2, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed03,agents_no_validator,S5,3,340,0,1,"340 no_route drops after the fault, and `fixed` has none in S5 seed 3, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed04,agents_no_validator,S5,4,600,0,1,"600 no_route drops after the fault, and `fixed` has none in S5 seed 4, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed05,agents_no_validator,S5,5,500,0,1,"500 no_route drops after the fault, and `fixed` has none in S5 seed 5, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed06,agents_no_validator,S5,6,380,0,1,"380 no_route drops after the fault, and `fixed` has none in S5 seed 6, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed07,agents_no_validator,S5,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_no_validator_seed08,agents_no_validator,S5,8,700,0,1,"700 no_route drops after the fault, and `fixed` has none in S5 seed 8, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_no_validator_seed09,agents_no_validator,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_no_validator_seed10,agents_no_validator,S5,10,120,0,1,"120 no_route drops after the fault, and `fixed` has none in S5 seed 10, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S5_agents_seed01,agents,S5,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed02,agents,S5,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed03,agents,S5,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed04,agents,S5,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed06,agents,S5,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed08,agents,S5,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed09,agents,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_agents_seed10,agents,S5,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed01,best_static,S5,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed02,best_static,S5,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed03,best_static,S5,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed04,best_static,S5,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed05,best_static,S5,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed06,best_static,S5,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed07,best_static,S5,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed08,best_static,S5,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed09,best_static,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_best_static_seed10,best_static,S5,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed01,fixed,S5,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed02,fixed,S5,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed03,fixed,S5,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed04,fixed,S5,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed05,fixed,S5,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed06,fixed,S5,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed07,fixed,S5,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed08,fixed,S5,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed09,fixed,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_fixed_seed10,fixed,S5,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed01,rules,S5,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed02,rules,S5,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed03,rules,S5,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed04,rules,S5,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed05,rules,S5,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed06,rules,S5,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed07,rules,S5,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed08,rules,S5,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed09,rules,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_rules_seed10,rules,S5,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed01,single_agent,S5,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed02,single_agent,S5,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed03,single_agent,S5,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed04,single_agent,S5,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed05,single_agent,S5,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed06,single_agent,S5,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed07,single_agent,S5,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed08,single_agent,S5,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed09,single_agent,S5,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S5_single_agent_seed10,single_agent,S5,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_no_validator_seed01,agents_no_validator,S6,1,175,0,1,"175 no_route drops after the fault, and `fixed` has none in S6 seed 1, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed02,agents_no_validator,S6,2,325,0,1,"325 no_route drops after the fault, and `fixed` has none in S6 seed 2, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed04,agents_no_validator,S6,4,380,0,1,"380 no_route drops after the fault, and `fixed` has none in S6 seed 4, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed05,agents_no_validator,S6,5,970,0,1,"970 no_route drops after the fault, and `fixed` has none in S6 seed 5, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed06,agents_no_validator,S6,6,630,0,1,"630 no_route drops after the fault, and `fixed` has none in S6 seed 6, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed07,agents_no_validator,S6,7,516,0,1,"516 no_route drops after the fault, and `fixed` has none in S6 seed 7, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed08,agents_no_validator,S6,8,780,0,1,"780 no_route drops after the fault, and `fixed` has none in S6 seed 8, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed09,agents_no_validator,S6,9,385,0,1,"385 no_route drops after the fault, and `fixed` has none in S6 seed 9, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_no_validator_seed10,agents_no_validator,S6,10,285,0,1,"285 no_route drops after the fault, and `fixed` has none in S6 seed 10, so a route existed in the unfiltered graph and the controller's own filtering removed it"
+4x4_grid_S6_agents_seed01,agents,S6,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed02,agents,S6,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed03,agents,S6,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed04,agents,S6,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed05,agents,S6,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed06,agents,S6,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed07,agents,S6,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed08,agents,S6,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed09,agents,S6,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_agents_seed10,agents,S6,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed01,best_static,S6,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed02,best_static,S6,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed03,best_static,S6,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed04,best_static,S6,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed05,best_static,S6,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed06,best_static,S6,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed07,best_static,S6,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed08,best_static,S6,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed09,best_static,S6,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_best_static_seed10,best_static,S6,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed01,fixed,S6,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed02,fixed,S6,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed03,fixed,S6,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed04,fixed,S6,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed05,fixed,S6,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed06,fixed,S6,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed07,fixed,S6,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed08,fixed,S6,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed09,fixed,S6,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_fixed_seed10,fixed,S6,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed01,rules,S6,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed02,rules,S6,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed03,rules,S6,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed04,rules,S6,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed05,rules,S6,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed06,rules,S6,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed07,rules,S6,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed08,rules,S6,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed09,rules,S6,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_rules_seed10,rules,S6,10,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed01,single_agent,S6,1,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed02,single_agent,S6,2,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed03,single_agent,S6,3,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed04,single_agent,S6,4,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed05,single_agent,S6,5,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed06,single_agent,S6,6,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed07,single_agent,S6,7,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed08,single_agent,S6,8,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed09,single_agent,S6,9,0,0,0,no node failed to reach the gateway after the fault
+4x4_grid_S6_single_agent_seed10,single_agent,S6,10,0,0,0,no node failed to reach the gateway after the fault

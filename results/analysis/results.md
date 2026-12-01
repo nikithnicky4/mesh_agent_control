@@ -1,6 +1,6 @@
 # Results
 
-Generated 2026-12-01T12:45:17Z from 423 runs.
+Generated 2026-12-01T13:54:32Z from 434 runs.
 Confirmatory topology `4x4_grid`; model(s) ['mesh-qwen3b:v1']; code ['5c9885e', 'ff6cb5e'].
 
 Every verdict below applies the three conditions of preregistration section 2
@@ -89,29 +89,28 @@ is called "better" or "faster" without its test and effect size beside it.
 
 2 supported / 0 not supported / 0 refuted, of 2 comparisons.
 
-- time to isolate (local def.), S4: median 15 (range 15-15, IQR 0) vs median 200 (range 200-200, IQR 0); U=0, p=0.005642 (Holm) [normal approximation, tie-corrected], A12=0.000 (large) -> supported
-- time to isolate (local def.), S5: median 60 (range 20-100, IQR 40) vs median 200 (range 200-200, IQR 0); U=0, p=0.005642 (Holm) [normal approximation, tie-corrected], A12=0.000 (large) -> supported
+- time to isolate (local def.), S4: median 15 (range 15-20, IQR 2.5) vs median 200 (range 200-200, IQR 0); U=0, p=0.002271 (Holm) [normal approximation, tie-corrected], A12=0.000 (large) -> supported
+- time to isolate (local def.), S5: median 55 (range 20-100, IQR 45) vs median 200 (range 200-200, IQR 0); U=0, p=0.002271 (Holm) [normal approximation, tie-corrected], A12=0.000 (large) -> supported
 
 > A11: the local definition is the time until NO honest node routes data through the attacker, censored at run_end - fault_time. It is the stricter of the two: the centralised definition scores the moment one blacklist lands, the local one requires the attacker actually out of the traffic. Both arms are scored under both definitions and both are reported; H5a is judged on the local one.
 
-### H5b -- NOT EVALUATED
+### H5b -- REFUTED
 
 *Claim:* agents_local vs agents, S1-S5: recovery time (local lower)
 
 *Decision rule:* family of 5 tests, Holm within the family; A11 refutes H5b only if fewer than 3 of the 5 medians are in the predicted direction. Reported individually and does NOT enter the H5 overall verdict (amendment A8: S1 and S3 barely wake a controller)
 
-0 supported / 1 not supported / 2 refuted, of 3 comparisons.
+0 supported / 2 not supported / 3 refuted, of 5 comparisons.
 
-- recovery time, S2: median 200 (range 200-200, IQR 0) vs median 32.5 (range 10-200, IQR 26.25); U=27, p=0.1357 (Holm) [normal approximation, tie-corrected], A12=0.900 (large) -> refuted
-- recovery time, S4: median 105 (range 10-200, IQR 95) vs median 180 (range 10-200, IQR 60); U=7.5, p=1 (Holm) [normal approximation, tie-corrected], A12=0.417 (small) -> not supported
-- recovery time, S5: median 100 (range 0-200, IQR 100) vs median 47.5 (range 0-200, IQR 37.5); U=8, p=1 (Holm) [normal approximation, tie-corrected], A12=0.500 (negligible) -> refuted
+- recovery time, S1: median 5 (range 0-10, IQR 5) vs median 5 (range 0-25, IQR 3.75); U=12, p=1 (Holm) [normal approximation, tie-corrected], A12=0.400 (small) -> refuted
+- recovery time, S2: median 200 (range 200-200, IQR 0) vs median 32.5 (range 10-200, IQR 26.25); U=36, p=0.1118 (Holm) [normal approximation, tie-corrected], A12=0.900 (large) -> refuted
+- recovery time, S3: median 2.5 (range 0-5, IQR 2.5) vs median 7.5 (range 0-200, IQR 108.75); U=4.5, p=1 (Holm) [normal approximation, tie-corrected], A12=0.225 (large) -> not supported
+- recovery time, S4: median 200 (range 10-200, IQR 95) vs median 180 (range 10-200, IQR 60); U=14.5, p=1 (Holm) [normal approximation, tie-corrected], A12=0.537 (negligible) -> refuted
+- recovery time, S5: median 20 (range 0-200, IQR 30) vs median 47.5 (range 0-200, IQR 37.5); U=13.5, p=1 (Holm) [normal approximation, tie-corrected], A12=0.338 (medium) -> not supported
 
-> H5b S1: not evaluated (1 vs 10 runs available)
-> H5b S3: not evaluated (0 vs 10 runs available)
-> medians in the predicted direction: 1 of 3 (A11 refutes H5b below 3 of 5)
-> INCOMPLETE: 3 of 5 scenarios (S1-S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result.
+> medians in the predicted direction: 2 of 5 (A11 refutes H5b below 3 of 5)
 
-### H5c -- NOT EVALUATED
+### H5c -- REFUTED
 
 *Claim:* agents_local vs agents, S1-S6 pooled: false accusations per run (local NOT higher)
 
@@ -119,12 +118,11 @@ is called "better" or "faster" without its test and effect size beside it.
 
 0 supported / 0 not supported / 1 refuted, of 1 comparisons.
 
-- false accusations, S1-S6 pooled: median 9 (range 1-15, IQR 4) vs median 0 (range 0-7, IQR 2); U=470, p=2.748e-05 (Holm) [normal approximation, tie-corrected], A12=0.916 (large) -> refuted
+- false accusations, S1-S6 pooled: median 9 (range 0-16, IQR 9.5) vs median 0 (range 0-7, IQR 2); U=929.5, p=1.338e-05 (Holm) [normal approximation, tie-corrected], A12=0.815 (large) -> refuted
 
 > A11 phrases this prediction as 'not higher', not 'lower', so equal medians satisfy it. N0 is a control run and is NOT pooled here (amendment A10).
-> INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
 
-### H5d -- NOT EVALUATED
+### H5d -- SUPPORTED
 
 *Claim:* agents_local vs agents, S1-S6 pooled: LLM calls per run (local HIGHER)
 
@@ -132,19 +130,16 @@ is called "better" or "faster" without its test and effect size beside it.
 
 1 supported / 0 not supported / 0 refuted, of 1 comparisons.
 
-- LLM calls, S1-S6 pooled: median 49 (range 1-98, IQR 15) vs median 17 (range 0-36, IQR 33); U=431.5, p=0.001028 (Holm) [normal approximation, tie-corrected], A12=0.841 (large) -> supported
+- LLM calls, S1-S6 pooled: median 41 (range 0-98, IQR 51.5) vs median 17 (range 0-36, IQR 33); U=784.5, p=0.0123 (Holm) [normal approximation, tie-corrected], A12=0.688 (medium) -> supported
 
-> INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
-
-### H5 -- NOT EVALUATED
+### H5 -- NOT SUPPORTED
 
 *Claim:* Overall: does moving the agents into the nodes isolate the attacker faster without accusing more honest nodes?
 
 *Decision rule:* supported only if H5a AND H5c both meet all three conditions; refuted if H5a's median is not in the predicted direction in BOTH S4 and S5; not supported otherwise. H5b and H5d are reported but do not enter this verdict
 
-> not evaluated: H5a or H5c has no data yet, so the overall rule cannot be applied. Reported as incomplete rather than as a verdict.
-> H5a supported; H5c not evaluated (the two that decide it)
-> H5b not evaluated; H5d not evaluated (reported, not decisive)
+> H5a supported; H5c refuted (the two that decide it)
+> H5b refuted; H5d supported (reported, not decisive)
 > Never report H5a's isolation time alone. A11 and the pilot both require it to travel with false accusations (H5c), blast radius and mesh_partitioned: the pilot isolated the attacker in all three runs precisely because it was blacklisting almost everybody.
 
 ### H6 -- NOT EVALUATED
@@ -153,11 +148,11 @@ is called "better" or "faster" without its test and effect size beside it.
 
 *Decision rule:* family of 6 tests, Holm within the family. Supported if all three schema-valid comparisons (H6a-H6c) meet the three conditions; refuted if none of them does; not supported otherwise. H6d-H6f are the secondary reading and do not decide the verdict
 
-> H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (1 vs 0 runs available)
-> H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (1 vs 0 runs available)
+> H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
+> H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
 > H6 H6c schema-valid rate, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
-> H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (5 vs 0 runs available)
-> H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (5 vs 0 runs available)
+> H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
+> H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
 > H6 H6f diagnosis accuracy, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
 
 ### H7 -- NOT EVALUATED
@@ -514,7 +509,7 @@ is called "better" or "faster" without its test and effect size beside it.
 
 ## 3. Runs that did not complete
 
-7 of 430 attempted runs raised an
+7 of 441 attempted runs raised an
 exception and produced no row. A crashed run is a result of its arm, not a
 gap in the data: it is a run in which the controller never produced a usable
 decision. None was re-run -- the preregistration has no rule for that, and
