@@ -50,6 +50,7 @@ from experiments.analyze import (
     REDUCED_SEEDS,
     RunSet,
     apply_isolation_local,
+    apply_partition_evidence,
     load_rows,
     numbers,
     _rates,
@@ -466,7 +467,10 @@ def figure_validator(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLO
         print("  skipped fig_validator: both H4 arms are needed")
         return None
 
-    figure, (left, right) = _figure(7.2, 3.4, 1, 2)
+    # Three panels: what the validator stops, what that costs in delivery, and what one
+    # class of stopped change would actually have done to the mesh.
+    figure, (left, right, far) = _figure(10.2, 3.5, 1, 3)
+    figure.subplots_adjust(wspace=0.34)
     for metric, axes, ylabel, note in (
         ("unsafe_changes_applied", left, "unsafe changes applied per run", "lower is better"),
         ("pdr", right, "PDR", "higher is better"),
@@ -518,10 +522,59 @@ def figure_validator(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLO
         _style_axes(axes, ylabel=ylabel)
         _title(axes, ylabel, note)
 
+    # Third panel: controller-induced mesh partitions, a PROPORTION, so it gets Wilson
+    # 95% intervals rather than a box. Exploratory -- `mesh_partitioned` is a reported
+    # measurement under A11.1, not a preregistered hypothesis -- and the subtitle says so.
+    from experiments.upload_tables import wilson
+
+    shares, lows, highs, labels, counts = [], [], [], [], []
+    for controller in present:
+        values = runs.values(
+            "mesh_partitioned",
+            controller=controller,
+            scenarios=CONFIRMATORY_SCENARIOS,
+            topology=topology,
+        )
+        if not values:
+            continue
+        hits = int(sum(1 for v in values if v > 0))
+        low, high = wilson(hits, len(values))
+        shares.append(hits / len(values))
+        lows.append(low)
+        highs.append(high)
+        counts.append((hits, len(values)))
+        labels.append(SERIES[controller].label.replace("_", "\n"))
+
+    if shares:
+        for index, controller in enumerate(present[: len(shares)]):
+            _bars(
+                far,
+                [index],
+                [shares[index]],
+                style=SERIES[controller],
+                width=0.52,
+                fmt="{:.2f}",
+                spread=[(lows[index], highs[index])],
+                axis_top=1.0,
+            )
+        # The n goes INTO the tick label. As a separate annotation below the axis it
+        # collided with the two-line controller names.
+        far.set_xticks(range(len(labels)))
+        far.set_xticklabels(
+            [f"{label}\n{hits}/{total}" for label, (hits, total) in zip(labels, counts)],
+            fontsize=8,
+        )
+        far.set_ylim(0, 1.05)
+        _style_axes(far, ylabel="share of runs with the mesh split")
+        _title(far, "Mesh partitioned", "exploratory; bars are Wilson 95% CIs")
+    else:
+        far.set_visible(False)
+
     figure.suptitle(
-        "H4: the ablation, S1-S6 pooled",
+        "H4: the ablation, S1-S6 pooled. The third panel is exploratory, not part of "
+        "H4's family.",
         color=INK,
-        fontsize=11,
+        fontsize=10.5,
         x=0.01,
         ha="left",
         y=1.16,
@@ -1032,6 +1085,9 @@ def draw_all(
     filled = apply_isolation_local(loaded)
     if filled:
         print(f"  local isolation metric filled for {filled} run(s) from packet evidence")
+    partitions = apply_partition_evidence(loaded)
+    if partitions:
+        print(f"  mesh_partitioned filled for {partitions} run(s) from packet evidence")
     runs = RunSet(tuple(loaded))
     print(f"{len(runs.rows)} runs from {runs_path}; model(s) {runs.models or ['?']}")
     made = [
