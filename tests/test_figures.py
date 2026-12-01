@@ -178,3 +178,66 @@ def test_draw_all_refuses_an_empty_run_directory(tmp_path: Path) -> None:
 
 def test_surface_is_the_colour_the_palette_was_validated_against() -> None:
     assert SURFACE == "#fcfcfb"
+
+
+def test_a_zero_bar_is_drawn_and_labelled_so_it_cannot_read_as_missing_data() -> None:
+    """The defect: a zero-height bar renders identically to no bar at all.
+
+    In the first `fig_diagnosis` the `agents` arm had no visible bar for S1, S2, S3 or
+    S5. Those were real zeros, but a reader would reasonably conclude the data was
+    missing. "Scored zero" and "was not run" must not look the same.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from experiments.figures import SERIES, _bars
+
+    figure, axes = plt.subplots()
+    try:
+        _bars(
+            axes,
+            [0.0, 1.0, 2.0],
+            [0.0, 0.5, 0.0],
+            style=SERIES["agents"],
+            width=0.8,
+            fmt="{:.2f}",
+            axis_top=1.0,
+        )
+        heights = [patch.get_height() for patch in axes.patches]
+        assert all(h > 0 for h in heights), heights
+        assert heights[1] == 0.5, "a real value is never inflated by the stub"
+
+        labels = [t.get_text() for t in axes.texts]
+        assert labels == ["0.00", "0.50", "0.00"], labels
+    finally:
+        plt.close(figure)
+
+
+def test_range_whiskers_are_drawn_only_where_there_is_spread() -> None:
+    """A median with no range invites over-reading; a flat range draws no whisker."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from experiments.figures import SERIES, _bars
+
+    figure, axes = plt.subplots()
+    try:
+        before = len(axes.collections)
+        _bars(
+            axes,
+            [0.0, 1.0],
+            [0.5, 0.5],
+            style=SERIES["agents"],
+            width=0.8,
+            fmt="{:.2f}",
+            spread=[(0.2, 0.9), (0.5, 0.5)],
+            axis_top=1.0,
+        )
+        # one vlines + two hlines for the bar that has spread; nothing for the flat one
+        assert len(axes.collections) - before == 3
+    finally:
+        plt.close(figure)

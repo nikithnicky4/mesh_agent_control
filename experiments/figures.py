@@ -294,6 +294,76 @@ def figure_recovery(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOG
     return _save(figure, out_dir / "fig_recovery.png")
 
 
+def _bars(
+    axes,
+    offsets: Sequence[float],
+    values: Sequence[float],
+    *,
+    style,
+    width: float,
+    fmt: str,
+    spread: Sequence[tuple[float, float]] | None = None,
+    axis_top: float | None = None,
+) -> None:
+    """Bars where a zero is visibly a zero, and where the spread is shown.
+
+    Two defects this fixes, both found by looking at a rendered figure rather than at
+    the code:
+
+    **A zero-height bar is indistinguishable from no bar at all.** In the first
+    ``fig_diagnosis`` the ``agents`` arm had no visible bar for S1, S2, S3 or S5. Those
+    were real zeros -- the agents genuinely scored 0.00 -- but a reader would reasonably
+    conclude the data was missing. "Scored zero" and "was not run" must not render
+    identically. Every bar therefore gets a minimum visible stub, and **every** value is
+    labelled, including ``0.00``, so the label carries the number while the stub only
+    says "this cell exists".
+
+    **A median with no range invites over-reading.** Where a spread is given it is drawn
+    as a min-max whisker, so a median of 0.5 over a range of 0-1 cannot be mistaken for a
+    tight result. The brief asks for spread on every figure, and the bar charts were the
+    ones missing it.
+    """
+    top = axis_top if axis_top is not None else max([*values, 1.0])
+    stub = top * 0.018  # enough to be seen in greyscale at print size
+    heights = [max(value, stub) for value in values]
+    axes.bar(
+        offsets,
+        heights,
+        width=width * 0.84,
+        color=style.color,
+        edgecolor=SURFACE,
+        linewidth=1.0,
+        hatch=style.hatch,
+    )
+    if spread is not None:
+        for x, (low, high) in zip(offsets, spread):
+            if high > low:
+                axes.vlines(x, low, high, color=INK_SOFT, linewidth=0.9, zorder=3)
+                for y in (low, high):
+                    axes.hlines(
+                        y,
+                        x - width * 0.18,
+                        x + width * 0.18,
+                        color=INK_SOFT,
+                        linewidth=0.9,
+                        zorder=3,
+                    )
+    for index, (x, value, height) in enumerate(zip(offsets, values, heights)):
+        # Sit the label above whichever is taller, the bar or its range whisker.
+        anchor = height if spread is None else max(height, spread[index][1])
+        axes.annotate(
+            fmt.format(value),
+            xy=(x, anchor),
+            xytext=(0, 3),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            rotation=90,
+            fontsize=6.2,
+            color=INK_SOFT,
+        )
+
+
 def figure_diagnosis(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOGY) -> Path | None:
     """H1: diagnosis accuracy and false accusations, side by side.
 
@@ -309,9 +379,23 @@ def figure_diagnosis(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLO
 
     figure, (left, right) = _figure(7.2, 3.4, 1, 2)
     width = 0.8 / len(present)
+    # One pass first, so the zero stub is the same height for every series rather than
+    # depending on which series happens to be drawn first.
+    accusation_top = 1.0
+    for controller in present:
+        for scenario in CONFIRMATORY_SCENARIOS:
+            accused = runs.values(
+                "false_accusations", controller=controller, scenario=scenario, topology=topology
+            )
+            if accused:
+                accusation_top = max(accusation_top, sum(accused))
+
     for index, controller in enumerate(present):
         style = SERIES[controller]
-        offsets, accuracy, accusations = [], [], []
+        offsets: list[float] = []
+        accuracy: list[float] = []
+        accuracy_spread: list[tuple[float, float]] = []
+        accusations: list[float] = []
         for slot, scenario in enumerate(CONFIRMATORY_SCENARIOS):
             values = runs.values(
                 "diagnosis_accuracy", controller=controller, scenario=scenario, topology=topology
@@ -322,42 +406,42 @@ def figure_diagnosis(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLO
             if not values:
                 continue
             offsets.append(slot + (index - (len(present) - 1) / 2) * width)
-            accuracy.append(describe(values).median)
+            summary = describe(values)
+            accuracy.append(summary.median)
+            accuracy_spread.append((summary.minimum, summary.maximum))
             accusations.append(sum(accused) if accused else 0.0)
-        for axes, series in ((left, accuracy), (right, accusations)):
-            axes.bar(
-                offsets,
-                series,
-                width=width * 0.84,
-                color=style.color,
-                edgecolor=SURFACE,
-                linewidth=1.0,
-                hatch=style.hatch,
-            )
-        # Direct value labels: the relief the contrast check requires. Rotated,
-        # because neighbouring bars are narrower than the numbers they carry.
-        for axes, values, fmt in ((left, accuracy, "{:.2f}"), (right, accusations, "{:g}")):
-            for x, value in zip(offsets, values):
-                if value > 0:
-                    axes.annotate(
-                        fmt.format(value),
-                        xy=(x, value),
-                        xytext=(0, 3),
-                        textcoords="offset points",
-                        ha="center",
-                        va="bottom",
-                        rotation=90,
-                        fontsize=6.2,
-                        color=INK_SOFT,
-                    )
+        # Accuracy is a per-run median, so it carries its min-max range. Accusations are
+        # a total across runs, which has no spread to show, so none is drawn rather than
+        # a misleading one.
+        _bars(
+            left,
+            offsets,
+            accuracy,
+            style=style,
+            width=width,
+            fmt="{:.2f}",
+            spread=accuracy_spread,
+            axis_top=1.0,
+        )
+        _bars(
+            right,
+            offsets,
+            accusations,
+            style=style,
+            width=width,
+            fmt="{:g}",
+            axis_top=accusation_top,
+        )
 
     for axes, ylabel in ((left, "median diagnosis accuracy"), (right, "false accusations (total)")):
         axes.set_xticks(range(len(CONFIRMATORY_SCENARIOS)))
         axes.set_xticklabels(CONFIRMATORY_SCENARIOS)
         _style_axes(axes, ylabel=ylabel, xlabel="scenario")
-    left.set_ylim(0, 1.32)  # headroom for the rotated labels
+    left.set_ylim(0, 1.42)  # headroom for the rotated labels above the range bars
     right.set_ylim(0, max(right.get_ylim()[1] * 1.25, 1.0))
-    _title(left, "Diagnosis accuracy", "higher is better; S6 is the compound cause of H1")
+    # Kept short: the two panel subtitles sit side by side and a long one overlaps its
+    # neighbour. The full explanation belongs in the caption, not on the axes.
+    _title(left, "Diagnosis accuracy", "median, whiskers min-max; 0.00 is a real zero")
     _title(right, "False accusations", "lower is better; honest nodes blacklisted")
     _legend(figure, present)
     return _save(figure, out_dir / "fig_diagnosis.png")
