@@ -902,6 +902,27 @@ were measured in that state.
 means the section 7 timings should be re-checked once the machine is not swapping — they may
 improve, and they are the input to every estimate in section 8.
 
+> **Done 2026-12-01.** `OLLAMA_MODELS` is set to `D:\ollama\models` as a user environment
+> variable, the 3.09 GB store was copied there with robocopy (26 files, 0 failures), and the
+> `C:` copy was deleted only after all four models were confirmed to load from `D:`.
+> **C: free space went from 0.94 GB to 5.43 GB.**
+>
+> Verified rather than assumed: a fixed prompt was run against all four models before the
+> move and again afterwards with the `C:` store deleted, and all four answers were
+> byte-identical in text and token counts. Harness: `experiments/verify_models.py`.
+>
+> One wrinkle worth recording, because it will bite again: a process started from a shell
+> that was itself started *before* the variable was set does not inherit it, and Ollama then
+> falls back to the default `C:` path and reports an empty model list. The user-level
+> variable is persistent and correct after a fresh login; until then, set
+> `OLLAMA_MODELS` in the shell that launches Ollama. This is also a line the README now
+> carries, because a reproduction attempt would hit it.
+
+> **Still to re-check:** the section 7 timings were measured while `C:` had under 1 GB free
+> and the machine was swapping. They have **not** been re-measured since. If they improve,
+> every estimate in sections 8 and 11 improves with them; the schedule does not depend on
+> that, so it is not a blocker.
+
 ---
 
 ## 11. The live build order, from 2026-12-01
@@ -920,7 +941,7 @@ fine-tuning lands between 09.12 and 16.12.
 
 | # | step | depends on | build | compute |
 |---|---|---|---|---|
-| **0** | **Free up C:** move `OLLAMA_MODELS` to D:, verify Ollama still serves all four models | — | 15 min | — |
+| **0** | ~~**Free up C:** move `OLLAMA_MODELS` to D:, verify Ollama still serves all four models~~ — **DONE 01.12**, C: 0.94 -> 5.43 GB | — | — | — |
 | **1** | ~~**Freeze A11** into `docs/preregistration.md` section 9 and commit~~ — **DONE 01.12**, before any decentralised run existed | review of A11 | — | — |
 | **2** | **Local observation builder** — node *i*'s view from node *i*'s state, section 4.2 fields only, with tests that assert nothing two hops away can leak in | 1 | 1/2 day | — |
 | **3** | **Local agent + prompt** — one call, cause + action, reusing `parse_json_object` from `llm_client.py` (section 7's fence note) | 2 | 1/2 day | — |

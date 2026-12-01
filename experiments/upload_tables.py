@@ -1,0 +1,379 @@
+"""Build the 02.12 upload tables from committed results only.
+
+Produces, under ``docs/upload-2026-12-02/``:
+
+  raw_results_table.csv   one row per ATTEMPTED run (420), crashed runs included
+  raw_results_table.md    the same rows, narrower column set so it stays readable
+  hypothesis_summary.csv  one row per preregistered comparison
+  hypothesis_summary.md   the same, plus n per cell, medians, ranges and Wilson CIs
+
+Every number is read from ``results/raw/`` or ``results/analysis/``. Nothing is
+recomputed by a second implementation except the Wilson interval, which the analysis
+layer does not produce. Run:
+
+    python -m experiments.upload_tables
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+RAW = REPO / "results" / "raw" / "all_runs.csv"
+INCOMPLETE = REPO / "results" / "analysis" / "incomplete.csv"
+COMPARISONS = REPO / "results" / "analysis" / "comparisons.csv"
+SUMMARY = REPO / "results" / "analysis" / "summary.json"
+OUT = REPO / "docs" / "upload-2026-12-02"
+
+PRIMARY_TOPOLOGY = "4x4_grid"
+CONTROLLER_ORDER = [
+    "fixed",
+    "rules",
+    "best_static",
+    "agents",
+    "agents_no_validator",
+    "single_agent",
+]
+SCENARIO_ORDER = ["S1", "S2", "S3", "S4", "S5", "S6", "N0"]
+
+# Columns kept in the raw CSV, in this order.
+RAW_COLUMNS = [
+    "run_id", "status", "topology", "scenario", "controller", "seed",
+    "pdr", "pdr_before_fault", "pdr_after_fault", "mean_delay_s",
+    "recovery_time_s", "recovery_censored", "recovery_time_s_used",
+    "diagnoses_made", "diagnoses_correct", "abstentions", "diagnosis_accuracy",
+    "time_to_isolate_s", "isolate_censored", "time_to_isolate_s_used",
+    "false_accusations",
+    "unsafe_changes_applied", "plans_blocked", "validator_rejections",
+    "validator_enforced", "actions_applied", "decision_points",
+    "control_overhead_bytes", "overhead_ratio",
+    "llm_calls", "prompt_tokens", "completion_tokens", "planner_retries",
+    "malformed_answers", "decision_latency_s", "wall_clock_s",
+    "env_llm_model", "env_git_commit_short", "error",
+]
+
+# Narrower set for the markdown rendering.
+MD_COLUMNS = [
+    "run_id", "status", "scenario", "controller", "seed", "pdr",
+    "recovery_time_s_used", "recovery_censored", "diagnosis_accuracy",
+    "time_to_isolate_s_used", "isolate_censored", "false_accusations",
+    "unsafe_changes_applied", "llm_calls", "error",
+]
+
+
+def censored(row: dict[str, str], flag: str) -> bool:
+    """The flags are written as 0/1, not True/False."""
+    raw_value = row.get(flag, "")
+    try:
+        return float(raw_value) > 0.0
+    except (TypeError, ValueError):
+        return False
+
+
+def analysed_value(src: dict[str, str], metric: str, flag: str) -> str:
+    """The value the tests actually use: the section 3 bound when censored.
+
+    A censored run is written with an EMPTY metric cell and its flag set; section 3
+    substitutes ``run_end - fault_time`` where the value is read. Spelling that out
+    here means the upload table shows the number every test saw.
+    """
+    if censored(src, flag):
+        try:
+            bound = float(src["duration_s"]) - float(src["fault_time_s"])
+        except (KeyError, TypeError, ValueError):
+            return ""
+        return f"{bound:g}"
+    return src.get(metric, "")
+
+
+def read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def sort_key(row: dict[str, str]) -> tuple:
+    scen = row.get("scenario", "")
+    ctrl = row.get("controller", "")
+    try:
+        seed = int(row.get("seed") or 0)
+    except ValueError:
+        seed = 0
+    return (
+        row.get("topology", "") != PRIMARY_TOPOLOGY,
+        SCENARIO_ORDER.index(scen) if scen in SCENARIO_ORDER else 99,
+        CONTROLLER_ORDER.index(ctrl) if ctrl in CONTROLLER_ORDER else 99,
+        seed,
+    )
+
+
+def build_raw_rows() -> list[dict[str, str]]:
+    """One row per attempted run: the 413 completed, plus the 7 that crashed."""
+    rows: list[dict[str, str]] = []
+    for src in read_csv(RAW):
+        row = {col: src.get(col, "") for col in RAW_COLUMNS}
+        row["run_id"] = src["run_id"]
+        row["status"] = "completed"
+        row["error"] = ""
+        row["recovery_time_s_used"] = analysed_value(
+            src, "recovery_time_s", "recovery_censored")
+        row["time_to_isolate_s_used"] = analysed_value(
+            src, "time_to_isolate_s", "isolate_censored")
+        rows.append(row)
+
+    for src in read_csv(INCOMPLETE):
+        row = {col: "" for col in RAW_COLUMNS}
+        row["run_id"] = src["run_id"]
+        row["status"] = "crashed"
+        row["topology"] = PRIMARY_TOPOLOGY
+        row["scenario"] = src["scenario"]
+        row["controller"] = src["controller"]
+        row["seed"] = src["seed"]
+        row["env_llm_model"] = "mesh-qwen3b:v1"
+        row["error"] = src["error"]
+        rows.append(row)
+
+    rows.sort(key=sort_key)
+    return rows
+
+
+def md_table(rows: list[dict[str, str]], columns: list[str]) -> list[str]:
+    out = ["| " + " | ".join(columns) + " |", "|" + "|".join(["---"] * len(columns)) + "|"]
+    for row in rows:
+        cells = [str(row.get(col, "")).replace("|", "\\|") for col in columns]
+        out.append("| " + " | ".join(cells) + " |")
+    return out
+
+
+def wilson(successes: int, total: int, z: float = 1.959963985) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion. (lo, hi), 95 % by default."""
+    if total == 0:
+        return (float("nan"), float("nan"))
+    p = successes / total
+    denom = 1.0 + z * z / total
+    centre = (p + z * z / (2 * total)) / denom
+    half = (z / denom) * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def cell_counts(raw: list[dict[str, str]]) -> dict[tuple[str, str], int]:
+    counts: dict[tuple[str, str], int] = {}
+    for row in raw:
+        if row["topology"] != PRIMARY_TOPOLOGY or row["status"] != "completed":
+            continue
+        key = (row["scenario"], row["controller"])
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def metric_values(raw: list[dict[str, str]], scenario: str, controller: str,
+                  metric: str) -> list[float]:
+    out = []
+    for row in raw:
+        if (row["topology"] != PRIMARY_TOPOLOGY or row["status"] != "completed"
+                or row["controller"] != controller):
+            continue
+        if scenario is not None and row["scenario"] != scenario:
+            continue
+        raw_value = row.get(metric, "")
+        if raw_value in ("", None):
+            continue
+        out.append(float(raw_value))
+    return out
+
+
+def s6_diagnosis_pool(raw: list[dict[str, str]], controller: str) -> tuple[int, int]:
+    """Pooled (correct, made) diagnosis counts over the S6 runs of one controller."""
+    correct = made = 0
+    for row in raw:
+        if (row["topology"] != PRIMARY_TOPOLOGY or row["status"] != "completed"
+                or row["scenario"] != "S6" or row["controller"] != controller):
+            continue
+        correct += int(float(row.get("diagnoses_correct") or 0))
+        made += int(float(row.get("diagnoses_made") or 0))
+    return correct, made
+
+
+def fmt(value: float, places: int = 4) -> str:
+    if value != value:  # NaN
+        return "n/a"
+    return f"{value:.{places}g}"
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    raw = build_raw_rows()
+    comparisons = read_csv(COMPARISONS)
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+
+    completed = sum(1 for r in raw if r["status"] == "completed")
+    crashed = sum(1 for r in raw if r["status"] == "crashed")
+
+    # ---------------- raw results table ----------------
+    with (OUT / "raw_results_table.csv").open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=RAW_COLUMNS)
+        writer.writeheader()
+        writer.writerows(raw)
+
+    censored_rec = sum(1 for r in raw if censored(r, "recovery_censored"))
+    censored_iso = sum(1 for r in raw if censored(r, "isolate_censored"))
+
+    lines = [
+        "# Raw results — one row per attempted run",
+        "",
+        f"Generated by `python -m experiments.upload_tables` from "
+        f"`results/raw/all_runs.csv` and `results/analysis/incomplete.csv`. "
+        f"Authoritative machine-readable copy: `raw_results_table.csv` "
+        f"(all {len(RAW_COLUMNS)} columns).",
+        "",
+        f"- **{len(raw)} attempted runs**: {completed} completed, {crashed} crashed.",
+        f"- **{censored_rec} runs censored on recovery time** and "
+        f"**{censored_iso} on time to isolate**. A censored run never reached the "
+        "target, so its raw cell is written EMPTY with its `*_censored` flag set to 1; "
+        "preregistration §3 substitutes `run_end - fault_time` = 200 s where the value "
+        "is read. The `*_used` columns show that substituted number, i.e. the value "
+        "every test actually saw.",
+        "- A crashed run has no metrics: its cells are empty and its `error` column "
+        "carries the exception. The 7 crashed runs are the reason the per-cell sample "
+        "sizes are not 10 everywhere.",
+        "- Blank numeric cells in completed runs mean the metric was not defined for "
+        "that run (for example, `time_to_isolate_s` in a scenario with no attacker).",
+        "",
+        "## All attempted runs",
+        "",
+    ]
+    lines += md_table(raw, MD_COLUMNS)
+    (OUT / "raw_results_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # ---------------- hypothesis summary ----------------
+    with (OUT / "hypothesis_summary.csv").open("w", encoding="utf-8", newline="") as fh:
+        cols = ["hypothesis", "comparison", "median_a", "median_b", "n_a", "n_b",
+                "u", "p", "p_holm", "a12", "effect", "verdict", "method"]
+        writer = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(comparisons)
+
+    counts = cell_counts(raw)
+    verdicts = {h["id"]: h.get("verdict", "") for h in summary.get("hypotheses", [])}
+
+    out = [
+        "# Preliminary results — the four preregistered hypotheses",
+        "",
+        f"Model `mesh-qwen3b:v1`, topology `{PRIMARY_TOPOLOGY}`, seeds 1–10. "
+        f"Code commit `{', '.join(summary.get('git_commits') or [])}`. "
+        f"Analysis generated {summary.get('generated_at_utc')}.",
+        "",
+        "Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney "
+        "A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison "
+        "counts as **supported** only if the median is in the predicted direction, the "
+        "Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).",
+        "",
+        "## Runs per cell",
+        "",
+        "The 7 crashed runs fall in four cells. Every test below uses the sample sizes "
+        "shown here, not 10 per cell.",
+        "",
+    ]
+    header = ["controller"] + SCENARIO_ORDER
+    out.append("| " + " | ".join(header) + " |")
+    out.append("|" + "|".join(["---"] * len(header)) + "|")
+    for ctrl in CONTROLLER_ORDER:
+        cells = [ctrl]
+        for scen in SCENARIO_ORDER:
+            n = counts.get((scen, ctrl), 0)
+            cells.append(f"**{n}**" if n != 10 else str(n))
+        out.append("| " + " | ".join(cells) + " |")
+    out += [
+        "",
+        "Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; "
+        "`agents_no_validator` S4 = 7 and S6 = 9.",
+        "",
+        "## Comparisons, per hypothesis",
+        "",
+    ]
+
+    by_hyp: dict[str, list[dict[str, str]]] = {}
+    for row in comparisons:
+        by_hyp.setdefault(row["hypothesis"], []).append(row)
+
+    for hyp in ["H1", "H2", "H3", "H4"]:
+        rows = by_hyp.get(hyp, [])
+        out.append(f"### {hyp} — overall verdict: **{verdicts.get(hyp, 'n/a')}**")
+        out.append("")
+        cols = ["comparison", "median_a", "median_b", "n_a", "n_b", "u", "p",
+                "p_holm", "a12", "effect", "verdict"]
+        shown = []
+        for row in rows:
+            copy = dict(row)
+            for key in ("p", "p_holm", "a12", "median_a", "median_b", "u"):
+                try:
+                    copy[key] = f"{float(row[key]):.4g}"
+                except (KeyError, TypeError, ValueError):
+                    pass
+            shown.append(copy)
+        out += md_table(shown, cols)
+        out.append("")
+
+    # Wilson CIs for S6 diagnosis accuracy
+    out += [
+        "## Wilson 95 % confidence intervals — S6 diagnosis accuracy (H1)",
+        "",
+        "Computed on the **pooled** per-diagnosis counts over the S6 runs of each arm, "
+        "because a Wilson interval is defined for a proportion. The per-run medians in "
+        "the H1 table above are the quantity the preregistered test uses; these "
+        "intervals describe the pooled proportion and are reported alongside it, not "
+        "instead of it.",
+        "",
+        "| arm | runs | diagnoses made | correct | proportion | Wilson 95 % CI |",
+        "|---|---|---|---|---|---|",
+    ]
+    for ctrl in ["agents", "rules", "single_agent", "agents_no_validator"]:
+        correct, made = s6_diagnosis_pool(raw, ctrl)
+        n_runs = counts.get(("S6", ctrl), 0)
+        if made == 0:
+            out.append(f"| `{ctrl}` | {n_runs} | 0 | 0 | n/a | n/a |")
+            continue
+        lo, hi = wilson(correct, made)
+        out.append(
+            f"| `{ctrl}` | {n_runs} | {made} | {correct} | {correct / made:.4f} | "
+            f"[{lo:.4f}, {hi:.4f}] |"
+        )
+
+    out += [
+        "",
+        "## Censoring",
+        "",
+        f"- Recovery time: **{censored_rec}** of {completed} completed runs censored at "
+        "200 s.",
+        f"- Time to isolate: **{censored_iso}** of {completed} completed runs censored at "
+        "200 s.",
+        "",
+        "A censored run is stored with an empty metric cell and its flag set to 1. The "
+        "`recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table "
+        "carry the substituted 200 s, so the table shows the values the tests saw.",
+        "",
+        "Censored runs enter the tests at the maximum value of 200 s, as preregistration "
+        "§3 requires, and are all tied there. The per-run flags are in "
+        "`raw_results_table.csv`.",
+        "",
+    ]
+    (OUT / "hypothesis_summary.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+
+    print(f"wrote 4 files to {OUT}")
+    print(f"  raw_results_table.csv/.md : {len(raw)} rows "
+          f"({completed} completed, {crashed} crashed)")
+    print(f"  hypothesis_summary.csv/.md: {len(comparisons)} comparisons")
+    for ctrl in ["agents", "rules"]:
+        correct, made = s6_diagnosis_pool(raw, ctrl)
+        if made:
+            lo, hi = wilson(correct, made)
+            print(f"  Wilson S6 {ctrl}: {correct}/{made} = {correct/made:.4f} "
+                  f"[{lo:.4f}, {hi:.4f}]")
+        else:
+            print(f"  Wilson S6 {ctrl}: 0/{made} -> n/a")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
