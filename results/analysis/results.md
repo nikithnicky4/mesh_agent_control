@@ -1,7 +1,7 @@
 # Results
 
-Generated 2026-11-24T08:55:24Z from 413 runs.
-Confirmatory topology `4x4_grid`; model(s) ['mesh-qwen3b:v1']; code ['ff6cb5e'].
+Generated 2026-12-01T12:08:08Z from 418 runs.
+Confirmatory topology `4x4_grid`; model(s) ['mesh-qwen3b:v1']; code ['5c9885e', 'ff6cb5e'].
 
 Every verdict below applies the three conditions of preregistration section 2
 together: (a) median in the predicted direction, (b) Holm-adjusted two-sided
@@ -80,6 +80,96 @@ is called "better" or "faster" without its test and effect size beside it.
 - PDR, S1-S6 pooled: median 0.8832 (range 0.6938-0.9393, IQR 0.0788) vs median 0.8131 (range 0.5193-0.9393, IQR 0.16995); U=2158.5, p=0.001249 (Holm) [normal approximation, tie-corrected], A12=0.676 (medium) -> supported
 
 > plans blocked by the validator with enforcement on: 255 across 57 runs
+
+### H5a -- NOT EVALUATED
+
+*Claim:* agents_local vs agents, S4 and S5: time to isolate the attacker, scored on the LOCAL definition for both arms (local lower)
+
+*Decision rule:* family of 2 tests, Holm within the family; both must hold for 'supported'
+
+1 supported / 0 not supported / 0 refuted, of 1 comparisons.
+
+- time to isolate (local def.), S5: median 60 (range 20-100, IQR 40) vs median 200 (range 200-200, IQR 0); U=0, p=0.005189 (Holm) [normal approximation, tie-corrected], A12=0.000 (large) -> supported
+
+> A11: the local definition is the time until NO honest node routes data through the attacker, censored at run_end - fault_time. It is the stricter of the two: the centralised definition scores the moment one blacklist lands, the local one requires the attacker actually out of the traffic. Both arms are scored under both definitions and both are reported; H5a is judged on the local one.
+> H5a S4: not evaluated (1 vs 9 runs available)
+> INCOMPLETE: 1 of 2 scenarios (S4, S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result.
+
+### H5b -- NOT EVALUATED
+
+*Claim:* agents_local vs agents, S1-S5: recovery time (local lower)
+
+*Decision rule:* family of 5 tests, Holm within the family; A11 refutes H5b only if fewer than 3 of the 5 medians are in the predicted direction. Reported individually and does NOT enter the H5 overall verdict (amendment A8: S1 and S3 barely wake a controller)
+
+0 supported / 0 not supported / 2 refuted, of 2 comparisons.
+
+- recovery time, S2: median 200 (range 200-200, IQR 0) vs median 32.5 (range 10-200, IQR 26.25); U=18, p=0.2007 (Holm) [normal approximation, tie-corrected], A12=0.900 (large) -> refuted
+- recovery time, S5: median 100 (range 0-200, IQR 100) vs median 47.5 (range 0-200, IQR 37.5); U=8, p=1 (Holm) [normal approximation, tie-corrected], A12=0.500 (negligible) -> refuted
+
+> H5b S1: not evaluated (0 vs 10 runs available)
+> H5b S3: not evaluated (0 vs 10 runs available)
+> H5b S4: not evaluated (1 vs 9 runs available)
+> medians in the predicted direction: 0 of 2 (A11 refutes H5b below 3 of 5)
+> INCOMPLETE: 2 of 5 scenarios (S1-S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result.
+
+### H5c -- NOT EVALUATED
+
+*Claim:* agents_local vs agents, S1-S6 pooled: false accusations per run (local NOT higher)
+
+*Decision rule:* family of 1 test; A11 refutes H5c only if the local median is HIGHER
+
+0 supported / 0 not supported / 1 refuted, of 1 comparisons.
+
+- false accusations, S1-S6 pooled: median 9 (range 2-15, IQR 1) vs median 0 (range 0-7, IQR 2); U=267, p=0.0006351 (Holm) [normal approximation, tie-corrected], A12=0.937 (large) -> refuted
+
+> A11 phrases this prediction as 'not higher', not 'lower', so equal medians satisfy it. N0 is a control run and is NOT pooled here (amendment A10).
+> INCOMPLETE: no agents_local runs yet for S1, S3, S6, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
+
+### H5d -- NOT EVALUATED
+
+*Claim:* agents_local vs agents, S1-S6 pooled: LLM calls per run (local HIGHER)
+
+*Decision rule:* family of 1 test. A cost statement, not a quality claim: it does NOT enter the H5 overall verdict. A11 predicts local higher and says a median that is not higher would mean our cost model is wrong
+
+1 supported / 0 not supported / 0 refuted, of 1 comparisons.
+
+- LLM calls, S1-S6 pooled: median 49 (range 4-98, IQR 13) vs median 17 (range 0-36, IQR 33); U=245.5, p=0.00755 (Holm) [normal approximation, tie-corrected], A12=0.861 (large) -> supported
+
+> INCOMPLETE: no agents_local runs yet for S1, S3, S6, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result.
+
+### H5 -- NOT EVALUATED
+
+*Claim:* Overall: does moving the agents into the nodes isolate the attacker faster without accusing more honest nodes?
+
+*Decision rule:* supported only if H5a AND H5c both meet all three conditions; refuted if H5a's median is not in the predicted direction in BOTH S4 and S5; not supported otherwise. H5b and H5d are reported but do not enter this verdict
+
+> not evaluated: H5a or H5c has no data yet, so the overall rule cannot be applied. Reported as incomplete rather than as a verdict.
+> H5a not evaluated; H5c not evaluated (the two that decide it)
+> H5b not evaluated; H5d not evaluated (reported, not decisive)
+> Never report H5a's isolation time alone. A11 and the pilot both require it to travel with false accusations (H5c), blast radius and mesh_partitioned: the pilot isolated the attacker in all three runs precisely because it was blacklisting almost everybody.
+
+### H6 -- NOT EVALUATED
+
+*Claim:* agents_local at 3B / 1.5B / 0.5B, S2+S4+S6 x seeds 1-5 pooled: schema-valid answer rate and local diagnosis accuracy (larger higher)
+
+*Decision rule:* family of 6 tests, Holm within the family. Supported if all three schema-valid comparisons (H6a-H6c) meet the three conditions; refuted if none of them does; not supported otherwise. H6d-H6f are the secondary reading and do not decide the verdict
+
+> H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (1 vs 0 runs available)
+> H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (1 vs 0 runs available)
+> H6 H6c schema-valid rate, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
+> H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (2 vs 0 runs available)
+> H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (2 vs 0 runs available)
+> H6 H6f diagnosis accuracy, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
+
+### H7 -- NOT EVALUATED
+
+*Claim:* agents_local, 0.5B tuned vs 0.5B untuned, S2+S4+S6 x seeds 1-5 pooled: schema-valid answer rate and local diagnosis accuracy (tuned higher)
+
+*Decision rule:* family of 2 tests, Holm within the family. Supported only if both meet the three conditions; refuted if neither does; not supported if exactly one does
+
+> H7 H7a schema-valid rate, tuned vs untuned: not evaluated (0 vs 0 runs available)
+> H7 H7b diagnosis accuracy, tuned vs untuned: not evaluated (0 vs 0 runs available)
+> H7 not attempted yet: no runs for the tuned model. A11.4 requires it to be exported at Q4_K_M and served through the same Ollama path before it enters an arm.
 
 ## 2. Descriptives per scenario and controller
 
@@ -425,7 +515,7 @@ is called "better" or "faster" without its test and effect size beside it.
 
 ## 3. Runs that did not complete
 
-7 of 420 attempted runs raised an
+7 of 425 attempted runs raised an
 exception and produced no row. A crashed run is a result of its arm, not a
 gap in the data: it is a run in which the controller never produced a usable
 decision. None was re-run -- the preregistration has no rule for that, and

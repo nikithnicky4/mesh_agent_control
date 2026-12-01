@@ -1,6 +1,6 @@
 # Preliminary results — the four preregistered hypotheses
 
-Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `ff6cb5e`. Analysis generated 2026-11-24T08:55:24+00:00.
+Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ff6cb5e`. Analysis generated 2026-12-01T12:07:40+00:00.
 
 Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison counts as **supported** only if the median is in the predicted direction, the Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).
 
@@ -88,11 +88,11 @@ A Wilson interval is defined for a proportion, so it is computed on the pooled p
 
 ## Censoring
 
-**Recovery time: 160 of 420 runs censored at 200 s.**
+**Recovery time: 164 of 425 runs censored at 200 s.**
 
-**Time to isolate: 155 of 420 runs censored at 200 s.**
+**Time to isolate: 155 of 425 runs censored at 200 s.**
 
-Both counts are out of the 413 runs that completed, of 420 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
+Both counts are out of the 418 runs that completed, of 425 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
 
 The per-run flags are in `raw_results_table.csv`.
 

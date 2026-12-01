@@ -21,7 +21,22 @@ import math
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-RAW = REPO / "results" / "raw" / "all_runs.csv"
+#: The per-run CSVs, not `all_runs.csv`.
+#:
+#: `all_runs.csv` is rebuilt by `combine()` only when a batch **finishes**, so during a
+#: running batch it is stale -- it reported 413 rows while 418 existed on disk. The
+#: per-run directory is written one file per run as each completes, so it is always
+#: current, and it is also what `experiments.analyze` reads. Two generators disagreeing
+#: about how many runs exist is exactly the kind of discrepancy that makes a results
+#: table impossible to defend.
+RAW = REPO / "results" / "raw" / "runs"
+#: The H6/H7 model arms, each of which the runner writes into its own directory with its
+#: own combined CSV. They cannot share `all_runs.csv` with H5: a run_id does not name the
+#: model, so the 0.5B, 1.5B and 3B runs of one cell all carry the same id and the runner
+#: would skip -- or overwrite -- whichever came second.
+EXTRA_RAW = sorted((REPO / "results" / "raw").glob("h6-*_all_runs.csv")) + sorted(
+    (REPO / "results" / "raw").glob("h7-*_all_runs.csv")
+)
 INCOMPLETE = REPO / "results" / "analysis" / "incomplete.csv"
 COMPARISONS = REPO / "results" / "analysis" / "comparisons.csv"
 SUMMARY = REPO / "results" / "analysis" / "summary.json"
@@ -45,7 +60,16 @@ RAW_COLUMNS = [
     "recovery_time_s", "recovery_censored", "recovery_time_s_used",
     "diagnoses_made", "diagnoses_correct", "abstentions", "diagnosis_accuracy",
     "time_to_isolate_s", "isolate_censored", "time_to_isolate_s_used",
-    "false_accusations",
+    # A11's LOCAL isolation definition: time until NO honest node routes data through
+    # the attacker. The stricter of the two, and the one H5a is judged on, for BOTH arms.
+    "time_to_isolate_local_s", "isolate_local_censored", "time_to_isolate_local_s_used",
+    "false_accusations", "false_accusation_blast", "mesh_partitioned",
+    # The decentralised arm's own columns. Blank for every centralised run, which is
+    # correct rather than missing: a centralised controller has no per-node validator
+    # and wakes no nodes.
+    "local_rejections", "local_rejections_by_check",
+    "nodes_woken_total", "mean_nodes_woken",
+    "local_diagnoses_scored", "local_diagnoses_correct", "local_diagnosis_accuracy",
     "unsafe_changes_applied", "plans_blocked", "validator_rejections",
     "validator_enforced", "actions_applied", "decision_points",
     "control_overhead_bytes", "overhead_ratio",
@@ -89,6 +113,15 @@ def analysed_value(src: dict[str, str], metric: str, flag: str) -> str:
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
+    """Rows from one CSV, or from every CSV under a directory."""
+    if path.is_dir():
+        rows: list[dict[str, str]] = []
+        for file in sorted(path.rglob("*.csv")):
+            with file.open(encoding="utf-8", newline="") as handle:
+                rows.extend(csv.DictReader(handle))
+        return rows
+    if not path.exists():
+        return []
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
 
@@ -109,18 +142,32 @@ def sort_key(row: dict[str, str]) -> tuple:
 
 
 def build_raw_rows() -> list[dict[str, str]]:
-    """One row per attempted run: the 413 completed, plus the 7 that crashed."""
+    """One row per attempted run, every arm: completed runs plus the ones that crashed.
+
+    Reads `all_runs.csv` **and** each H6/H7 model arm's own combined CSV, because those
+    arms live in separate directories (see `EXTRA_RAW`). Rows are de-duplicated on
+    `(run_id, model)` rather than `run_id`: the three size arms of one cell share an id,
+    and keying on the id alone would silently drop two of the three.
+    """
     rows: list[dict[str, str]] = []
-    for src in read_csv(RAW):
-        row = {col: src.get(col, "") for col in RAW_COLUMNS}
-        row["run_id"] = src["run_id"]
-        row["status"] = "completed"
-        row["error"] = ""
-        row["recovery_time_s_used"] = analysed_value(
-            src, "recovery_time_s", "recovery_censored")
-        row["time_to_isolate_s_used"] = analysed_value(
-            src, "time_to_isolate_s", "isolate_censored")
-        rows.append(row)
+    seen: set[tuple[str, str]] = set()
+    for source in [RAW, *EXTRA_RAW]:
+        for src in read_csv(source):
+            key = (src.get("run_id", ""), src.get("env_llm_model", ""))
+            if not key[0] or key in seen:
+                continue
+            seen.add(key)
+            row = {col: src.get(col, "") for col in RAW_COLUMNS}
+            row["run_id"] = src["run_id"]
+            row["status"] = "completed"
+            row["error"] = ""
+            row["recovery_time_s_used"] = analysed_value(
+                src, "recovery_time_s", "recovery_censored")
+            row["time_to_isolate_s_used"] = analysed_value(
+                src, "time_to_isolate_s", "isolate_censored")
+            row["time_to_isolate_local_s_used"] = analysed_value(
+                src, "time_to_isolate_local_s", "isolate_local_censored")
+            rows.append(row)
 
     for src in read_csv(INCOMPLETE):
         row = {col: "" for col in RAW_COLUMNS}

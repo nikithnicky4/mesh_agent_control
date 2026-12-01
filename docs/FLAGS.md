@@ -5,6 +5,55 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 13:30 — H5a could not have been computed at all. Fixed from packet evidence, without re-running anything.
+
+**The blocker.** Amendment A11 judges **H5a** on the **local** isolation definition
+applied to **both** arms. But the centralised runs were produced at commit `ff6cb5e`,
+before that metric was written, so all 67 `agents` rows have `time_to_isolate_local_s`
+empty. Without those values H5a — and with it the **entire H5 verdict** — was not
+computable. Found while building the figure, not by reading the code.
+
+**Re-running the centralised arm was not the answer.** 67 runs is about 11 h of the laptop
+that H5 and H6 need, and the preregistration already settled (commit `b8b607b`) that the
+committed centralised runs stand as reported.
+
+**What I did instead: measured it.** A node can only drop data it was **asked to forward**.
+So every packet recorded as dropped *at* the attacker is a direct observation that some
+honest node was still routing through it at that moment. The committed packet logs have
+exactly that. For the `agents` arm:
+
+| scenario | runs | last drop at the attacker | run ends |
+|---|---|---|---|
+| S4 | 9 | median 299.8 s, earliest 299.4 s | 300 s |
+| S5 | 8 | median 299.6 s, earliest 297.6 s | 300 s |
+| S6 | 10 | median 299.5 s, earliest 295.8 s | 300 s |
+
+In **every** centralised run with an attacker, honest nodes were still routing through it
+within seconds of the end. The local-definition event **demonstrably never occurred**, so
+censoring at 200 s is §3's ordinary treatment of an event that did not happen — a
+measurement, not an assumption. **27 of 27** `agents` runs are censored on this evidence.
+
+**It refuses to claim more than the evidence carries.** Where the last drop is *earlier*
+than the final control round, "no more drops" cannot tell "isolated" from "still routed,
+nothing dropped". Those runs are written out as **indeterminate** and left unscored rather
+than counted as a censored 200 s, which would quietly credit an arm with never isolating
+when it may well have. That is 14 runs — and **every one of them is the `rules` baseline**,
+the arm that actually does blacklist the attacker. The method flags exactly the arm it
+should, which is the best evidence that it is measuring the right thing.
+
+**The raw data is untouched.** The sidecar (`results/raw/isolation_local.csv`) is joined in
+memory; no CSV the runner wrote is ever rewritten.
+
+**For the paper.** This belongs in threats to validity, stated plainly: the centralised
+arm's local-definition scores are **censored observations established from packet evidence,
+not from a metric computed during the run**. It is weaker evidence than a direct
+measurement and the paper should say so — while noting that it agrees with the independent
+fact that `time_to_isolate_s` is empty in every centralised run ever produced, so the
+*central* definition was never reached either. Two different measurements, one conclusion:
+the centralised arm never got the attacker out of the traffic.
+
+---
+
 ## [WARNING] 2026-12-01 13:05 — H6 would have produced ZERO rows, or destroyed H5's. Found before running it, not after.
 
 **The defect.** A run's filename is `{topology}_{scenario}_{controller}_seed{NN}` — it does
