@@ -48,3 +48,13 @@ logs/llm/archive-*/
 BASE.md
 docs/learning-log.md
 docs/session-handoff.md
+
+# --- Batch console transcripts ---
+# The detached experiment batches write their stdout/stderr/pid here so a crash can be
+# diagnosed after the fact. They are console transcripts of work whose real evidence is
+# results/raw/ and logs/runs/, and they are regenerable, so they stay out of git. They are
+# also the reason to list them: an untracked file in the tree makes every row of a running
+# batch record env_git_dirty=True, which costs the batch its reproducibility claim.
+logs/*_batch.log
+logs/*_batch.err
+logs/*_batch.pid
