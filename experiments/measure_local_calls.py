@@ -19,7 +19,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-REPO = Path(r"c:/Users/Nicky/Desktop/Seminar_Security_Engineering/mesh_agent_control")
+REPO = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1])
 MODELS = ["qwen2.5:0.5b", "qwen2.5:1.5b", "mesh-qwen3b:v1"]
 # (log file, node whose local view we build)
