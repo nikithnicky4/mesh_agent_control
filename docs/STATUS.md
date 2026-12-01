@@ -143,18 +143,40 @@ Ollama — the decentralised figures, the results tables and the cheat sheet. No
 
 ---
 
-## What needs you — nothing right now, but two things to know
+## What needs you — one decision, nothing blocking
 
-1. **Keep the laptop plugged in and the lid open** until I report H5 and H6 complete
-   (~04:00 Wednesday). Idle sleep is off; the lid I could not verify. If it does sleep
+1. **[DECISION NEEDED] The offline accuracy check will use a stratified SUBSET of the
+   frozen test set, not all 2 595 examples.** Three models over the full set is ~7 800
+   Ollama calls — about 26 hours on its own, which does not fit before the deadline while
+   H5 and H6 need the same CPU. If you would rather have the full test set on **one**
+   model than a subset on three, say so; the two are not comparable and I would rather you
+   chose. **Until you answer, the subset plan stands and nothing is blocked.**
+2. **Keep the laptop plugged in and the lid open** until I report H5 and H6 complete
+   (~05:30 Wednesday). Idle sleep is off; the lid setting I could not verify. If it sleeps
    nothing is lost — the batch resumes — but hours are.
-2. **"A12" now means two things** — the new amendment, and the Vargha–Delaney effect size
-   A₁₂. They appear on the same page of the results tables. Say the word and I will rename
-   the amendment to A12-GPU; it is three files and no data.
+3. **"A12" now means two things** — the new amendment and the Vargha–Delaney effect size
+   A₁₂. Say the word and I will rename the amendment to A12-GPU; three files, no data.
 
 **You are not being asked to open Kaggle.** Amendment A12 is committed and the laptop is
-expected to finish on its own. A12 exists so that *if* it falls behind, a second machine is
-a gate to pass rather than a rule to bend at 03:00. I will flag it if that moment comes.
+expected to finish on its own. It exists so that *if* the laptop falls behind, a second
+machine is a gate to pass rather than a rule to bend at 03:00.
+
+---
+
+## What today has already produced
+
+| | what | why it mattered |
+|---|---|---|
+| ✅ | **A12 committed** before any H5/H6/H7 row existed | the only window in which it could be written honestly |
+| ✅ | **H5 running**, H6 queued behind it automatically | the handoff falls at ~01:15 Wednesday, when nobody is awake |
+| ✅ | **Dataset v1 frozen + hashed**, 14 343 rows, datasheet committed | before any training, as the brief requires |
+| ✅ | **The schema-valid rate**, which was never recorded | H6a–c and H7a are judged on it; they were uncomputable |
+| ✅ | **The local isolation metric** recovered from packet evidence | H5a, and with it the whole H5 verdict, was uncomputable |
+| ✅ | **The H6 run_id collision** found before running it | H6 would have produced 0 rows, or overwritten H5's |
+| ✅ | **LoRA guide** pinned to versions verified against the actual wheels | the old guide could not have run at all on today's trl |
+| ✅ | **Figures**: zeros visible, ranges shown, 3 new decentralised figures | a zero bar read as "no data" |
+
+**Tests: 450 passing.** Everything pushed.
 
 ---
 

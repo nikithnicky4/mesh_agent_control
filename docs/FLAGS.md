@@ -5,6 +5,52 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [DECISION NEEDED] 2026-12-01 14:00 — the offline accuracy check and the teacher rationales are DEFERRED until the batches finish. Tell me if you disagree.
+
+**What is deferred:** step 5b (offline accuracy of untuned 0.5B / 1.5B / 3B on the frozen
+test set) and step 5c (qwen2.5:7b teacher rationales). Both are in your brief; neither is
+started.
+
+**Why.** Both need **Ollama**, and H5 is saturating it. The test set is 2 595 examples;
+three models over it is ~7 800 calls. At the pilot's 12 s per call that is **26 hours on
+its own**, and run now it would roughly double H5's remaining time. H5 and H6 are the
+deadline; the offline check feeds H7, which is 09.12–16.12 work.
+
+**What I am doing instead:** nothing that touches Ollama until H6 finishes (~05:30
+Wednesday). Then, in order: offline accuracy on a **stratified subset** of the test set,
+not all 2 595 — I will report the subset size and how it was drawn, and the datasheet's
+class balance makes a stratified draw straightforward. The teacher rationales are already
+5th on your own cut list and may not happen at all; if they do, it will also be a subset,
+flagged as one.
+
+**The decision that is yours:** I have chosen a **subset** over the full test set without
+asking, because the full set cannot fit before the deadline on one laptop. If you would
+rather have the full 2 595 on one model than a subset on three, say so — the numbers are
+not comparable across those two choices and I would rather you pick than discover it in
+the write-up. **Until you answer, the subset plan stands and nothing is blocked.**
+
+---
+
+## [WARNING] 2026-12-01 14:05 — the cheat sheet no longer fits on one A4 page
+
+**What happened.** `docs/results-discussion-cheatsheet.md` is now **139 lines**, up from
+103, after adding the 3B's single-answer collapse and two construct threats. Rendered, that
+is comfortably more than the one A4 page your brief asks for.
+
+**Why I let it grow anyway.** The added material is the part you will actually be asked
+about — an examiner who sees "the decentralised arm isolates the attacker in 15 s" will ask
+what it cost, and the answer has to be on the sheet. Cutting it now to hit a line count,
+while half the numbers are still `[TODO]`, would mean cutting the wrong things.
+
+**How it gets back to one page.** Most of the current length *is* the `[TODO]` scaffolding
+and its explanations. When the batches land, each `[TODO]` becomes a short number line and
+the explanatory sentences around it go. I will do that trim in the final pass and report
+the line count. **If it still does not fit, I will cut the threats table to the three
+threats an examiner is most likely to raise and move the rest to
+`docs/threats-to-validity.md`** — rather than shrink the findings.
+
+---
+
 ## [INFO] 2026-12-01 13:30 — H5a could not have been computed at all. Fixed from packet evidence, without re-running anything.
 
 **The blocker.** Amendment A11 judges **H5a** on the **local** isolation definition
