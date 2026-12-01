@@ -60,8 +60,32 @@ Holm p = 2.2 × 10⁻⁴, A12 = 1.00. Negative control clean (zero false accusat
 with a blackhole") and the *attribution* wrong — it blamed the **endpoint** of the failing
 paths, then blacklisted nine **victims**. Credit assignment over a 16-node graph, not
 pattern recognition, is what a 3B model fails at. That is the gap H5 tests.
-- **Decentralised surprise:** **[TODO]** (candidates already visible: mesh partitioning
-  under local-only validation; the 0.5B's schema-valid rate).
+**5 UNEXPECTED (second) — the 3B collapsed to a single answer when moved into the nodes.**
+*Refer:* the real-model pilot, 3 runs, `results/raw/pilot-local/`.
+*State:* the local agent answered `{"cause":"blackhole","action":{"kind":
+"blacklist_neighbor"}}` on **198 of 198 calls**, across three scenarios, without one
+exception — never `healthy`, never `no_action`, never any other cause or kind. Only the
+target varied. Schema-valid **198/198**, so this is not a parsing artefact: the answers
+were well formed and wrong. Stated reasons are confabulated — "no OGMs and dropping
+probes" about a neighbour whose TQ is high in the very same prompt.
+*Qualify:* this is **model behaviour and therefore a result**; no prompt, threshold or
+metric was touched after seeing it. It also explains the diagnosis numbers arithmetically:
+S4's `local_diagnosis_accuracy` is **0.2857** (28/98, the base rate of nodes the oracle
+calls `blackhole`), and S5's and S6's are 0.00 because their oracle never says `blackhole`
+at all. Full-batch numbers: **[TODO]**.
+
+**The sentence that must travel with every isolation result.** The pilot isolated the
+attacker in all three runs, uncensored, where the centralised arm is censored at 200 s in
+every single run. **That is not a success.** It hit the attacker because it was
+blacklisting nearly everybody: **11–15 false accusations per run**, blast radius up to
+**0.94**, mesh partitioned in **2 of 3**. Never show time-to-isolate without those three
+beside it — the figure `fig_decentralised.pdf` is built as four panels on one row for
+exactly this reason.
+
+- **Decentralised surprise:** **[TODO]** from the full batch (candidates already
+  confirmed in the pilot: mesh partitioning under local-only validation; the per-node
+  validator refusing **72–82 of 87–98** proposed actions, which is the decentralised echo
+  of H4).
 
 ---
 
@@ -72,7 +96,17 @@ a deterministic validator measurably prevents the damage that gap causes.
 
 **Why** — not speculation, from the logs: the failing attribution is a global
 credit-assignment problem. Locally the same evidence is three lines (my next hop shows
-perfect TQ, nothing I send through it arrives). **[TODO: does the local arm resolve it?]**
+perfect TQ, nothing I send through it arrives).
+
+**Does the local arm resolve it? On the pilot, no — and the way it fails is the finding.**
+Making the information local did **not** make the inference happen. It changed the
+*failure mode*: the centralised 3B blamed the **endpoint** of the failing paths and
+blacklisted nine victims; the decentralised 3B blames **whichever neighbour it is looking
+at**. Both are credit-assignment failures; the local one is merely cheaper to be wrong
+about, because a local blacklist costs one node's routing rather than the whole mesh's.
+That is a result about **the model**, not about the architecture — the local view
+demonstrably *contains* what is needed — and it is the strongest argument available for
+the fine-tuning work (H7). Full-batch confirmation: **[TODO]**.
 
 **Related work.** LLMNet configures a mesh offline, one-shot, no attacker; NetConfArena
 closes the loop on wired routers; the B5G multi-agent work adds a syntax verifier. All
@@ -95,6 +129,8 @@ badly. Do not report S5 as a reasoning failure.
 | External | simulated mesh, one topology family, one model | that this holds on hardware, or at 3B+ | real batman-adv testbed; a 7B arm |
 | Construct | H5a's two definitions are different measurements | that local "isolation" equals central | both reported side by side; keep the gap visible |
 | Construct | diagnosis accuracy vs a *scenario* label ≠ vs a *node* label | that per-node reasoning was scored before the oracle | oracle-based score (H6d–f) |
+| Construct | the centralised arm's **local**-definition isolation times are censored observations established from **packet evidence**, not from a metric computed during the run — those runs predate the metric | that the two arms were instrumented identically | agreed independently by `time_to_isolate_s`, empty in every centralised run ever produced; 14 `rules` runs were left **unscored** rather than assumed |
+| Construct | the **schema-valid rate** is scored after the fact from the prompt logs, not recorded per run | that it was measured live | one scorer over every arm's logs, which is *stronger* than A11.1's "same parser" requirement; reproduces the pilot's 198/198 independently |
 | Internal | 7 crashed runs, non-random (S4/S5 agent arms) | that cells are equal-sized | reported per cell, never imputed |
 | Internal | local validator cannot check connectivity | that decentralisation is safe mesh-wide | `mesh_partitioned`, reported both arms |
 | Conclusion | n = 10 (and 9, 8) per cell | small effects | rank tests + A12 only; no mean headline |
