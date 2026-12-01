@@ -11,10 +11,14 @@ escaping into a paper is the failure mode this whole module exists to prevent.
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 from experiments.analyze import (
     CONFIRMATORY_SCENARIOS,
+    incomplete_runs,
+    load_manifest,
+    manifest_path,
     H5A_SCENARIOS,
     H5B_SCENARIOS,
     MODEL_05B,
@@ -344,3 +348,106 @@ def test_a_resumable_batch_still_dedups_the_combined_csv(tmp_path) -> None:
             w.writeheader()
             w.writerow(r)
     assert len(load_rows(tmp_path)) == 1
+
+
+# --------------------------------------------------------------------------- A11.2 scope
+#
+# Both tests below pin defects that were live when the full matrix finished, and that
+# only appeared once the H6 arm directories were loaded alongside the main one. Each
+# would have put a wrong number in the paper, and neither raised anything.
+
+
+def test_h5_ignores_rows_from_other_models_because_a11_2_fixes_the_model() -> None:
+    """A11.2: "H5 runs on the identical frozen model, mesh-qwen3b:v1."
+
+    The local arm's 0.5B and 1.5B rows live under their own ``--out`` directories, so
+    analysing the whole matrix in one pass hands H5 three models' rows with the same
+    controller. Before the fix, H5's selections carried no ``model=`` filter: the smaller
+    arms' rows entered H5's own cells, and H5b flipped one comparison from "not
+    supported" to "refuted". That is architecture being judged partly by model size,
+    which is the exact confound A11.2 exists to rule out.
+
+    The property is stronger than "the filter is present": H5's verdicts must be
+    *identical* whether or not the other arms are loaded.
+    """
+    clean = h5_runset()
+    expected = {h.id: h.overall for h in hypothesis_h5(clean)}
+
+    # The same matrix, plus local rows from both smaller models, chosen to drag every
+    # H5 metric the wrong way. If any of them is read, a verdict moves.
+    noise = []
+    for model in (MODEL_05B, MODEL_15B):
+        for scenario in CONFIRMATORY_SCENARIOS:
+            for seed in REDUCED_SEEDS:
+                noise.append(
+                    row(
+                        "agents_local",
+                        scenario,
+                        seed,
+                        model=model,
+                        time_to_isolate_local_s=200.0,
+                        recovery_time_s=200.0,
+                        false_accusations=99.0,
+                        llm_calls=0.0,
+                    )
+                )
+    polluted = RunSet(clean.rows + tuple(noise))
+
+    assert {h.id: h.overall for h in hypothesis_h5(polluted)} == expected
+
+    # And the cells really are 3B-only, not merely unchanged by luck.
+    for hypothesis in hypothesis_h5(polluted):
+        for comparison in hypothesis.family:
+            assert comparison.a.n <= len(SEEDS) * len(CONFIRMATORY_SCENARIOS)
+
+
+def test_each_arm_resolves_its_own_manifest_instead_of_the_main_one(tmp_path) -> None:
+    """One manifest per arm, and each file counted once.
+
+    An ``--out`` arm directory has no manifest inside it; the runner writes
+    ``<name>_manifest.jsonl`` beside it. Without that sibling rule every arm fell
+    through to ``results/raw/manifest.jsonl``, so three run directories resolved to the
+    *same* file and its 7 incomplete runs were reported as 21. De-duplicating on
+    ``run_id`` cannot repair that: the manifest records no model, so one ``run_id``
+    legitimately exists once per arm.
+    """
+    raw = tmp_path / "raw"
+    (raw / "runs").mkdir(parents=True)
+    (raw / "h6-05b").mkdir()
+
+    failed = {
+        "run_id": f"{PRIMARY_TOPOLOGY}_S4_agents_seed06",
+        "status": "error",
+        "error": "KeyError",
+    }
+    ok = {"run_id": f"{PRIMARY_TOPOLOGY}_S2_agents_local_seed01", "status": "ok"}
+    lines = [json.dumps(failed), json.dumps(ok)]
+    (raw / "manifest.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # The arm's own manifest: same run_id as the main one's ok entry, no failures.
+    (raw / "h6-05b_manifest.jsonl").write_text(json.dumps(ok) + "\n", encoding="utf-8")
+
+    assert manifest_path(raw / "runs") == raw / "manifest.jsonl"
+    assert manifest_path(raw / "h6-05b") == raw / "h6-05b_manifest.jsonl"
+
+    # What analyze() does: resolve, de-duplicate by file, then load.
+    sources = list(
+        dict.fromkeys(
+            source
+            for source in (manifest_path(raw / name) for name in ("runs", "h6-05b"))
+            if source is not None
+        )
+    )
+    assert len(sources) == 2, "the two arms must not collapse onto one file"
+    entries = [entry for source in sources for entry in load_manifest(source)]
+    assert len(incomplete_runs(entries)) == 1, "the one failure, counted once"
+
+
+def test_an_arm_with_no_manifest_of_its_own_still_finds_the_batch_manifest(
+    tmp_path,
+) -> None:
+    """The historical layout keeps working: no sibling file, fall back to the parent."""
+    raw = tmp_path / "raw"
+    (raw / "runs").mkdir(parents=True)
+    (raw / "manifest.jsonl").write_text("{}\n", encoding="utf-8")
+    assert manifest_path(raw / "runs") == raw / "manifest.jsonl"
+    assert manifest_path(raw / "nothing-here") == raw / "manifest.jsonl"

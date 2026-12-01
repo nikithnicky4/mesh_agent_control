@@ -246,6 +246,39 @@ def apply_isolation_local(
 RUN_ID = re.compile(r"^(?P<topology>.+)_(?P<scenario>S\d|N0)_(?P<controller>.+)_seed(?P<seed>\d+)$")
 
 
+def manifest_path(path: Path) -> Path | None:
+    """The manifest file that records the runs in ``path``, or None.
+
+    Three shapes, in order, because the runner writes two of them and the third is the
+    historical layout:
+
+      1. ``path`` is itself a manifest file.
+      2. ``path/manifest.jsonl`` -- a batch that wrote its own directory.
+      3. ``path.parent/<name>_manifest.jsonl`` -- what ``--out <dir>`` produces, and so
+         where each H6/H7 model arm keeps its manifest.
+      4. ``path.parent/manifest.jsonl`` -- the default batch's manifest, beside
+         ``results/raw/runs``.
+
+    **Why 3 must be tried before 4.** An arm directory has no manifest inside it, so
+    without the sibling rule every arm fell through to 4 and resolved to the *main*
+    manifest. Three run directories then loaded the same file, and its 7 incomplete runs
+    were reported as 21. The manifest records no model, so that triple-count cannot be
+    removed by de-duplicating on ``run_id`` either: the same ``run_id`` legitimately
+    exists once per arm. Resolving each arm to its own file is the fix; the caller then
+    loads each distinct file once.
+    """
+    if path.is_file():
+        return path
+    for candidate in (
+        path / "manifest.jsonl",
+        path.parent / f"{path.name}_manifest.jsonl",
+        path.parent / "manifest.jsonl",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def load_manifest(path: Path) -> list[dict[str, object]]:
     """Every line of the runner's ``manifest.jsonl``, or ``[]`` if there is none.
 
@@ -253,13 +286,8 @@ def load_manifest(path: Path) -> list[dict[str, object]]:
     place an incomplete run can be counted. Rows are de-duplicated on ``run_id``, keeping
     the last, because a resumed batch appends.
     """
-    if path.is_file():
-        candidate = path
-    else:
-        candidate = path / "manifest.jsonl"
-        if not candidate.is_file():
-            candidate = path.parent / "manifest.jsonl"
-    if not candidate.is_file():
+    candidate = manifest_path(path)
+    if candidate is None:
         return []
     seen: dict[str, dict[str, object]] = {}
     for line in candidate.read_text(encoding="utf-8").splitlines():
@@ -807,6 +835,19 @@ def hypothesis_h5(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> list[Hypoth
     direction but still not the preregistered test.
     """
     local, central = "agents_local", "agents"
+
+    # A11.2 fixes the model: "H5 runs on the identical frozen model, mesh-qwen3b:v1 ...
+    # if the local arm used a smaller model, H5 would confound *architecture* with
+    # *model size* and could answer neither question."
+    #
+    # So narrow the whole set once, here, rather than passing model= to each of the
+    # twelve selections below, where one omission would silently pool arms. Omitting it
+    # was not hypothetical: with the H6 arm directories loaded, the 0.5B and 1.5B
+    # agents_local rows entered H5's cells -- H5b's S2/S4/S6 cells gained 10 rows each
+    # from two degenerate models -- and one H5b comparison flipped from "not supported"
+    # to "refuted". The architecture question was being answered partly by model size.
+    runs = RunSet(tuple(runs.select(model=MODEL_3B)))
+
     out: list[Hypothesis] = []
 
     # ---- H5a: time to isolate the attacker, S4 and S5, LOCAL definition for both arms
@@ -1641,9 +1682,13 @@ def analyze(
             f"existed, from packet evidence (see experiments/partition_evidence.py)"
         )
     runs = RunSet(tuple(loaded))
+    # Each distinct manifest file once, not once per run directory: several arms can
+    # resolve to the same file, and counting its incomplete runs twice is a wrong n.
     manifest: list[dict[str, object]] = []
-    for path in paths:
-        manifest.extend(load_manifest(path))
+    for source in dict.fromkeys(
+        s for s in (manifest_path(path) for path in paths) if s is not None
+    ):
+        manifest.extend(load_manifest(source))
     hypotheses = all_hypotheses(runs, topology)
     out_dir.mkdir(parents=True, exist_ok=True)
 

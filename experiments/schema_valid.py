@@ -195,7 +195,10 @@ def score_log(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--logs", default=str(LOG_DIR))
+    # Several directories, because each H6 arm wrote its prompt logs under its own
+    # --out tree. One scorer over all of them is the point of A11.1: the same four
+    # clauses applied to every arm, never a per-arm scorer that could drift.
+    parser.add_argument("--logs", nargs="+", default=[str(LOG_DIR)])
     # Run-id shaped names only. The bare `S4_agents_local.jsonl` style belongs to the
     # mock pilot, which predates per-run logging and must not be scored (see score_log).
     parser.add_argument("--runs", default="4x4_grid_*_agents_local_seed*.jsonl")
@@ -207,9 +210,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=str(OUT_DEFAULT))
     args = parser.parse_args(argv)
 
-    paths = sorted(Path(args.logs).glob(args.runs))
+    paths = sorted(
+        path for directory in args.logs for path in Path(directory).glob(args.runs)
+    )
     if not paths:
-        print(f"no logs matching {args.runs} in {args.logs}")
+        print(f"no logs matching {args.runs} in {', '.join(args.logs)}")
         return 1
 
     scores = [score_log(path, include_mock=args.include_mock) for path in paths]
