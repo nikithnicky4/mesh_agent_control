@@ -1,6 +1,6 @@
 # Results — every preregistered hypothesis
 
-Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ff6cb5e`. Analysis generated 2026-12-01T13:54:32+00:00.
+Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ee5305c, fd34813, ff6cb5e`. Analysis generated 2026-12-01T21:59:08+00:00.
 
 Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison counts as **supported** only if the median is in the predicted direction, the Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).
 
@@ -112,8 +112,8 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| time to isolate (local def.), S4 | 15 | 200 | 3 | 9 | 0 | 0.001553 | 0.002271 | 0 | large | supported |
-| time to isolate (local def.), S5 | 55 | 200 | 5 | 8 | 0 | 0.001135 | 0.002271 | 0 | large | supported |
+| time to isolate (local def.), S4 | 15 | 200 | 10 | 9 | 0 | 0.000103 | 0.0002061 | 0 | large | supported |
+| time to isolate (local def.), S5 | 57.5 | 200 | 10 | 8 | 4 | 0.0007522 | 0.0007522 | 0.05 | large | supported |
 
 ### H5b — overall verdict: **refuted**
 
@@ -127,11 +127,11 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| recovery time, S1 | 5 | 5 | 3 | 10 | 12 | 0.6449 | 1 | 0.4 | small | refuted |
-| recovery time, S2 | 200 | 32.5 | 4 | 10 | 36 | 0.02236 | 0.1118 | 0.9 | large | refuted |
-| recovery time, S3 | 2.5 | 7.5 | 2 | 10 | 4.5 | 0.2707 | 1 | 0.225 | large | not supported |
-| recovery time, S4 | 200 | 180 | 3 | 9 | 14.5 | 0.9212 | 1 | 0.537 | negligible | refuted |
-| recovery time, S5 | 20 | 47.5 | 5 | 8 | 13.5 | 0.3771 | 1 | 0.3375 | medium | not supported |
+| recovery time, S1 | 5 | 5 | 10 | 10 | 50 | 1 | 1 | 0.5 | negligible | refuted |
+| recovery time, S2 | 200 | 32.5 | 10 | 10 | 90 | 0.0007468 | 0.003734 | 0.9 | large | refuted |
+| recovery time, S3 | 7.5 | 7.5 | 10 | 10 | 50 | 1 | 1 | 0.5 | negligible | refuted |
+| recovery time, S4 | 122.5 | 180 | 10 | 9 | 40 | 0.6971 | 1 | 0.4444 | negligible | not supported |
+| recovery time, S5 | 25 | 47.5 | 10 | 8 | 26.5 | 0.2461 | 0.9844 | 0.3312 | medium | not supported |
 
 ### H5c — overall verdict: **refuted**
 
@@ -145,7 +145,7 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| false accusations, S1-S6 pooled | 9 | 0 | 20 | 57 | 929.5 | 1.338e-05 | 1.338e-05 | 0.8154 | large | refuted |
+| false accusations, S1-S6 pooled | 9 | 0 | 60 | 57 | 2580 | 9.033e-07 | 9.033e-07 | 0.7545 | large | refuted |
 
 ### H5d — overall verdict: **supported**
 
@@ -157,7 +157,7 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| LLM calls, S1-S6 pooled | 41 | 17 | 20 | 57 | 784.5 | 0.0123 | 0.0123 | 0.6882 | medium | supported |
+| LLM calls, S1-S6 pooled | 41 | 17 | 60 | 57 | 2179 | 0.009964 | 0.009964 | 0.6371 | small | supported |
 
 ### H5 — overall verdict: **not supported**
 
@@ -171,20 +171,25 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 _No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
 
-### H6 — overall verdict: **not evaluated**
+### H6 — overall verdict: **not supported**
 
 *agents_local at 3B / 1.5B / 0.5B, S2+S4+S6 x seeds 1-5 pooled: schema-valid answer rate and local diagnosis accuracy (larger higher)*
 
 **Verdict rule.** family of 6 tests, Holm within the family. Supported if all three schema-valid comparisons (H6a-H6c) meet the three conditions; refuted if none of them does; not supported otherwise. H6d-H6f are the secondary reading and do not decide the verdict
 
-- H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
-- H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
-- H6 H6c schema-valid rate, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
-- H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (7 vs 0 runs available)
-- H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (7 vs 0 runs available)
-- H6 H6f diagnosis accuracy, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)
+- schema-valid comparisons supported: 1 of 3 (these decide the verdict)
+- A11.3 explains why validity is the headline and accuracy the secondary reading: at 3B, 16 of 1 775 centralised planner answers were unusable and each ended its run. If output validity binds before reasoning does, the finding is 'below some size, output validity fails first', which is the useful result for anyone putting an LLM on an edge device.
 
-_No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
+
+| comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H6a schema-valid rate, 3B vs 0.5B | 1 | 1 | 15 | 15 | 97.5 | 0.1644 | 0.3288 | 0.4333 | small | refuted |
+| H6b schema-valid rate, 3B vs 1.5B | 1 | 0.4062 | 15 | 15 | 225 | 1.26e-06 | 6.302e-06 | 1 | large | supported |
+| H6c schema-valid rate, 1.5B vs 0.5B | 0.4062 | 1 | 15 | 15 | 0 | 6.866e-07 | 4.12e-06 | 0 | large | refuted |
+| H6d diagnosis accuracy, 3B vs 0.5B | 0 | 0.6056 | 15 | 15 | 60 | 0.02115 | 0.08461 | 0.2667 | large | refuted |
+| H6e diagnosis accuracy, 3B vs 1.5B | 0 | 0.0238 | 15 | 15 | 86 | 0.2491 | 0.3288 | 0.3822 | small | refuted |
+| H6f diagnosis accuracy, 1.5B vs 0.5B | 0.0238 | 0.6056 | 15 | 15 | 63.5 | 0.0404 | 0.1212 | 0.2822 | large | refuted |
 
 ### H7 — overall verdict: **not evaluated**
 
@@ -192,8 +197,8 @@ _No comparison could be computed yet: see the notes above for which cells are mi
 
 **Verdict rule.** family of 2 tests, Holm within the family. Supported only if both meet the three conditions; refuted if neither does; not supported if exactly one does
 
-- H7 H7a schema-valid rate, tuned vs untuned: not evaluated (0 vs 0 runs available)
-- H7 H7b diagnosis accuracy, tuned vs untuned: not evaluated (0 vs 0 runs available)
+- H7 H7a schema-valid rate, tuned vs untuned: not evaluated (0 vs 15 runs available)
+- H7 H7b diagnosis accuracy, tuned vs untuned: not evaluated (0 vs 15 runs available)
 - H7 not attempted yet: no runs for the tuned model. A11.4 requires it to be exported at Q4_K_M and served through the same Ollama path before it enters an arm.
 
 _No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
@@ -222,11 +227,11 @@ A Wilson interval is defined for a proportion, so it is computed on the pooled p
 
 ## Censoring
 
-**Recovery time: 171 of 441 runs censored at 200 s.**
+**Recovery time: 224 of 520 runs censored at 200 s.**
 
-**Time to isolate: 155 of 441 runs censored at 200 s.**
+**Time to isolate: 177 of 520 runs censored at 200 s.**
 
-Both counts are out of the 434 runs that completed, of 441 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
+Both counts are out of the 513 runs that completed, of 520 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
 
 The per-run flags are in `raw_results_table.csv`.
 

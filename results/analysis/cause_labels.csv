@@ -1,0 +1,5 @@
+model,cause,n,share,answers,distinct_causes,modal_cause,modal_share
+mesh-qwen05b:v1,interference,769,1.0,769,1,interference,1.0
+mesh-qwen15b:v1,healthy,456,0.5922,770,2,healthy,0.5922
+mesh-qwen15b:v1,blackhole,314,0.4078,770,2,healthy,0.5922
+mesh-qwen3b:v1,blackhole,2365,1.0,2365,1,blackhole,1.0

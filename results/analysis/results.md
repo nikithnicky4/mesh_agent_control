@@ -1,6 +1,6 @@
 # Results
 
-Generated 2026-12-01T21:48:22Z from 513 runs.
+Generated 2026-12-01T21:59:08Z from 513 runs.
 Confirmatory topology `4x4_grid`; model(s) ['mesh-qwen05b:v1', 'mesh-qwen15b:v1', 'mesh-qwen3b:v1']; code ['5c9885e', 'ee5305c', 'fd34813', 'ff6cb5e'].
 
 Every verdict below applies the three conditions of preregistration section 2

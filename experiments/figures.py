@@ -45,6 +45,7 @@ from experiments.analyze import (
     CONFIRMATORY_SCENARIOS,
     DEFAULT_SCHEMA_VALID,
     H2_SCENARIOS,
+    MODEL_3B,
     PRIMARY_TOPOLOGY,
     REDUCED_SCENARIOS,
     REDUCED_SEEDS,
@@ -785,6 +786,14 @@ def figure_decentralised(
     that say what it cost, on one row, at one glance.
     """
     local, central = "agents_local", "agents"
+
+    # A11.2 holds the model at 3B for H5, so this figure must too: the 0.5B and 1.5B
+    # arms share the agents_local controller, and with their directories loaded (which
+    # fig_model_size requires) they would otherwise be drawn into the same bars. The
+    # figure would then show architecture confounded with model size, and the caption
+    # would say H5. Narrowed here for the same reason hypothesis_h5 narrows.
+    runs = RunSet(tuple(runs.select(model=MODEL_3B)))
+
     if not runs.select(controller=local, topology=topology):
         print("  skipped fig_decentralised: no agents_local runs yet")
         return None
@@ -967,6 +976,23 @@ def figure_model_size(
         ha="left",
         y=1.16,
     )
+    # The right panel, read alone, says the 0.5B diagnoses best. It does not: every arm
+    # emits a near-constant cause (3B "blackhole" in 2365/2365 answers, 0.5B
+    # "interference" in 769/769, 1.5B two labels), so accuracy there is the rate at which
+    # one fixed label happens to match the per-node oracle in a fixed scenario mix. The
+    # bars are correct and the obvious reading of them is wrong, which is exactly when a
+    # figure needs the caveat printed on it rather than left to the text.
+    figure.text(
+        0.01,
+        -0.13,
+        "Every arm's `cause` is near-constant (see results/analysis/cause_labels.csv), so"
+        " the right\npanel measures how often one fixed label matches the oracle -- not"
+        " input-dependent diagnosis.",
+        color=INK_MUTED,
+        fontsize=7.5,
+        ha="left",
+        va="top",
+    )
     return _save(figure, out_dir / "fig_model_size.png")
 
 
@@ -1073,16 +1099,21 @@ def _run_logs_for(runs_path: Path) -> Path:
 
 
 def draw_all(
-    runs_path: Path,
+    runs_path: Path | Sequence[Path],
     out_dir: Path,
     *,
     packets_dir: Path = DEFAULT_PACKETS,
     topology: str = PRIMARY_TOPOLOGY,
     seed: int = 1,
 ) -> list[Path]:
-    loaded = load_rows(runs_path)
+    # Several paths, because each H6/H7 model arm lives in its own directory: a run_id
+    # does not name the model, so the arms cannot share one. fig_model_size needs at
+    # least two of them loaded at once, which a single path can never provide.
+    paths = [runs_path] if isinstance(runs_path, Path) else list(runs_path)
+    primary = paths[0]
+    loaded = load_rows(*paths)
     if not loaded:
-        raise SystemExit(f"no run CSVs found under {runs_path}")
+        raise SystemExit(f"no run CSVs found under {', '.join(str(p) for p in paths)}")
     # The same join the analysis performs, for the same reason: the centralised runs
     # predate A11's local isolation metric, and without it the decentralised figure's
     # first panel would show only one arm -- which is precisely the comparison it exists
@@ -1094,7 +1125,8 @@ def draw_all(
     if partitions:
         print(f"  mesh_partitioned filled for {partitions} run(s) from packet evidence")
     runs = RunSet(tuple(loaded))
-    print(f"{len(runs.rows)} runs from {runs_path}; model(s) {runs.models or ['?']}")
+    where = ", ".join(str(p) for p in paths)
+    print(f"{len(runs.rows)} runs from {where}; model(s) {runs.models or ['?']}")
     made = [
         figure_recovery(runs, out_dir, topology),
         figure_diagnosis(runs, out_dir, topology),
@@ -1110,12 +1142,16 @@ def draw_all(
         # are rather than defaulting to the project's. For the standard layout
         # (results/raw/runs) that is logs/runs; for a batch directory it is the
         # per-batch log folder the runner creates beside it.
+        # The first path is the primary arm. fig_refusals is the 3B validator
+        # comparison and reads per-check detail from that arm's own logs and CSVs; the
+        # other paths are extra *models*, and pooling their refusals into these bars
+        # would mix model size into a figure whose caption is about the validator.
         figure_refusals(
             runs,
             out_dir,
             topology,
-            run_logs=_run_logs_for(runs_path),
-            runs_dir=runs_path if runs_path.is_dir() else runs_path.parent,
+            run_logs=_run_logs_for(primary),
+            runs_dir=primary if primary.is_dir() else primary.parent,
         ),
     ]
     return [path for path in made if path is not None]
@@ -1123,7 +1159,7 @@ def draw_all(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--runs", default=str(DEFAULT_RUNS))
+    parser.add_argument("--runs", nargs="+", default=[str(DEFAULT_RUNS)])
     parser.add_argument("--packets", default=str(DEFAULT_PACKETS))
     parser.add_argument("--out", default=str(DEFAULT_OUT))
     parser.add_argument("--topology", default=PRIMARY_TOPOLOGY)
@@ -1131,7 +1167,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     made = draw_all(
-        Path(args.runs),
+        [Path(p) for p in args.runs],
         Path(args.out),
         packets_dir=Path(args.packets),
         topology=args.topology,
