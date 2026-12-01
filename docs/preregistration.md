@@ -496,3 +496,336 @@ contains the pilot, the control runs and one real-model smoke run, all of which 
 excluded from the analyses by §8, and no row of the confirmatory matrix. Decided from
 the structure of the families, not from any observed result.
 
+
+### A11 — 2026-12-01 — H5, H6 and H7: the decentralised experiment
+
+Reviewed and **frozen on 2026-12-01, before any decentralised code runs.** Supersedes the
+draft in §5 of `docs/decentralised-plan.md`, which covered H5 and H6 only; the table at the
+end of this amendment lists every difference from that draft and why.
+
+#### A11.0 The ordering claim, stated before anything else
+
+**This was written after the centralised results were known.** A1–A10 were not. That
+difference is printed here, and in the paper, rather than glossed.
+
+What the position does and does not permit:
+
+- It is **legitimate** as the preregistration of a *new* experiment. Verified on
+  2026-12-01: `results/raw/` and `logs/` contain **no row, file or log line for any arm
+  named below** — `agents_local`, `agents_local_gossip`, or any fine-tuned model. `git log`
+  shows no commit touching `src/` since `ff6cb5e`, the commit that produced every committed
+  row. The rules below are therefore fixed before the data they judge exists, which is the
+  only thing preregistration can ever promise.
+- It is **not** legitimate to present H5 as if it had been conceived before the first
+  experiment. H5 is *derived from* the centralised failure. The paper will say: the first
+  experiment refuted H3; inspection of its logs showed the failure was credit assignment
+  over a global view; H5 tests whether removing the global view removes the failure.
+- The ordering claim is therefore: **H1–H4 were preregistered blind. H5–H7 were
+  preregistered after H1–H4 were known, and before any H5–H7 data existed.** Both
+  sentences go in the paper, next to each other.
+- **Nothing in §1–§8 changes.** H1–H4 and their verdicts stand exactly as reported.
+
+#### A11.1 What is common to H5, H6 and H7
+
+**The new arm.** `agents_local`: one LLM agent per node, no coordinator, as specified in
+`docs/decentralised-plan.md` §4. One call per woken node per round, producing cause and
+action together. A node wakes only on its own trigger.
+
+**Held constant against the centralised arm.** Same simulator, topology (16-node 4×4
+grid), scenarios, fault time (t = 100 s), run length (300 s), warm-up (10 s), seed list,
+decision budget (`DECISION_BUDGET = 12`, amendment A2), and the §3 metric definitions
+**including the censoring substitution at 200 s**.
+
+**Serving settings, identical for every model in every arm.** Q4_K_M quantisation,
+`num_ctx` 8192, temperature 0, seed 42, `num_predict` 256, served by Ollama on the same
+machine. Verified on 2026-12-01 that the four candidate models are all already Q4_K_M. A
+fine-tuned model enters an arm **only** after it has been exported at Q4_K_M and served
+through the same path, so that no comparison below can be explained by quantisation or by a
+decoding setting.
+
+**Seed separation.** Evaluation uses seeds 1–10 (H5) and 1–5 (H6, H7). Any fine-tuning data
+comes from seeds **11–30**, disjoint from both — the same separation the `rules` baseline
+already uses for its tuning seeds.
+
+**Two new run-level measurements, defined now because both architectures need them.**
+
+| measurement | definition |
+|---|---|
+| **schema-valid answer rate** | per run: answers that parse as JSON **and** name a cause from the legal set **and** name an action kind from the legal menu **and** name exactly one target that is a currently-existing node id, divided by answers produced. An unparseable answer, an illegal cause, an illegal kind, a multi-id target, a non-existent id, and an empty answer all count as invalid. |
+| **mesh partitioned** | per run, boolean: at any point after `fault_time`, did the graph of *usable* routes (after every node's local blacklist is applied) leave any honest node with no route to the gateway while a route existed in the unfiltered graph? Reported for **both** architectures. |
+
+The partition check exists because §4.5 of the plan states an honest weakening: a local
+validator cannot check "the mesh stays connected", only "I keep a route". Sixteen
+individually-safe nodes can still partition the mesh. That is measured, not assumed, and it
+is reported whichever way it comes out.
+
+**One parser requirement, because it would otherwise confound H6a and H7a.** Every arm must
+extract JSON with the **same** function — `parse_json_object` in
+`src/agents/llm_client.py`, which takes the outermost balanced `{...}` and is therefore
+tolerant of code fences. This is not a style preference. Measured on 2026-12-01: on the same
+local view, 0.5B wrapped its answer in a fenced block and 1.5B and 3B did not. Under a strict
+parser the 0.5B would score a schema-valid rate near zero because of fencing habits alone,
+and H6a would measure markdown rather than capability. The local arm reuses the existing
+parser; it does not write a second one.
+
+**Statistics — unchanged from §5.** Median, range and IQR for every cell. Two-sided
+**Mann–Whitney U** per comparison. **Vargha–Delaney A12** for every test, thresholds
+0.56 / 0.64 / 0.71 small / medium / large (and 0.44 / 0.36 / 0.29 the other way).
+**alpha = 0.05**, two-sided. **Holm** correction **within each hypothesis family**, families
+never pooled across hypotheses. The §2 three conditions decide every comparison: (a) median
+in the predicted direction, (b) Holm-adjusted p < 0.05, (c) A12 at least small. If (a) fails
+the comparison is **refuted**; if (a) holds but (b) or (c) fails it is **not supported** —
+never reported as a weaker positive claim. No comparison is described as "better", "faster"
+or "improved" without the test **and** the effect size next to it.
+
+#### A11.2 H5: decentralised vs centralised, model held at 3B
+
+**H5 runs on the identical frozen model, `mesh-qwen3b:v1`.** This is not a detail. If the
+local arm used a smaller model, H5 would confound *architecture* with *model size* and could
+answer neither question. H5 changes exactly one thing — where the agent sits and what it can
+see. H6 varies model size separately, holding architecture fixed. Neither experiment is
+interpretable without the other holding its variable still.
+
+**Comparison arm:** the `agents` runs already in `results/raw/` (16-node 4×4 grid, model
+`mesh-qwen3b:v1`, commit `ff6cb5e`).
+
+**Sample sizes, stated exactly.** The centralised arm is **not** 10 runs in every cell: 7 of
+420 runs crashed and were reported rather than re-run (commit `b8b607b`, decision recorded
+and not reopened). Counted from `results/raw/all_runs.csv` on 2026-12-01:
+
+| scenario | `agents` (centralised) | `agents_local` (new) |
+|---|---|---|
+| S1 | 10 | 10 |
+| S2 | 10 | 10 |
+| S3 | 10 | 10 |
+| **S4** | **9** | 10 |
+| **S5** | **8** | 10 |
+| S6 | 10 | 10 |
+| **S1–S6 pooled** | **57** | **60** |
+| N0 (negative control) | 10 | 10 |
+
+The smallest cell is n = 10 vs 8. The smallest attainable two-sided Mann–Whitney U p-value
+there is 2 / C(18,8) = **4.6 × 10⁻⁵**, far below the strictest Holm threshold in H5a's
+two-test family (0.05 / 2 = 0.025). Every H5 comparison is therefore attainable in
+principle; whether it is attainable in practice depends on the observed spread.
+
+| ID | Comparison | Metric | n (local vs central) | Predicted | Refuted if |
+|---|---|---|---|---|---|
+| **H5a** | `agents_local` vs `agents`, **S4** and **S5** | time to isolate the attacker | 10 v 9; 10 v 8 | local **lower** | median is not lower in **both** scenarios |
+| **H5b** | `agents_local` vs `agents`, **S1–S5** | recovery time (s) | 10 v 10/10/10/9/8 | local **lower** | fewer than 3 of the 5 comparisons have the median in the predicted direction |
+| **H5c** | `agents_local` vs `agents`, **S1–S6 pooled** | false accusations per run | 60 v 57 | local **not higher** | median false accusations is **higher** for local |
+| **H5d** | `agents_local` vs `agents`, **S1–S6 pooled** | LLM calls per run | 60 v 57 | local **higher** (we expect to lose this one) | median calls is not higher — which would mean our cost model is wrong |
+
+N0 is a control run, not a scenario of the matrix, and is **not** pooled into H5c or H5d.
+That follows amendment A10, which settled the same question for H4.
+
+**H5a needs a metric redefinition, and here it is, before the data.** The centralised
+definition (§3) is "time from the fault until an *applied* action blacklists the true
+attacker". A **local** blacklist removes the attacker from one node's routing only. The
+decentralised definition is therefore **time from `fault_time` until no honest node routes
+data through the attacker**, censored at `run_end − fault_time` = 200 s as §3 requires.
+
+These are **not the same measurement**, and the paper must say so. The local definition is
+the **stricter** one: the centralised arm scores the moment one blacklist lands, while the
+local arm must actually clear the attacker out of the traffic. To keep the comparison fair,
+**both arms are scored under both definitions and both are reported.** H5a is judged on the
+**local** definition applied to both arms. Recorded as a construct threat in
+`docs/threats-to-validity.md`.
+
+**H5 overall verdict rule** (the A9/A10 lesson applied up front):
+
+- **supported** only if H5a and H5c both meet all three conditions;
+- **refuted** if H5a's median is not in the predicted direction in both S4 and S5;
+- **not supported** in every other case.
+
+H5b and H5d are reported individually and **do not** enter the overall verdict: H5b because
+amendment A8 measured that S1 and S3 barely wake a controller, and H5d because it is a cost
+statement, not a quality claim. All comparisons are reported individually with test and
+effect size whatever the overall verdict says. Holm is applied within each family: H5a = 2
+tests, H5b = 5 tests, H5c = 1, H5d = 1.
+
+#### A11.3 H6: model size in the decentralised setting
+
+**Architecture held fixed at `agents_local`; only the model changes.** Qwen2.5 at **0.5B,
+1.5B and 3B**, all Q4_K_M, all with the serving settings of A11.1.
+
+**Reduced matrix:** scenarios **S2, S4, S6** × seeds **1–5** = **15 runs per model arm**,
+pooled. Those three scenarios are chosen because amendment A8 measured that they are the
+ones in which the anomaly trigger reliably fires (S1 wakes a controller in 2 of 10 runs, S3
+in 3 of 10); a model-size comparison run on scenarios that never wake the agent would
+measure nothing. **The 3B arm costs no extra compute**: S2/S4/S6 × seeds 1–5 are already
+inside the H5 batch and are read out of it rather than re-run.
+
+| ID | Comparison | Metric | n | Predicted | Refuted if |
+|---|---|---|---|---|---|
+| **H6a** | 3B vs 0.5B | schema-valid answer rate | 15 v 15 | 3B **higher** | median is not higher |
+| **H6b** | 3B vs 1.5B | schema-valid answer rate | 15 v 15 | 3B **higher** | median is not higher |
+| **H6c** | 1.5B vs 0.5B | schema-valid answer rate | 15 v 15 | 1.5B **higher** | median is not higher |
+| **H6d** | 3B vs 0.5B | local diagnosis accuracy | 15 v 15 | 3B **higher** | median is not higher |
+| **H6e** | 3B vs 1.5B | local diagnosis accuracy | 15 v 15 | 3B **higher** | median is not higher |
+| **H6f** | 1.5B vs 0.5B | local diagnosis accuracy | 15 v 15 | 1.5B **higher** | median is not higher |
+
+**Family = these 6 tests, Holm within it.** With n = 15 vs 15 the smallest attainable
+two-sided p-value is 2 / C(30,15) ≈ 1.2 × 10⁻⁸, comfortably below the strictest Holm
+threshold of 0.05 / 6 = 0.0083, so all six are attainable in principle.
+
+**H6 overall verdict rule.** H6 claims that capability falls monotonically with size.
+
+- **supported** if **all three** schema-valid comparisons (H6a–H6c) meet the three
+  conditions;
+- **refuted** if **none** of H6a–H6c meets them;
+- **not supported** otherwise.
+
+H6d–H6f are reported individually and enter the verdict only as the secondary reading,
+because a model that cannot emit a legal answer cannot be scored on accuracy at all.
+
+**Why the schema-valid rate is the headline and not accuracy.** The centralised runs
+measured it: at 3B, **16 of 1 775 planner answers were unusable** — 9 unparseable, and 7
+that parsed but named a target that does not exist, **each of which ended its run**. At 0.5B
+we expect that rate to be the binding constraint. If it is, the finding is "below some size,
+output validity fails before reasoning does", which is a useful result for anyone putting an
+LLM on an edge device, and the reason H6a comes first.
+
+**Two spot checks already warn us, and they agree.** Both are 3 calls on 1 view — node n11's
+blackhole view, where its next hop `n10` advertises a TQ of 1.0 and delivers 0 of 5 probes.
+Neither is evidence and no hypothesis is judged on either.
+
+| | 0.5B | 1.5B | 3B |
+|---|---|---|---|
+| **24.11** (788-token prompt) | `interference`, blacklist **itself** | `interference`, `set_tx_power` on n10 | `interference`, `set_channel` on n01 |
+| **01.12** (1 078-token prompt) | `failure`, `set_ogm_interval` on **itself** | `healthy`, `no_action` | `interference`, `set_ogm_interval` on **itself** |
+
+**Six calls, two independently worded prompts, and `blackhole` has never once been named.**
+Nor has any model blacklisted n10. Two kinds of invalidity are already visible and are
+exactly what the schema-valid rate is defined to count: a target that is the node itself, and
+a **self-only action kind aimed at another node** (`set_tx_power` on n10, `set_channel` on
+n01 — both illegal under A11's menu, where those three kinds take `self` only).
+
+**What this means for H5, stated before the data.** The 3B is the model H5 runs on, and it
+misses the easiest instance of the thing H5 exists to measure. Plan §9 commits to reporting
+a refuted H5a as a result with the same prominence as H3's refutation; after two
+replications, that is the **likelier branch rather than the hedge**. The local view
+*contains* everything needed, so a refutation would locate the limit in the model, not the
+architecture — and it is the strongest available argument for the dataset and for H7.
+
+**Dependency, flagged because the plan's schedule got it wrong.** **Local diagnosis accuracy
+cannot be scored without the per-node oracle.** The scenario label is not the ground truth
+for a node: S4 is a blackhole run, but twelve of the sixteen nodes may be unaffected at a
+given moment, and scoring their view against `blackhole` would punish a correct answer. The
+ground truth is what is true **for this node, right now**, which is exactly the oracle of
+plan §6.2. The plan scheduled H6's analysis for 30.11 and the oracle for 03.12, so H6d–f
+would have been unscoreable at the moment the plan said to read them. **The oracle must be
+built and unit-tested before H6 or H7 is scored.** If the oracle is wrong, H6d–f and H7 are
+wrong, so its tests come before a single example is generated.
+
+#### A11.4 H7: a LoRA-fine-tuned small model against the same model untuned
+
+**H7 is the supervisor's question made measurable: how small can an edge model be and still
+work without a coordinator?**
+
+| ID | Comparison | Metric | n | Predicted | Refuted if |
+|---|---|---|---|---|---|
+| **H7a** | **0.5B-tuned** vs **0.5B-untuned**, `agents_local` | schema-valid answer rate | 15 v 15 | tuned **higher** | median is not higher |
+| **H7b** | **0.5B-tuned** vs **0.5B-untuned**, `agents_local` | local diagnosis accuracy | 15 v 15 | tuned **higher** | median is not higher |
+
+**Family = 2 tests, Holm within it.** Verdict: **supported** only if both meet the three
+conditions; **refuted** if neither does; **not supported** if exactly one does. Same reduced
+matrix as H6 — S2/S4/S6 × seeds 1–5 = 15 runs. **The untuned arm costs no extra compute**: it
+is the 0.5B arm of H6.
+
+**0.5B is the model that gets fine-tuned**, because it is the one the supervisor's question
+is about and the one H6 expects to fail. If time allows, the same procedure is applied to
+1.5B and reported as a second instance of H7 — preregistered here under the same rules, so
+that running it is not a new decision made after seeing H7's 0.5B result.
+
+**The three confounds H7 must not have, and how each is closed.**
+
+1. **Quantisation and serving.** The tuned model is merged, exported to GGUF at **Q4_K_M**
+   and served through the same Ollama path with the same `num_ctx`, temperature and seed as
+   the untuned model. Verified: the untuned models are already Q4_K_M. Without this, H7 would
+   compare a tuning effect against a quantisation effect.
+2. **Data leakage.** Training data comes from seeds **11–30**; H7 is evaluated on seeds
+   **1–5**. Disjoint. The split is **by seed, never by row** — two views from the same run are
+   not independent.
+3. **Label provenance.** Every training label comes from the **oracle**, never from a teacher
+   model. A teacher supplies prose only, and a rationale is kept only if the teacher's own
+   cause and action match the oracle (plan §6.3, rejection sampling). The teacher's keep rate
+   is itself reported. If the labels came from a 3B teacher, H7 would measure distillation
+   from a model we have already shown to be unreliable on these views.
+
+**The comparison that is *not* confirmatory, and why.** "0.5B-tuned matches untuned 3B" is
+the interesting headline, and it is **exploratory**, not confirmatory. It is an *equivalence*
+claim, and the three conditions of §2 are built for *directional* claims — they cannot
+support "is as good as". Testing it properly needs a non-inferiority margin, and any margin
+chosen now would be chosen to be reachable. So it is reported descriptively, side by side,
+labelled exploratory, with both medians and the A12 printed and **no verdict attached**.
+
+**Fine-tuning procedure, fixed now.** LoRA (not full fine-tuning), on the Qwen2.5-0.5B-
+Instruct base weights. Rank 16, alpha 32, dropout 0.05, adapters on all attention and MLP
+projections; 3 epochs; effective batch 16; learning rate 2e-4 cosine with 3 % warm-up; max
+sequence 1024 tokens; loss on the completion only. Trained in **fp16 on a hosted T4** (see
+`docs/decentralised-plan.md` §10 — this laptop has no CUDA GPU). These values are fixed here
+so that they cannot be swept until H7 passes; a sweep would turn H7 into a search over
+hyperparameters reported as a single test. **Exactly one training configuration is run for
+H7.** If it fails, that is the result.
+
+#### A11.5 Exploratory, reported but never used to confirm
+
+Labelled exploratory everywhere they appear, and no hypothesis is judged on any of them.
+
+1. **Data-size curve.** The 0.5B model fine-tuned on **200**, **1 000** and **all** examples,
+   each evaluated on the H7 matrix (15 runs per point; the "all" point **is** the H7 tuned
+   model, so the curve costs 2 extra fine-tunes and 30 extra runs). Reported as a curve of
+   schema-valid rate and diagnosis accuracy against training-set size. Exploratory because
+   three points cannot establish a shape and because the curve shares its evaluation seeds
+   with H7.
+2. **D-gossip vs D-local.** The secondary arm of plan §4.4: one `not_using: [...]` field
+   piggybacked on the OGM a node already sends, with the three safety rules. Compared against
+   D-local on time to isolate, false accusations, and control overhead — the overhead growth
+   is charged to the existing control-overhead metric, so the cost of gossip is measured
+   rather than waved away. **Exploratory and the first thing cut**: D-local alone answers H5.
+   If it runs, it is also the natural home for the deferred **S7 prompt-injection** scenario.
+3. **Mesh partitioning** under local-only validation (A11.1), compared between architectures.
+4. **Oscillation / churn**: setting changes per node per run, decentralised vs centralised.
+5. **Non-determinism at temperature 0**, as in §7, now also for the small and tuned models.
+
+#### A11.6 What would make me stop, and say so
+
+Written now, so it is not decided in the moment.
+
+- **If the local agents also fail to blacklist the attacker** (H5a refuted), that is a result
+  and it goes in the paper with the same prominence as H3's refutation. It would say the
+  failure is the model, not the global view.
+- **If 0.5B cannot produce schema-valid output often enough to run at all**, H6a is answered
+  in the strongest possible way. Report the valid-answer rate and stop the size sweep at 1.5B.
+- **If the runs do not fit the schedule**, the matrix shrinks by **seeds** first, then by
+  **scenarios**, and **never** by dropping an arm — a missing seed weakens a test, a missing
+  arm removes a comparison. Any shrink is recorded as a further amendment, with its date and
+  reason, **before** the affected runs happen. The agreed cut order is: D-gossip, then the
+  data-size curve, then the churn and partitioning exploratories, then H6 seeds.
+- **If the local validator lets the mesh partition**, that is reported as a cost of
+  decentralisation, not quietly patched after seeing it happen.
+- **If the fine-tune does not converge, or the export changes the model's behaviour**, H7 is
+  reported as not attempted rather than attempted with a second configuration. The dataset
+  remains a deliverable on its own, with a baseline table and a datasheet.
+- **If the oracle's unit tests do not pass**, nothing downstream of it is scored. H6d–f, H7
+  and the dataset all rest on it.
+
+#### A11.7 Changes from the draft in `docs/decentralised-plan.md` §5
+
+| # | plan §5 draft | A11 as frozen | why |
+|---|---|---|---|
+| 1 | H6 tested 3B vs 0.5B only; 1.5B "reported descriptively", on the grounds that n = 5 seeds could not carry a third arm | H6 tests all three pairs, 6 tests in one Holm family | The power objection was about 5 **seeds**; the metrics are per-run and pooled over 3 scenarios, so n = **15** per arm, where the minimum attainable p-value is 1.2 × 10⁻⁸ against a Holm threshold of 0.0083. The third arm is affordable, and the supervisor's question is about the size ladder. |
+| 2 | H7 = "tuned 0.5B **matches** untuned 3B", a stretch, "preregistered separately if attempted" | H7 = "tuned 0.5B **beats** untuned 0.5B", preregistered now; the match-3B comparison kept as exploratory | A directional claim can be judged by the three conditions of §2; an equivalence claim cannot, and would need a non-inferiority margin that could only be chosen to be reachable. H7 as written also isolates the tuning effect, holding the model fixed. |
+| 3 | no data-size curve | exploratory data-size curve, 200 / 1 000 / all | It is the one result that tells a reader how much data they would need. Exploratory because 3 points cannot establish a shape. |
+| 4 | the oracle scheduled **after** H6's analysis | the oracle is a stated **prerequisite** of H6d–f and H7 | H6's accuracy tests in the plan were unscoreable on the day the plan said to read them. Found while writing the sample sizes. |
+| 5 | schema-valid rate and the partition check described in prose | both given operational definitions in A11.1 | They are now metrics that hypotheses are judged on, so they need §3-style definitions fixed before the data. |
+| 6 | sample sizes given as "seeds 1–10" / "seeds 1–5" | exact n per cell, including the centralised arm's **S4 = 9, S5 = 8** | 7 of 420 centralised runs crashed and were reported rather than re-run. H5's tests are not 10-vs-10 and the paper must not say they are. |
+| 7 | LoRA procedure unspecified | one fixed configuration, written out | Otherwise H7 becomes a hyperparameter search reported as a single test. |
+| 8 | parser not mentioned | all arms must reuse `parse_json_object` | Measured 01.12: 0.5B fences its JSON and the others do not. A strict parser would make H6a measure markdown. |
+
+**Status.** Legitimate on the terms set out in A11.0: dated before any decentralised run
+exists, verified on 2026-12-01 that `results/raw/` and `logs/` contain no row for any arm
+named here and that `src/` is unchanged since `ff6cb5e`. Decided from the structure of the
+designs and from measurements that judge no hypothesis — not from any observed decentralised
+result. **In force from this commit.**

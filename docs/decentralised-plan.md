@@ -9,6 +9,44 @@ week.
 
 ---
 
+> ## Update — 2026-12-01
+>
+> **Still nothing built.** `git log` shows no commit since 2026-11-24 and no file under
+> `src/` has changed since `ff6cb5e`. Seven calendar days and five of the six build days
+> of the section 8.4 schedule have passed with no work on them, so **that schedule is
+> dead** and is replaced by section 11.
+>
+> **The 28.11 decision never happened.** Section 8.5 set a decision point for Fri 28.11:
+> if local blacklist semantics in the routing layer were not working, fall back to
+> blacklisting above the routing layer. Nothing that decision depended on was built — no
+> observation builder, no local agent, no validator, no routing change — so there was
+> nothing to judge and no fallback was triggered. **The decision is still open and is
+> re-dated to the build order in section 11.** The three rules attached to it (smallest
+> possible surface; the 346 tests pass unchanged; three committed runs reproduce
+> byte-identically) stand unchanged.
+>
+> **What else changed on 01.12:**
+>
+> - Section 7's per-call times were **re-measured** on a prompt built from the real
+>   section 4.2 field list. The numbers moved; see the 01.12 block in section 7. Per-token
+>   throughput is unchanged, so the schedule arithmetic in sections 8 and 11 is revised
+>   rather than rewritten.
+> - **Section 10 is new:** this laptop has no CUDA GPU, so LoRA fine-tuning cannot run
+>   here. It runs on a hosted T4 instead. Section 10 also records a disk-space blocker and
+>   its fix.
+> - **Section 11 is new:** the full build order, with time estimates, from 01.12.
+> - H5/H6/H7 were drafted as A11, reviewed, and **frozen into
+>   `docs/preregistration.md` section 9 as amendment A11 on 2026-12-01**, before any
+>   decentralised code ran. A11 supersedes the draft in section 5 below and its final
+>   table lists every difference from it. Section 5 is kept as the record of what was
+>   drafted on 24.11; **A11 in the preregistration is the version in force.**
+> - **Arithmetic slip found in section 8.2:** batch B3 is listed as 280 runs. Dataset
+>   generation is 7 scenarios × 20 seeds (11–30) = **140 runs**, which is also what
+>   section 6.4's own estimate of ~27 000 views assumes (7 × 20 × 12 × 16 = 26 880).
+>   Corrected in section 8.2 and 11.
+
+---
+
 ## 1. What the supervisor asked for, and the short answer to each
 
 **"Related work already does something similar; sharpen the contribution."**
@@ -254,6 +292,11 @@ Three costs, all measured rather than argued away:
 ---
 
 ## 5. DRAFT preregistration amendment — H5 and H6
+
+> **SUPERSEDED 2026-12-01 by amendment A11 in `docs/preregistration.md` section 9**,
+> which is frozen and in force. A11 covers H5, H6 and H7, states the exact sample sizes
+> per cell, and ends with a table listing every difference from this section and why.
+> This section is kept unedited as the record of what was drafted on 24.11.
 
 > ### Status of this draft — read this first
 >
@@ -512,6 +555,79 @@ blacklist itself, which is meaningless, and the local validator rejects it.
 *(One wording fix for implementation: the measured prompt used `blacklist_neighbour`; the
 codebase enum is `blacklist_neighbor`. Align before any run.)*
 
+### Re-measured 2026-12-01 — the prompt got bigger, so the calls got slower
+
+Raw output: `results/raw/local_call_timing_2026-12-01.json`. Harness:
+`experiments/measure_local_calls.py` (committed this time, so the measurement is
+repeatable — the 24.11 one was a scratch script and was not). Same machine, same frozen
+decoding settings, same three-distinct-prompts rule, same three decision points
+(n11/n12/n21 from S4 seeds 1–3).
+
+**What changed:** the local prompt is now built programmatically from the section 4.2
+field list, with the local system prompt written out in full — the cause table, the action
+menu, the trust boundary, the answer format. That prompt is **1 078 tokens**, not 788.
+
+| model | prompt tokens | **wall per call** | range | prompt eval | generate | out | ms per prompt token |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5 **0.5B** | 1 078 | **11.3 s** | 11.1–12.7 | 7.5 s (66 %) | 1.5 s | 58 | 10.5 |
+| Qwen2.5 **1.5B** | 1 078 | **16.8 s** | 16.2–20.0 | 13.0 s (77 %) | 2.2 s | 42 | 15.6 |
+| **3B** (`mesh-qwen3b:v1`) | 1 078 | **32.1 s** | 30.6–35.6 | 25.2 s (78 %) | 4.4 s | 53 | 29.7 |
+
+**The two measurements agree.** Per prompt token the laptop is doing 10.5 / 15.6 /
+29.7 ms against 24.11's 11.9 / 17.4 / 31.5 ms — marginally *faster*, well inside the
+run-to-run spread. The wall-clock rise of 20–29 % is explained by the prompt being 37 %
+larger, and nothing else. Prompt evaluation is **66–78 %** of every call, which confirms
+the section-7 finding rather than revising it: **on this hardware, cost is prompt size.**
+
+**Consequence, and it is a real one.** The schedule numbers in sections 8 and 11 use
+**32.1 s** for a 3B local call, not 24.8 s, which moves batch B1 from 16.5 h to **21.3 h**.
+That is still one overnight run, so it changes no decision — but it is 4.8 h that was not
+in the plan, and it was bought with a more complete prompt. **Trimming the system prompt
+is the cheapest available speed-up**: it is almost pure prompt-evaluation time, and every
+100 tokens removed is worth about 3 s per 3B call, or roughly 1 h 50 m across B1.
+
+### A second spot check, and it replicates the first
+
+The same three models, the same node n11 blackhole view — next hop `n10` advertising
+`my_tq_to_them` 1.0 while `my_probes` deliver **0 of 5** — on the new prompt:
+
+| model | answer |
+|---|---|
+| 0.5B | `cause: failure`, `set_ogm_interval` on **n11 — itself**, reason: "my_tq_to_them decays towards 0" |
+| 1.5B | `cause: healthy`, `no_action`, reason: "my probes through n10 deliver some packets and not most" |
+| 3B | `cause: interference`, `set_ogm_interval` on **n11 — itself** |
+
+**None of the three named `blackhole`, and none blacklisted n10.** On 24.11, with a
+differently-worded prompt, all three said `interference`. Two independent phrasings, six
+calls, and the correct answer has not appeared once. It is still a spot check — 3 calls on
+1 view — and no hypothesis is judged on it. But it no longer looks like a wording artefact,
+and three things follow.
+
+1. **Two of the three answers are not reasoning failures, they are rubric parroting.** The
+   0.5B quoted the prompt's own description of `failure` ("my_tq_to_them decays towards 0")
+   as its evidence, in a view where that value is **1.0**. The 1.5B quoted the prompt's
+   description of `grayhole` ("deliver some packets and not most") as the reason for
+   answering `healthy`, in a view where **nothing** was delivered. The models are matching
+   the shape of the explanation rather than reading the numbers.
+2. **H5a should be expected to be refuted, and the paper should be ready for that.** The
+   3B is the model H5 runs on, and it still misses the easiest instance of the thing H5
+   exists to measure. Plan section 9 already says this outcome is a result and gets the
+   same prominence as H3's refutation; that is now the likelier branch, not the hedge. The
+   local view **contains** everything needed — perfect TQ, zero delivery, one next hop —
+   so a refutation would say the limit is the model, not the architecture.
+3. **It is the strongest available argument for section 6 and for H7.** "My TQ to my next
+   hop is perfect **and** my own probes through it fail ⇒ that hop is dropping my data" is
+   one short, learnable rule. Six calls now say no untuned small model applies it. Teaching
+   it is exactly what the distilled dataset is for, which makes H7 the part of this phase
+   most likely to produce a positive result.
+
+**One implementation requirement this exposed.** The 0.5B wrapped its JSON in a
+```` ```json ```` fence; the other two did not. The existing `_extract_json` in
+`src/agents/llm_client.py` takes the outermost balanced `{...}` and is therefore already
+fence-tolerant — but the local arm must **reuse that same parser** rather than write a
+second one. If one arm strips fences and another does not, H6a would measure fencing habits
+instead of capability. Recorded in A11 as a requirement.
+
 ---
 
 ## 8. Runtime on this laptop, and a schedule that finishes before 09.12
@@ -526,33 +642,51 @@ Two measured inputs, no guesses:
 
 So **34.1 local calls per run**. Multiplied by the per-call times of section 7:
 
-| model | min per run | 70 runs (7 scen × 10 seeds) | 15 runs (3 scen × 5 seeds) |
-|---|---|---|---|
-| 3B | 14.1 | **16.5 h** | 3.5 h |
-| 1.5B | 7.8 | 9.1 h | **1.9 h** |
-| 0.5B | 5.3 | 6.2 h | **1.3 h** |
+| model | s per call | min per run | 70 runs (7 scen × 10 seeds) | 15 runs (3 scen × 5 seeds) |
+|---|---|---|---|---|
+| 3B | 32.1 | **18.2** | **21.3 h** | 4.6 h |
+| 1.5B | 16.8 | 9.5 | 11.1 h | **2.4 h** |
+| 0.5B | 11.3 | 6.4 | 7.5 h | **1.6 h** |
+
+*(Revised 01.12 for the re-measured per-call times. The 24.11 version of this table used
+24.8 / 13.7 / 9.4 s and read 14.1 / 7.8 / 5.3 min per run and 16.5 / 9.1 / 6.2 h for 70
+runs. The call count per run is unchanged.)*
 
 Simulation time itself is negligible: in the centralised batch, total wall clock
 (57.7 h) divided by total calls (2 557) is 81 s, which is the per-call time — the
 simulator costs nothing next to the model.
 
+**One caveat on all of these.** 34.1 calls per run is an estimate built from the
+*centralised* arm's wake pattern and round count. The decentralised arm has never run, so
+the first real pilot (section 11) is also the first check on this number, and it is the one
+input that could move the whole schedule. If the local arm wakes more nodes per round than
+the centralised telemetry predicted, B1 grows in proportion.
+
 ### 8.2 The batches
 
-| # | batch | runs | compute |
-|---|---|---|---|
-| B1 | **H5 primary** — `agents_local` at **3B**, S1–S6 + N0 × seeds 1–10 | 70 | **16.5 h** |
-| B2 | **H6** — `agents_local` at 1.5B and 0.5B, S2/S4/S6 × seeds 1–5 | 30 | **3.2 h** |
-| B3 | **dataset generation** — simulator only, no LLM, seeds 11–30 | 280 | **< 1 h** |
-| B4 | **teacher rationales** (optional) — budget-capped, see 8.3 | — | **4 h** |
-| B5 | D-gossip arm (first thing cut) | 70 | 16.5 h |
-| | **B1–B4 total** | | **≈ 24 h** |
+*Revised 01.12: per-call times from the section 7 re-measurement, B3's run count
+corrected from 280 to 140, and three batches added for H7 and the exploratory curve.*
+
+| # | batch | runs | compute | where |
+|---|---|---|---|---|
+| B1 | **H5 primary** — `agents_local` at **3B**, S1–S6 + N0 × seeds 1–10 | 70 | **21.3 h** | laptop |
+| B2 | **H6** — `agents_local` at 1.5B and 0.5B, S2/S4/S6 × seeds 1–5 | 30 | **4.0 h** | laptop |
+| B3 | **dataset generation** — simulator only, no LLM, seeds 11–30 | 140 | **< 1 h** | laptop |
+| B4 | **teacher rationales** (optional) — budget-capped, see 8.3 | — | **4 h** | laptop |
+| B5 | **LoRA fine-tune, 0.5B** — section 10 | — | **≈ 1.5 h** | hosted T4 |
+| B6 | **H7 eval** — tuned 0.5B, S2/S4/S6 × seeds 1–5 | 15 | **1.6 h** | laptop |
+| B7 | exploratory data-size curve — 2 extra tunes (200, 1 000) + their runs | 30 | 3.2 h + 1 h | both |
+| B8 | D-gossip arm (first thing cut) | 70 | 21.3 h | laptop |
+| | **B1–B6 total (the committed scope)** | **255** | **≈ 32 h** | |
 
 **H6's 3B cell costs nothing extra**: S2/S4/S6 × seeds 1–5 are already inside B1, so the
 3B arm of the model-size comparison is read out of the primary batch rather than re-run.
+**H7's untuned arm costs nothing extra** for the same reason: it is B2's 0.5B arm.
 
-**The binding constraint is build days, not compute.** 24 hours of compute across four
-overnight runs is comfortable — the opposite of the centralised phase, where 57.7 h of
-compute drove everything. What has to be watched now is the six days of coding.
+**The binding constraint is build days, not compute.** 32 hours of compute spread across
+four or five overnight runs is comfortable — the opposite of the centralised phase, where
+57.7 h of compute drove everything. What has to be watched is the coding days, and five of
+them have already been lost (see the 01.12 update at the top).
 
 ### 8.3 The teacher budget, costed rather than assumed
 
@@ -567,7 +701,12 @@ dataset — observation → cause → action — needs **no LLM at all** and is 
 deliverable; rationales are the stretch on top of it. If B4 does not happen, the dataset
 is still complete and still publishable.
 
-### 8.4 The schedule
+### 8.4 The schedule — **SUPERSEDED, kept as the record**
+
+> **Dead as of 01.12.** None of the build days below happened. It is left here unedited
+> because it is the estimate the phase was planned on, and comparing it against what
+> actually occurred is the honest version of the record. **The live schedule is section
+> 11.**
 
 Today is **Mon 24.11**. The deadline is **before Tue 09.12**. Two days are already
 committed: 25.11 methodology in-class, 02.12 preliminary results in-class.
@@ -636,3 +775,211 @@ Written now, so it is not decided in the moment:
   date and reason **before** the affected runs happen.
 - **If the local validator lets the mesh partition**, that is reported as a cost of
   decentralisation, not quietly patched after seeing it happen.
+
+---
+
+## 10. Hardware: what this laptop can and cannot do (measured 2026-12-01)
+
+### 10.1 What is in the machine
+
+| | |
+|---|---|
+| CPU | 12th Gen Intel Core **i5-1235U**, 10 cores / 12 logical (2 performance + 8 efficiency) |
+| RAM | **15.7 GB**, of which **2.1 GB** was free when measured |
+| GPU | **Intel Iris Xe Graphics** (integrated). `nvidia-smi` not found — **there is no NVIDIA GPU and no CUDA** |
+| Disk | C: 175 GB, **0.94 GB free**. D: 115 GB free, E: 143 GB free |
+| Ollama | 0.40.19, with `qwen2.5:0.5b`, `qwen2.5:1.5b`, `qwen2.5:3b`, `mesh-qwen3b:v1` — all **Q4_K_M** |
+| ML stack | **none**: no torch, transformers, peft, trl, datasets, accelerate or bitsandbytes in `.venv` |
+
+### 10.2 Can LoRA fine-tuning of 0.5B and 1.5B run locally? **No.**
+
+Three independent reasons, each sufficient on its own.
+
+**1. No CUDA device.** The ordinary LoRA stack (PyTorch + PEFT, and `bitsandbytes` for any
+quantised variant) needs CUDA. `bitsandbytes` has no usable Intel-iGPU backend. The
+nominal alternative, `intel-extension-for-pytorch` with an XPU device, targets Arc and
+data-centre GPUs; Iris Xe is a Gen12 integrated part with no dedicated VRAM — Windows
+reports 1 GB and the rest is borrowed system memory — and it is not a supported training
+target. Treating this as a path would burn days before failing.
+
+**2. CPU training is too slow by one to two orders of magnitude.** This is arithmetic from
+our own measurements, not a guess. Section 7 measured prompt evaluation — which is a
+forward pass — at **10.5 ms per token for 0.5B** and **15.6 ms for 1.5B**. A training step
+is a forward plus a backward pass, and backward costs about twice forward, so a step is
+roughly **3x a forward pass**:
+
+| model | forward (measured) | training ~ fwd/3 | 1 epoch over 4 000 x 1 024-token examples | 3 epochs |
+|---|---|---|---|---|
+| 0.5B | 95 tok/s | ~32 tok/s | **36 h** | **~4.5 days** |
+| 1.5B | 64 tok/s | ~21 tok/s | **54 h** | **~6.8 days** |
+
+There is no AMX acceleration to rescue this: AMX is Sapphire Rapids and later server
+silicon, and AVX-512 is fused off on 12th-gen consumer parts. Even halving these figures
+with a shorter sequence length leaves 3 epochs of 0.5B at a day and a half of continuous
+compute on the same machine that has to run the 32 h of evaluation batches.
+
+**3. Not enough free disk to install the stack.** A CUDA-less torch plus transformers,
+peft, trl, datasets and accelerate is roughly **2.5-3 GB** installed. **0.94 GB is free on
+C:.** The base-weight download (0.5B fp16 ~ 1 GB, 1.5B ~ 3 GB) does not fit either.
+
+### 10.3 Recommendation: Google Colab free tier
+
+**Use a hosted T4.** A Colab free session gives a **Tesla T4 with 16 GB VRAM**, which is
+far more than this job needs, and the job is small enough to finish inside one session.
+
+| | 0.5B LoRA | 1.5B LoRA |
+|---|---|---|
+| base weights, fp16 | 1.0 GB | 3.1 GB |
+| LoRA adapters (r=16, attn+MLP) | ~9 M params, 18 MB | ~18 M params, 36 MB |
+| peak VRAM, batch 1 x 1 024 tok, grad ckpt on | **~4 GB** | **~8 GB** |
+| 3 epochs over ~4 000 examples | **~40-60 min** | **~2-3 h** |
+| fits a free T4 (16 GB) | comfortably | comfortably |
+
+The T4 estimate comes from FLOP counting against a conservative achieved throughput. Three
+epochs over 4 000 examples of 1 024 tokens is **12.3 M tokens processed**. A LoRA step
+still pushes forward and backward through the whole network, so the cost is between 4N and
+6N FLOPs per token — 6N for a full step, nearer 4N for LoRA, because the frozen layers need
+input gradients but not weight gradients:
+
+| model | 4N (LoRA) | 6N (upper bound) | at ~10 TFLOP/s achieved |
+|---|---|---|---|
+| 0.5B | 2.4e16 | 3.6e16 | **40 min - 1 h** |
+| 1.5B | 7.4e16 | 1.1e17 | **2 h - 3 h** |
+
+Against the CPU's 107 h for the same 0.5B job, that is a **~100x speed-up — two orders of
+magnitude — and it is free.** Both model sizes are therefore in reach, not only the 0.5B,
+and each fits inside a single free session.
+
+Two practical points:
+
+- **T4 is Turing, so use fp16, not bf16.** bf16 needs Ampere or later. If the session
+  happens to allocate an L4 or A100, bf16 becomes available and is slightly more stable,
+  so the notebook should pick its dtype from the device rather than hard-coding it.
+- Checkpoint the adapter to Drive every epoch. Free sessions are pre-emptible, and a lost
+  session should cost one epoch, not the run.
+
+### 10.4 The round trip, and the two things that must not be got wrong
+
+```
+laptop                              Colab T4                        laptop
+------                              --------                        ------
+B3: oracle + generator
+  -> dataset.jsonl (seeds 11-30)  ->  LoRA fine-tune (fp16)
+                                      merge adapter into base
+                                      convert to GGUF, quantise Q4_K_M
+                                        -> mesh-qwen05b-tuned.gguf  ->  ollama create
+                                                                        B6: H7 eval
+```
+
+1. **Quantise the export to Q4_K_M.** Every model already in use is Q4_K_M. If the tuned
+   model were served at fp16 or Q8, H7 would be comparing a tuning effect against a
+   quantisation effect and could not be interpreted. This is written into A11 as a
+   condition of the hypothesis, not left to the notebook.
+2. **Serve it through the same path with the same settings** — a Modelfile exactly like the
+   committed one (`num_ctx` 8192, `temperature` 0, `seed` 42), same Ollama, same machine.
+
+**Only the dataset leaves the machine, and it is simulator output.** No personal data, no
+API keys, nothing from `.env`. Worth one sentence in the paper's reproducibility note,
+because it is the only step in the whole project that is not local.
+
+### 10.5 The disk blocker, and its fix
+
+**0.94 GB free on C: blocks this phase** before any of the above. It is not only the ML
+stack: Ollama's model store is already 3.09 GB under `%USERPROFILE%\.ollama`, the tuned
+GGUF needs ~0.4 GB (0.5B) or ~1 GB (1.5B), and B1 will write run logs and prompt logs —
+the centralised phase's `logs/` is 96 MB for 413 runs. Windows itself also needs headroom
+for its page file; under 1 GB free it will start to swap badly, and the section 7 timings
+were measured in that state.
+
+**The fix is cheap: D: has 115 GB free and E: has 143 GB.**
+
+1. Set `OLLAMA_MODELS` to a directory on D: and move the existing store there — recovers
+   **3.09 GB** on C: immediately.
+2. Point the fine-tuned GGUF download and any new large artefact at D:.
+3. Keep the repository where it is; at 0.54 GB it is not the problem.
+
+**This is the first task of the build order, because every later step assumes it.** It also
+means the section 7 timings should be re-checked once the machine is not swapping — they may
+improve, and they are the input to every estimate in section 8.
+
+---
+
+## 11. The live build order, from 2026-12-01
+
+Replaces section 8.4. **Today is Mon 01.12.** Fixed dates: **Tue 02.12 preliminary results
+in-class**, **Tue 09.12 results in-class**, **16.12 figures**, **15.02 final paper**.
+
+**The position to be honest about:** the decentralised arm will not exist for 02.12. The
+preliminary-results presentation is therefore the centralised results — H1-H4, all four
+verdicts, already finished, analysed and committed — plus this plan as the stated next
+step. That is a legitimate preliminary-results talk and it needs no new work. **Nothing
+below is required for 02.12.** The target for the decentralised work is **09.12**, and the
+fine-tuning lands between 09.12 and 16.12.
+
+### 11.1 Order of work, with dependencies
+
+| # | step | depends on | build | compute |
+|---|---|---|---|---|
+| **0** | **Free up C:** move `OLLAMA_MODELS` to D:, verify Ollama still serves all four models | — | 15 min | — |
+| **1** | ~~**Freeze A11** into `docs/preregistration.md` section 9 and commit~~ — **DONE 01.12**, before any decentralised run existed | review of A11 | — | — |
+| **2** | **Local observation builder** — node *i*'s view from node *i*'s state, section 4.2 fields only, with tests that assert nothing two hops away can leak in | 1 | 1/2 day | — |
+| **3** | **Local agent + prompt** — one call, cause + action, reusing `parse_json_object` from `llm_client.py` (section 7's fence note) | 2 | 1/2 day | — |
+| **4** | **Local validator** — the 6 checks of section 4.5 + the local twin replay | 2 | 1/2 day | — |
+| **5** | **Local blacklist routing semantics** — *the risky step, section 8.5.* Per-node filter at route selection only. The 346 tests pass **unchanged**; three committed centralised runs reproduce **byte-identically**. **This is where the deferred 28.11 decision gets made** | 4 | 1 day | — |
+| **6** | **Runner arm + registry wiring**, then **mock pilot** 2 scen x 3 seeds; fix what it finds | 3, 5 | 1/2 day | minutes |
+| **7** | **Real-model pilot**, 3 runs at 3B. Also the first real check on the 34.1-calls-per-run estimate | 6 | 1/2 day | ~1 h |
+| **8** | **B1 — H5 primary**, 70 runs at 3B | 7 | — | **21.3 h** |
+| **9** | **B2 — H6**, 30 runs at 1.5B and 0.5B | 7 | — | **4.0 h** |
+| **10** | **Per-node oracle + its unit tests** — *prerequisite for H6d-f and H7, see A11.3.* Deterministic Python, tests before a single example is generated | 2 | 1/2 day | — |
+| **11** | **Analysis + figures** for H5 and H6; read the verdicts | 8, 9, 10 | 1/2 day | — |
+| **12** | **B3 — dataset generation**, 140 runs, simulator only | 10 | 1/2 day | < 1 h |
+| **13** | Deduplicate, balance, **datasheet**; freeze dataset v1 | 12 | 1/2 day | — |
+| **14** | **B4 — teacher rationales** (optional), filter against the oracle, report the keep rate | 13 | 1/4 day | 4 h |
+| **15** | **B5 — LoRA fine-tune on Colab**, export merged GGUF at **Q4_K_M**, `ollama create` | 13 | 1/2 day | ~1.5 h hosted |
+| **16** | **B6 — H7 eval**, 15 runs with the tuned 0.5B | 15 | — | **1.6 h** |
+| **17** | **B7 — data-size curve** (exploratory): 2 further tunes + 30 runs | 15 | 1/4 day | 3.2 h + 1 h |
+| **18** | **B8 — D-gossip** (exploratory, first to be cut) | 5 | 1 day | 21.3 h |
+
+**~7 build days and ~32 h of compute for steps 0-16**, the committed scope. Steps 17 and
+18 are exploratory and are cut first, in that order.
+
+### 11.2 Dates
+
+| date | work | compute overnight |
+|---|---|---|
+| **Mon 01.12** | **Done:** step 0 (C: freed, Ollama store on D:), step 1 (A11 frozen), prompt logs committed, 02.12 upload prepared. | — |
+| **Tue 02.12** | **Preliminary results in-class** — the centralised H1-H4. No build. | — |
+| **Wed 03.12** | Steps 2-3: observation builder, local agent (step 1 done early) | — |
+| **Thu 04.12** | Steps 4-5: local validator, **local blacklist routing** (the risky one) | — |
+| **Fri 05.12** | Steps 6-7: runner wiring, mock pilot, real pilot. **If the pilot passes, launch B1.** | **B1, 21.3 h** |
+| **Sat 06.12** | B1 lands late morning. Step 10: the oracle + its tests. Launch B2. | **B2, 4.0 h** |
+| **Sun 07.12** | Step 11: analysis and figures. **Read the H5 and H6 verdicts.** | — |
+| **Mon 08.12** | Slides and figures for 09.12. | — |
+| **Tue 09.12** | **Results in-class — H5 and H6 in hand.** | — |
+| **Wed 10.12** | Steps 12-13: dataset generation, datasheet, freeze v1 | **B4 teacher, 4 h** |
+| **Thu 11.12** | Step 15: fine-tune on Colab, export, `ollama create` | **B6 H7 eval, 1.6 h** |
+| **Fri 12.12** | Step 16 analysis: **the H7 verdict.** | — |
+| **Sat 13.12** | Buffer. Step 17 (data-size curve) only if everything above is done. | (B7 if free) |
+| **Sun 14.12** | Buffer: re-runs, threats-to-validity update. | — |
+| **Mon 15.12** | Final figures. | — |
+| **Tue 16.12** | **Figures due. Everything complete.** | — |
+
+**Slack: four days** (13.12-15.12, plus 08.12) against seven build days. The two
+immovable constraints are B1 finishing before 09.12 — it must launch on **05.12** at the
+latest — and step 5 not overrunning, because steps 6 onward all queue behind it.
+
+### 11.3 What slips first, if it has to
+
+In this order, and the reason is always that a missing seed weakens a test while a missing
+arm removes a comparison (A11.6):
+
+1. **B8 D-gossip** — already exploratory; D-local alone answers H5.
+2. **B7 data-size curve** — exploratory.
+3. **B4 teacher rationales** — the dataset is complete and publishable without prose.
+4. **H7 / the fine-tune** — the dataset remains a contribution on its own.
+5. **B2 seeds**, 5 -> 3, before dropping any model arm from H6.
+6. **B1 seeds**, 10 -> 7, last of all, and recorded as a further amendment *before* the
+   affected runs.
+
+**Never cut:** B1's scenario coverage, the oracle's tests, or the byte-identical
+regression check in step 5.

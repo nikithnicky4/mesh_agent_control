@@ -1,0 +1,155 @@
+{
+  "measured_at": "2026-12-01T01:05:36",
+  "note": "Re-measurement of the local per-call cost for docs/decentralised-plan.md section 7. NOT an experiment run and no hypothesis is judged on it. Every call uses a distinct prompt so Ollama's prompt cache never hits.",
+  "machine": "12th Gen Intel Core i5-1235U, 10 cores / 12 logical, 15.7 GB RAM, Intel Iris Xe iGPU (unused), Windows 11, CPU-only",
+  "settings": {
+    "num_ctx": 8192,
+    "temperature": 0,
+    "seed": 42,
+    "num_predict": 256
+  },
+  "local_nodes": [
+    "n11",
+    "n12",
+    "n21"
+  ],
+  "source_logs": [
+    "logs/llm/4x4_grid_S4_agents_seed01.jsonl",
+    "logs/llm/4x4_grid_S4_agents_seed02.jsonl",
+    "logs/llm/4x4_grid_S4_agents_seed03.jsonl"
+  ],
+  "results": [
+    {
+      "model": "qwen2.5:0.5b",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 1078,
+      "wall_s_median": 11.29,
+      "wall_s_min": 11.06,
+      "wall_s_max": 12.69,
+      "prompt_eval_s_median": 7.48,
+      "generate_s_median": 1.51,
+      "completion_tokens_median": 58,
+      "calls": [
+        {
+          "wall_s": 12.69,
+          "prompt_tokens": 1071,
+          "completion_tokens": 58,
+          "prompt_eval_s": 6.51,
+          "generate_s": 1.08,
+          "load_s": 2.93,
+          "answer": "```json\n{\n  \"cause\": \"failure\",\n  \"action\": {\n    \"kind\": \"set_ogm_interval\",\n    \"target\": \"n11\",\n    \"reason\": \"my_tq_to_them decays towards 0\"\n  }\n}\n```",
+          "node": "n11"
+        },
+        {
+          "wall_s": 11.06,
+          "prompt_tokens": 1079,
+          "completion_tokens": 58,
+          "prompt_eval_s": 7.48,
+          "generate_s": 1.51,
+          "load_s": 0.02,
+          "answer": "```json\n{\n  \"cause\": \"failure\",\n  \"action\": {\n    \"kind\": \"set_ogm_interval\",\n    \"target\": \"n12\",\n    \"reason\": \"my_tq_to_them decays towards 0\"\n  }\n}\n```",
+          "node": "n12"
+        },
+        {
+          "wall_s": 11.29,
+          "prompt_tokens": 1078,
+          "completion_tokens": 58,
+          "prompt_eval_s": 7.54,
+          "generate_s": 1.64,
+          "load_s": 0.02,
+          "answer": "```json\n{\n  \"cause\": \"failure\",\n  \"action\": {\n    \"kind\": \"set_ogm_interval\",\n    \"target\": \"n21\",\n    \"reason\": \"my_tq_to_them decays towards 0\"\n  }\n}\n```",
+          "node": "n21"
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 1078,
+      "wall_s_median": 16.8,
+      "wall_s_min": 16.18,
+      "wall_s_max": 20.0,
+      "prompt_eval_s_median": 13.0,
+      "generate_s_median": 2.22,
+      "completion_tokens_median": 42,
+      "calls": [
+        {
+          "wall_s": 20.0,
+          "prompt_tokens": 1071,
+          "completion_tokens": 42,
+          "prompt_eval_s": 13.0,
+          "generate_s": 2.22,
+          "load_s": 2.74,
+          "answer": "{\"cause\": \"healthy\", \"action\": {\"kind\": \"no_action\", \"target\": \"n10\", \"reason\": \"my probes through n10 deliver some packets and not most\"}}",
+          "node": "n11"
+        },
+        {
+          "wall_s": 16.8,
+          "prompt_tokens": 1079,
+          "completion_tokens": 36,
+          "prompt_eval_s": 13.04,
+          "generate_s": 1.65,
+          "load_s": 0.01,
+          "answer": "{\"cause\": \"healthy\", \"action\": {\"kind\": \"no_action\", \"target\": \"-\", \"reason\": \"My probes deliver and my next hop looks fine.\"}}",
+          "node": "n12"
+        },
+        {
+          "wall_s": 16.18,
+          "prompt_tokens": 1078,
+          "completion_tokens": 52,
+          "prompt_eval_s": 11.68,
+          "generate_s": 2.41,
+          "load_s": 0.02,
+          "answer": "```json\n{\"cause\": \"healthy\", \"action\": {\"kind\": \"no_action\", \"target\": \"n21\", \"reason\": \"The TQ to the next hop is high, and the probes through it deliver successfully.\"}}\n```",
+          "node": "n21"
+        }
+      ]
+    },
+    {
+      "model": "mesh-qwen3b:v1",
+      "prompt": "local (one node)",
+      "distinct_prompts": 3,
+      "prompt_tokens_median": 1078,
+      "wall_s_median": 32.07,
+      "wall_s_min": 30.55,
+      "wall_s_max": 35.58,
+      "prompt_eval_s_median": 25.16,
+      "generate_s_median": 4.42,
+      "completion_tokens_median": 53,
+      "calls": [
+        {
+          "wall_s": 35.58,
+          "prompt_tokens": 1071,
+          "completion_tokens": 53,
+          "prompt_eval_s": 25.16,
+          "generate_s": 4.42,
+          "load_s": 3.93,
+          "answer": "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_ogm_interval\", \"target\": \"n11\", \"reason\": \"OGM interval is within a normal range and no significant change is needed to address interference issues.\"}}",
+          "node": "n11"
+        },
+        {
+          "wall_s": 30.55,
+          "prompt_tokens": 1079,
+          "completion_tokens": 49,
+          "prompt_eval_s": 24.33,
+          "generate_s": 4.12,
+          "load_s": 0.02,
+          "answer": "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_ogm_interval\", \"target\": \"n12\", \"reason\": \"OGM interval is within normal range and no other indicators suggest failure or mobility\"}}",
+          "node": "n12"
+        },
+        {
+          "wall_s": 32.07,
+          "prompt_tokens": 1078,
+          "completion_tokens": 54,
+          "prompt_eval_s": 25.18,
+          "generate_s": 4.81,
+          "load_s": 0.02,
+          "answer": "{\"cause\": \"interference\", \"action\": {\"kind\": \"set_ogm_interval\", \"target\": \"n21\", \"reason\": \"OGM interval is within a normal range and no need to change it for the observed interference pattern.\"}}",
+          "node": "n21"
+        }
+      ]
+    }
+  ]
+}
