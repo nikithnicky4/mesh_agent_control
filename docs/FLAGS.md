@@ -5,6 +5,75 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 15:40 — asked whether any training example overflows max_seq_length: NO, but with 6 tokens to spare
+
+**Why it was worth checking.** `SFTTrainer` truncates at `max_seq_length`. If truncation cut
+a sequence before `<|im_start|>assistant`, the completion-only collator would find no
+response template and mask the **entire** example — it would contribute nothing to the loss,
+with no error and no warning anyone would notice. A model would train on fewer examples than
+the paper claims, invisibly.
+
+**Measured** with Qwen2.5's own tokenizer and its own chat template, both pulled from
+`Qwen/Qwen2.5-0.5B-Instruct`, by rendering every example in full and tokenizing the whole
+string (not by estimating, and not by summing parts — BPE merges across boundaries):
+
+| split | median | p95 | p99 | **max** | **over 1024** |
+|---|---|---|---|---|---|
+| train, all 11 748 | 951 | 1 003 | 1 011 | **1 018** | **0** |
+| train, `subset_rank < 200` | 949 | 1 003 | 1 011 | 1 011 | **0** |
+| train, `subset_rank < 1000` | 950 | 1 003 | 1 011 | 1 011 | **0** |
+| test, 2 595 | 951 | 1 003 | 1 011 | 1 011 | **0** |
+
+**Nothing is truncated, nothing is silently masked, the run in flight is sound** — including
+both data-size-curve subsets.
+
+**But the headroom is 6 tokens**, and it is worth knowing where the budget goes:
+
+- **595 tokens — the system prompt**, identical in every example. **58 % of the limit is
+  spent before the node's own view is mentioned.**
+- ~320 median, **387 max** — the local view, the only part that varies.
+- ~21 the answer, ~13 the role markers and newlines.
+
+**A11 fixes `max_seq_length` at 1024, so it stays at 1024.** This is recorded as a risk, not
+acted on — changing it now would be a hyperparameter change after seeing data. The practical
+consequence: **if the local-agent prompt is ever edited, re-run this check before training**,
+because the first symptom of overflow is a quietly lower loss rather than an error. Written
+into the guide beside the parameter.
+
+---
+
+## [INFO] 2026-12-01 15:30 — LoRA training is running on Kaggle. Five hardware/library deviations, NO A11 hyperparameter changed.
+
+**Training started ~14:50** on a Kaggle T4. The four `.gguf` files (base, 200, 1000, all)
+are expected this evening.
+
+### The five deviations, and why each is a hardware or library fact rather than a choice
+
+Every one is about *getting the code to run on this machine*. **Not one touches a value A11
+fixes** — rank 16, alpha 32, dropout 0.05, 3 epochs, effective batch 16, lr 2e-4 cosine with
+3 % warm-up, max sequence 1024, loss on the completion only, **all unchanged**.
+
+| # | deviation | why |
+|---|---|---|
+| 1 | **`bitsandbytes` removed** | 0.44.1 is incompatible with Kaggle's Triton and fails at import with `No module named 'triton.ops'`. It is a *quantised-training* library and this is an **fp16 LoRA — nothing used it**. Removing it is the fix; pinning a different version would be solving a problem we do not have. |
+| 2 | **dtype chosen by compute capability** (`>= 8` → bf16, else fp16) | `torch.cuda.is_bf16_supported()` returns `True` on a T4 because it can *emulate* bf16. Real bf16 hardware starts at compute 8; a T4 is 7.5. **The run uses fp16.** |
+| 3 | **`device_map={"": 0}`** instead of `"auto"` | with one visible GPU, `"auto"` can still produce a sharded or offloaded placement that Trainer then wraps awkwardly. |
+| 4 | **`model.enable_input_require_grads()`** before `get_peft_model` | gradient checkpointing with LoRA: the base weights are frozen, so without this the checkpointed inputs carry no `requires_grad` and the backward pass has nothing to attach to. |
+| 5 | **`CUDA_VISIBLE_DEVICES=0`** before importing torch | **this one is not only a crash fix.** Kaggle gives two T4s; left alone, Trainer wraps the model in `DataParallel` across both. That crashed on the first scatter — and it would also have **doubled the effective batch from 16 to 32**, which *is* a value A11 fixes. Pinning to one GPU is what keeps the run compliant. |
+
+### Two crashed attempts, and why nothing was discarded
+
+Both failed **before any optimizer step** — the first at `get_peft_model` (deviation 4), the
+second at the first `DataParallel` scatter (deviation 5). **No training run completed and
+was then thrown away.** That distinction matters: discarding a *completed* run after seeing
+its result would be selecting an outcome. Discarding a run that never computed a gradient is
+fixing a crash, and the record says which happened.
+
+`docs/LORA-GUIDE.md` now carries all five, each with the symptom that identifies it, so the
+next person meets the fix before the crash.
+
+---
+
 ## [DECIDED] 2026-12-01 15:00 — A12's GPU option was NOT used for evaluation. H5 and H6 are laptop-only. Kaggle is for LoRA training only.
 
 **Nikith's decision, recorded.** No evaluation row in this project comes from any machine

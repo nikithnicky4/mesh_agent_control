@@ -72,3 +72,6 @@ logs/*_chain.pid
 
 # The code zip is a build product of experiments.final_package, rebuilt on demand.
 docs/mesh-agent-control-code.zip
+
+# Downloaded tokenizer for experiments.check_seq_length (~7 MB, fetched on demand).
+.cache/

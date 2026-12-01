@@ -60,11 +60,32 @@ if it succeeds you are holding the right file. Then:
 ## Step 3 — install (3 min). **The versions are pinned. Do not relax them.**
 
 ```python
+# MUST come before torch is imported anywhere in the session.
+# Kaggle gives you TWO T4s. Left alone, Trainer wraps the model in DataParallel across
+# both -- which crashed on the first scatter, and would also have doubled the effective
+# batch from 16 to 32. A11 fixes the effective batch at 16, so one GPU it is.
+import os
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+
 !pip -q install "trl==0.11.4" "transformers==4.46.3" "peft==0.13.2" \
-                "datasets==3.1.0" "accelerate==1.1.1" "bitsandbytes==0.44.1"
+                "datasets==3.1.0" "accelerate==1.1.1"
+
 import torch
-print(torch.cuda.get_device_name(0), "bf16:", torch.cuda.is_bf16_supported())
+major, _ = torch.cuda.get_device_capability(0)
+DTYPE = torch.bfloat16 if major >= 8 else torch.float16
+print(torch.cuda.get_device_name(0), "| compute", major, "| dtype", DTYPE)
+print("visible GPUs:", torch.cuda.device_count(), "(must be 1)")
 ```
+
+**`bitsandbytes` is deliberately not installed.** Version 0.44.1 is incompatible with the
+Triton that Kaggle ships and fails at import with `No module named 'triton.ops'`. It is a
+quantised-training library and **this is an fp16 LoRA — nothing here uses it**, so the fix
+is to remove it, not to pin a different version.
+
+**The dtype is chosen by compute capability, not by `is_bf16_supported()`.** On a T4 torch
+reports bf16 as "supported" because it can *emulate* it, which is slow and not what you
+want. Compute capability ≥ 8 (Ampere and later) has real bf16 hardware; a T4 is 7.5, so it
+takes fp16. **The recorded runs use fp16.**
 
 **Why exact pins and not `>=`.** The guide used to say `trl>=0.9`, which today installs
 trl 0.2x — and in those versions the training cell below **cannot run**: `SFTTrainer` no
@@ -84,8 +105,11 @@ memory — I downloaded the wheels and read the signatures out of them:
 | the 11 names trl 0.11.4 imports from `transformers` | all present in `transformers==4.46.3` |
 | `LoraConfig`, `get_peft_model`, `PeftModel` | all present in `peft==0.13.2` |
 
-If `bf16` prints `False` you are on a **T4**, which is normal; the script uses fp16. If
-`True`, you got an L4 or A100 and it uses bf16. Either is fine — the script picks.
+If it prints **compute 7** you are on a T4 and the run uses fp16, which is the normal case.
+Compute 8 or higher means an L4 or A100 and bf16. Either is fine — the cell picks.
+
+**`visible GPUs` must print `1`.** If it prints 2, the `CUDA_VISIBLE_DEVICES` line ran
+after torch was already imported: restart the kernel and run this cell first.
 
 ### Step 3b — prove the signatures before spending an hour on training
 
@@ -139,7 +163,7 @@ from trl import SFTTrainer, SFTConfig, DataCollatorForCompletionOnlyLM
 
 SRC   = next(pathlib.Path('/kaggle/input').rglob('dataset_v1.jsonl'))
 BASE  = "Qwen/Qwen2.5-0.5B-Instruct"
-DTYPE = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+# DTYPE comes from step 3: real bf16 hardware (compute >= 8) or fp16 on a T4.
 
 rows  = [json.loads(l) for l in open(SRC, encoding='utf-8')]
 train = sorted((r for r in rows if r["split"] == "train"), key=lambda r: r["subset_rank"])
@@ -161,7 +185,15 @@ for size in (200, 1000, len(train)):
     subset = train[:size]              # == subset_rank < size, guaranteed by the assert
     ds     = Dataset.from_dict({"text": [to_text(r) for r in subset]})
 
-    model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=DTYPE, device_map="auto")
+    # device_map={"": 0}, not "auto": with one visible GPU "auto" can still produce a
+    # sharded/offloaded placement that Trainer then wraps awkwardly. Pin it to device 0.
+    model = AutoModelForCausalLM.from_pretrained(
+        BASE, torch_dtype=DTYPE, device_map={"": 0}
+    )
+    # Required BEFORE get_peft_model when gradient checkpointing is on with LoRA: the
+    # base weights are frozen, so without this the checkpointed inputs carry no
+    # requires_grad and the backward pass has nothing to attach to.
+    model.enable_input_require_grads()
     model = get_peft_model(model, LoraConfig(
         r=16, lora_alpha=32, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
         target_modules=["q_proj","k_proj","v_proj","o_proj",
@@ -198,6 +230,37 @@ for size in (200, 1000, len(train)):
 at the start, well under 1 by the end. If it sits flat near zero from step 1, the
 completion-only collator masked everything and the model learned nothing. Tell me and I
 will fix the marker string; that is the one line here most likely to need a tweak.
+
+### `max_seq_length = 1024` fits every example — with 6 tokens to spare
+
+Measured on 2026-12-01 with Qwen2.5's **own** tokenizer and its **own** chat template
+(both pulled from `Qwen/Qwen2.5-0.5B-Instruct`), over the frozen dataset:
+
+| split | median | p95 | p99 | **max** | over 1024 |
+|---|---|---|---|---|---|
+| train (all 11 748) | 951 | 1 003 | 1 011 | **1 018** | **0** |
+| train, `subset_rank < 200` | 949 | 1 003 | 1 011 | 1 011 | **0** |
+| train, `subset_rank < 1000` | 950 | 1 003 | 1 011 | 1 011 | **0** |
+| test (2 595) | 951 | 1 003 | 1 011 | 1 011 | **0** |
+
+**Nothing is truncated and nothing is silently masked, so the run is sound.** The check
+exists because the failure would be invisible: `SFTTrainer` truncates at
+`max_seq_length`, and if truncation cut the sequence before `<|im_start|>assistant`, the
+completion-only collator would find no response template and mask the **entire** example —
+which then contributes nothing to the loss, with no error and no warning you would notice.
+
+**Where the budget goes** (approximate; BPE merges across boundaries, so the parts do not
+sum exactly to the whole):
+
+- **595 tokens — the system prompt**, identical in every example. 58 % of the budget is
+  spent before the node's own view is even mentioned.
+- ~320 median / **387 max** — the local view, which is what actually varies.
+- ~21 — the answer. ~13 — role markers and newlines.
+
+**The margin is 6 tokens, and A11 fixes `max_seq_length` at 1024, so it stays at 1024.**
+This is recorded as a risk, not acted on: any future growth in the system prompt or the
+local view would start truncating, and the first symptom would be a quietly lower loss
+rather than an error. If the prompt is ever edited, re-run this check **before** training.
 
 ## Step 5 — merge and export as Q4_K_M (15 min)
 
@@ -294,6 +357,14 @@ not need to touch the laptop side.
 - **Out of memory.** Lower `per_device_train_batch_size` to 1 and raise
   `gradient_accumulation_steps` to 16. The effective batch stays 16, which is what A11
   fixes; the batch *split* is a hardware detail and changing it is fine.
+- **`No module named 'triton.ops'`.** `bitsandbytes` is being installed by something.
+  It is not needed — see step 3 — and 0.44.1 is incompatible with Kaggle's Triton.
+- **A crash inside `DataParallel`, or a scatter error.** `CUDA_VISIBLE_DEVICES` was not
+  set before torch was imported, so Trainer is using both T4s. Restart the kernel and run
+  step 3 first. This also matters for the result, not just for the crash: two GPUs would
+  double the effective batch to 32, and A11 fixes it at 16.
+- **A crash at `get_peft_model`, or "element 0 of tensors does not require grad".**
+  `model.enable_input_require_grads()` is missing or ran after `get_peft_model`.
 - **The session dies mid-training.** Re-run step 4. Nothing is lost but time.
 - **Step 3b's assertions fail.** pip resolved something other than the pins. Paste the
   printed versions and stop. Do not "fix" the call to match whatever got installed: the
