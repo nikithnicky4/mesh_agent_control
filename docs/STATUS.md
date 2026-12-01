@@ -108,33 +108,53 @@ all 70 H5 rows would otherwise have been unable to name the commit that produced
 ---
 ## Right now
 
-**Running: H5 — the priority batch.** 70 runs of `agents_local` at `mesh-qwen3b:v1`,
-S1–S6 + N0 × seeds 1–10, into `results/raw/runs/`. Started **12:28**, PID 10356, detached
-and resumable. Watch it with `Get-Content logs\h5_batch.log -Tail 5`.
+**Two batches are running, and the handoff between them is automatic.**
 
-**Estimated finish: ~01:00 Wednesday**, from the pilot's measured per-scenario costs rather
-than from the plan's estimate:
+| | what | state |
+|---|---|---|
+| **H5** | 70 runs, `agents_local` at `mesh-qwen3b:v1`, S1–S6 + N0 × seeds 1–10 | **running** since 12:04, into `results/raw/runs/` |
+| **H6** | 30 runs, 0.5B and 1.5B, S2/S4/S6 × seeds 1–5 | **queued**, starts by itself when H5 ends |
 
-| | S4 | S6 | S2 | S5 | S1 | S3 | N0 | **total** |
-|---|---|---|---|---|---|---|---|---|
-| per run | 20 min | 20 min | ~20 min (est.) | 3 min | ~5 min (est.) | ~7 min (est.) | ~1 min | |
-| × 10 seeds | 3.3 h | 3.3 h | 3.3 h | 0.5 h | 0.8 h | 1.1 h | 0.2 h | **~12.5 h** |
+Watch either with `Get-Content logs\h5_batch.log -Tail 5` or `logs\h6_chain.log`.
 
-S1 and S3 are cheap because amendment A8 measured that they wake a controller in only 2 and
-3 of 10 runs; a run that never wakes an agent makes no calls. S2 is the one real unknown —
-if it behaves like S4 the estimate holds.
+**Measured pace: ~10 min per run.** 4 of 70 done at 12:45. H5 should land about
+**23:30**, H6 about **04:00 Wednesday** — inside the deadline, with the whole of Wednesday
+spare for analysis and figures.
 
-**Then H6** (0.5B and 1.5B × S2/S4/S6 × seeds 1–5, 30 runs), roughly 4 h at the smaller
-models' speed. Sequentially, not concurrently: two models contending for the same 12 cores
-would not finish sooner and would make `decision_latency_s` meaningless.
+**Why the handoff is a script** (`scripts/run_h6_after_h5.ps1`, running now as its own
+process): H5 ends late in the evening and H6 takes four hours after it. The last session
+was cut off by a usage limit mid-task, and a script that is already running does not depend
+on anyone being awake. It waits for H5, **resumes H5 if it is short of 70 runs**, then runs
+both H6 arms, scoring and committing each before starting the next.
 
-**Sleep is disabled** on AC power (`standby-timeout-ac 0`, `hibernate-timeout-ac 0`,
-verified). See the [WARNING] in `docs/FLAGS.md` about the lid.
+**Everything else is already built and tested, waiting for the data:**
 
-**Doing while it runs:** only work that does not fight the batch for CPU or Ollama — the
-LoRA guide, the results package, the cheat sheet. The dataset generation is simulator-only
-but still CPU-bound, so it waits for a gap or runs at low priority, and I will say in
-`docs/FLAGS.md` when I start it.
+- **H5, H6 and H7 analysis** with A11's exact verdict rules — including the guard that
+  refuses to print a verdict from a half-finished batch.
+- **The schema-valid answer rate** (`experiments/schema_valid.py`), which turned out never
+  to have been recorded. See `docs/FLAGS.md`.
+- **Figures** rebuilt: zeros now visibly zero, bar charts carry their range.
+- **Dataset v1 frozen and committed with its hash** — 14 343 rows, before any training.
+- **The LoRA guide**, with the library versions verified against the actual wheels.
+
+**What I am doing while they run:** only work that does not fight the batch for CPU or
+Ollama — the decentralised figures, the results tables and the cheat sheet. Nothing touches
+`src/` or `experiments/run.py` while a batch is in flight; the reason is in `docs/FLAGS.md`.
+
+---
+
+## What needs you — nothing right now, but two things to know
+
+1. **Keep the laptop plugged in and the lid open** until I report H5 and H6 complete
+   (~04:00 Wednesday). Idle sleep is off; the lid I could not verify. If it does sleep
+   nothing is lost — the batch resumes — but hours are.
+2. **"A12" now means two things** — the new amendment, and the Vargha–Delaney effect size
+   A₁₂. They appear on the same page of the results tables. Say the word and I will rename
+   the amendment to A12-GPU; it is three files and no data.
+
+**You are not being asked to open Kaggle.** Amendment A12 is committed and the laptop is
+expected to finish on its own. A12 exists so that *if* it falls behind, a second machine is
+a gate to pass rather than a rule to bend at 03:00. I will flag it if that moment comes.
 
 ---
 
