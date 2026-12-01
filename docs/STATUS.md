@@ -1,6 +1,6 @@
 # STATUS — where the project is right now
 
-**Last updated: 2026-12-01 12:30.** Read `docs/FLAGS.md` next: it holds every problem,
+**Last updated: 2026-12-01 23:10.** Read `docs/FLAGS.md` next: it holds every problem,
 surprise and decision, newest first.
 
 **Deadline:** complete results by end of Wednesday **02.12**. Then the paper.
@@ -108,39 +108,95 @@ all 70 H5 rows would otherwise have been unable to name the commit that produced
 ---
 ## Right now
 
-**H5 is running. H6 starts by itself afterwards — and that no longer depends on me, a
-terminal, or this session.**
+**The matrix is complete. Every preregistered hypothesis except H7 now has a verdict.**
+The Scheduled Task ran the whole chain while nobody was at the machine: H5 finished
+**20:18**, the 0.5B arm started **20:24** and finished **21:24**, the 1.5B arm finished
+**22:43**. Both H6 arms: **0 failed, empty stderr**.
 
-| | state |
-|---|---|
-| **H5** | running, into `results/raw/runs/` |
-| **H6 0.5B** | queued, `results/raw/h6-05b/` |
-| **H6 1.5B** | queued, `results/raw/h6-15b/` |
-| **what starts them** | Windows Scheduled Task **`MeshAgentControl-Matrix`**, every 10 min |
+| | runs | when |
+|---|---|---|
+| **H5** `results/raw/runs/` | **70/70** | 12:04 → 20:18 |
+| **H6 0.5B** `results/raw/h6-05b/` | **15/15** | 20:24 → 21:24 |
+| **H6 1.5B** `results/raw/h6-15b/` | **15/15** | 21:24 → 22:43 |
+
+### The verdicts
+
+| | verdict | the number that decides it |
+|---|---|---|
+| **H1** | **SUPPORTED** | S6 diagnosis 0.83 vs 0.00, A12 = 1.00 |
+| **H2** | REFUTED | 8 of 10 comparisons |
+| **H3** | REFUTED | `agents` never blacklisted the attacker: 0/9 S4, 0/8 S5 |
+| **H4** | **SUPPORTED** | unsafe changes 0 vs 32, A12 = 0.14 |
+| **H5a** | **SUPPORTED** | isolate S4 **15 s vs 200 s censored**, A12 = 0.00 |
+| **H5b** | REFUTED | 2 of 5 medians in the predicted direction |
+| **H5c** | **REFUTED** | false accusations **9 vs 0**, p = 9.0 × 10⁻⁷, A12 = 0.755 |
+| **H5d** | SUPPORTED | 41 vs 17 LLM calls (a cost statement) |
+| **H5** | **NOT SUPPORTED** | H5a supported **and** H5c refuted |
+| **H6** | **NOT SUPPORTED** | validity is **not monotonic**: 3B 1.00, 1.5B 0.41, 0.5B 1.00 |
+| **H7** | not evaluated | needs the tuned 0.5B |
+
+**H5 in one sentence.** Moving the agents into the nodes made isolation dramatically
+faster — the centralised arm never isolated the attacker at all — but it does it by
+blacklisting most of the mesh: **44 of 60 fault runs ended with the mesh partitioned**,
+against **0 of 57** centralised. That is the paper's central decentralised result and it
+is a negative one. Do not report the isolation time without it.
+
+**H6 in one sentence.** Capability does **not** fall monotonically with size. The 1.5B is
+the worst of the three at emitting a legal answer (0.41), worse than the 0.5B (1.00),
+because it returns `{"cause":"healthy","action":{}}` — legal cause, **no `kind` field** —
+in 454 of 770 answers.
+
+**The thing to be most careful about when you present this.** The H6 accuracy panel shows
+the **0.5B scoring highest** (0.61 vs the 3B's 0.00). It is an artefact and the figure now
+says so on its face. Every arm emits a near-constant cause: the **3B said `blackhole` on
+2 365 of 2 365 calls** and the **0.5B said `interference` on 769 of 769**. So that metric
+measures how often one fixed label happens to match the per-node oracle in a fixed
+scenario mix, not diagnosis. Evidence: `results/analysis/cause_labels.csv`.
+
+### Two defects found and fixed before any of these numbers were trusted
+
+Both only became visible once all three arm directories were analysed in one pass, and
+both would have put a wrong number in the paper. Each is now pinned by a test that was
+checked to fail without the fix.
+
+1. **H5 was pooling all three models.** Its selections had no `model=` filter, so the
+   0.5B and 1.5B `agents_local` rows entered H5's own cells and one H5b comparison flipped
+   from "not supported" to "refuted". A11.2 fixes H5's model at 3B precisely so that
+   architecture is not confounded with model size. H5's verdicts are now identical whether
+   or not the other arms are loaded — and `fig_decentralised.png` is byte-identical too.
+2. **The manifest was counted three times.** An arm directory has no manifest inside it,
+   so each one fell back to the main `results/raw/manifest.jsonl`; its 7 incomplete runs
+   were reported as **21**. Back to 7.
+
+### Checked, because you asked for it first
+
+- **S4 diagnosis accuracy for the 3B is not 0.** Median **0.297**, range 0.111–1.000, over
+  the full 10 runs. The scoring is sound; the 0.00 elsewhere is arithmetic, because
+  `blackhole` is the only thing the 3B ever says.
+- **No data is missing.** There are 70 run CSVs but only 45 prompt logs, because the local
+  agents are event-triggered: the wake trigger never fired in N0 (0 of 10 runs, 0 calls)
+  and fired in only 2 of 10 S1 and 3 of 10 S3 runs. Diagnosis accuracy is *undefined*
+  there, not zero.
+- **The local validator reported 0 unsafe changes applied** in the same 44 runs where the
+  mesh partitioned. It cannot ask whether the mesh stays connected, only whether *it*
+  keeps its own route. That is the decentralised echo of H4 and belongs in the discussion.
+
+### Running now, and what is waiting for you
+
+- **Offline baseline** — the three untuned models over the frozen 300-row subset
+  (`offline_subset_v1`, sha `9f521e88…`). Started once H6 finished so it never competed
+  for Ollama. Writes `results/analysis/offline_eval.csv`; resumable, keyed on model.
+- **Waiting on you: the four `.gguf` files.** `scripts/build_and_run_h7.ps1` builds the
+  Modelfiles and runs H7 the moment they are there. It refuses to start while any H5/H6
+  runner is alive, and H7's filenames include the model so tuned and untuned 0.5B rows
+  cannot collide.
 
 ```
-powershell -File scripts\mesh_watchdog.ps1 -Status     # the queue, at a glance
-schtasks /query /tn MeshAgentControl-Matrix            # is the task alive
-Get-Content logs\watchdog.log -Tail 5                  # what it has done
+powershell -File scripts\mesh_watchdog.ps1 -Status     # the queue: should be all done
+python -m experiments.analyze --runs results\raw\runs results\raw\h6-05b results\raw\h6-15b
+start results\figures\fig_decentralised.png            # the four-panel H5 figure
+start results\figures\fig_model_size.png               # H6, with the caveat printed on it
 ```
-
-**Why a scheduled task and not a background process.** The earlier handoff was a long-lived
-PowerShell process started from a Claude tool call. It was orphaned from its parent, which
-is good, but orphaned is not **independent** — a harness that kills its process tree would
-take it with it, and the failure would be silent: H5 finishes, H6 never starts, nobody
-awake. The task is owned by the task scheduler and fires again every 10 minutes whatever
-happened to the last firing. Verified: task registered, `LastTaskResult 0`, a forced run
-while H5 is busy correctly did nothing and started no second runner, and the exact launch
-construction for the 0.5B arm was dry-run clean. The old chain process is stopped so it
-cannot race the task. Details in `docs/FLAGS.md`.
-
-**One firing, in order:** nothing if a runner is alive → else resume H5 if under 70 → else
-the 0.5B arm → else the 1.5B arm → else write `logs/matrix_complete.marker` and stop. Each
-arm is committed before the next starts, so no arm records a dirty tree.
-
-**The only things that would still stop it:** the laptop sleeping, being unplugged, or a
-Windows Update restart. Idle sleep is off; the lid I could not verify. **Plugged in, lid
-open.**
 
 ---
 

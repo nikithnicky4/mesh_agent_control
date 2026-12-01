@@ -5,6 +5,155 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-01 23:05 — H5 was pooling all three models. Caught, fixed, pinned.
+
+**This is the most serious thing found today, and it only existed for about twenty
+minutes — between the 1.5B arm finishing and the first full-matrix analysis.**
+
+`hypothesis_h5()` selected rows by `controller="agents_local"` and nothing else. That was
+harmless while only the 3B arm existed. The moment all three arm directories were analysed
+in one pass — which is exactly what H6 requires — the 0.5B and 1.5B rows, which share that
+controller, entered **H5's own cells**. H5b's S2/S4/S6 cells each gained 10 rows from two
+models that answer with a constant.
+
+**It changed a verdict.** H5b went from `2 not supported / 3 refuted` to
+`1 not supported / 4 refuted`. A preregistered comparison moved because of rows that
+A11.2 excludes by name:
+
+> "H5 runs on the identical frozen model, `mesh-qwen3b:v1`. … If the local arm used a
+> smaller model, H5 would confound *architecture* with *model size* and could answer
+> neither question."
+
+**The fix enforces the preregistration; it does not change it.** The RunSet is narrowed
+once at the top of `hypothesis_h5`, not passed as `model=` to each of twelve selections,
+where a single omission would silently pool the arms again.
+
+**How it is proven, rather than asserted.** H5's verdicts are now identical with and
+without the H6 arms loaded, and `fig_decentralised.png` is **byte-identical** between the
+two (same md5). `figure_decentralised` needed the same narrowing for the same reason —
+`fig_model_size` requires the other arms to be loaded, so the H5 figure would otherwise
+have drawn three models into bars captioned H5.
+
+**Test:** `test_h5_ignores_rows_from_other_models_because_a11_2_fixes_the_model`, checked
+to fail when the filter is removed.
+
+---
+
+## [WARNING] 2026-12-01 22:55 — 7 incomplete runs were being reported as 21
+
+`load_manifest` fell back to `path.parent/manifest.jsonl` when a run directory had no
+manifest inside it. An `--out` arm directory never does — the runner writes
+`<name>_manifest.jsonl` *beside* it — so all three arms resolved to the **main** manifest,
+it was loaded three times, and its 7 crashed runs were counted three times.
+
+De-duplicating on `run_id` cannot fix this: the manifest records **no model**, so the same
+`run_id` legitimately exists once per arm. The fix is to resolve each arm to its own file
+and load each distinct file once. Reported count is back to **7**, matching
+`results/raw/manifest.jsonl` exactly. `incomplete.csv` had each of the 7 listed three
+times; it is now correct.
+
+**Test:** `test_each_arm_resolves_its_own_manifest_instead_of_the_main_one`.
+
+---
+
+## [INFO] 2026-12-01 22:50 — The result you flagged first: S4 diagnosis accuracy is NOT zero
+
+You said to investigate the scoring before anything else if S4's
+`local_diagnosis_accuracy` came out 0 where the oracle says blackhole. Over the full 10
+runs it is **median 0.297, range 0.111–1.000**. The metric scores a correct answer. The
+`0.000` in S1, S2, S3, S5 and S6 is arithmetic: `blackhole` is the only cause the 3B ever
+emits, and those scenarios' oracle never says `blackhole`.
+
+**No scoring code was changed, and none needed to be.**
+
+---
+
+## [INFO] 2026-12-01 22:50 — 70 run CSVs but only 45 prompt logs. Not data loss.
+
+The local agents are **event-triggered**. The wake trigger never fired in **N0 (0 of 10
+runs, 0 LLM calls)** and fired in only **2 of 10 S1** and **3 of 10 S3** runs. 0 + 2 + 10 +
+3 + 10 + 10 + 10 = **45**, exactly the number of prompt-log files. Nothing is missing.
+
+Two consequences for the paper: diagnosis accuracy is **undefined** in N0, not zero; and
+S1/S3 partly measure the trigger rather than the diagnosis, which `src/meshsim/scenarios.py`
+already documented as a known limitation before any data existed.
+
+---
+
+## [WARNING] 2026-12-01 22:45 — H6's accuracy panel invites a conclusion that is false
+
+The H6 secondary metric shows local diagnosis accuracy **rising as the model gets
+smaller**: 3B **0.00**, 1.5B **0.02**, 0.5B **0.61**. Read at face value that says the
+0.5B diagnoses best. It does not.
+
+Every arm emits a near-constant cause:
+
+| model | answers | distinct causes | what it says |
+|---|---|---|---|
+| `mesh-qwen3b:v1` | 2 365 | **1** | `blackhole` **100 %** |
+| `mesh-qwen05b:v1` | 769 | **1** | `interference` **100 %** |
+| `mesh-qwen15b:v1` | 770 | 2 | `healthy` 59 %, `blackhole` 41 % |
+
+So the metric is measuring how often one fixed label happens to match the per-node oracle
+in a fixed scenario mix (S2+S4+S6). S6 is mostly `interference`, so a model that has
+learned nothing scores 0.61, while the 3B's constant `blackhole` is right only on the
+attacker node in S4.
+
+**Handled, not hidden.** `experiments/cause_labels.py` computes the distribution into
+`results/analysis/cause_labels.csv`, and `fig_model_size.png` now carries the caveat
+printed on the figure itself rather than leaving it to the text. **No metric was
+redefined** — the accuracy numbers stand exactly as preregistered. This only says what
+produced them.
+
+**That small models collapse to a single label is itself a real result** — it is simply
+the opposite of what the bar chart suggests.
+
+---
+
+## [INFO] 2026-12-01 22:40 — The 1.5B's failure mode is specific and worth a sentence
+
+Schema-valid rate: **3B 0.9970 · 1.5B 0.4104 · 0.5B 1.0000**. Capability is **not
+monotonic in size**, which is why H6 is NOT SUPPORTED rather than simply refuted.
+
+The 1.5B's 454 invalid answers are all one thing:
+
+```json
+{"cause": "healthy", "action": {}}
+```
+
+Valid JSON, legal cause, **no `kind` field at all**. Not a parsing artefact — it is a
+model that has learned the shape of the answer and not its contents. The 0.5B, by
+contrast, never emits an invalid answer; it just emits the same one every time.
+
+---
+
+## [WARNING] 2026-12-01 22:40 — The local validator says "safe" while the mesh splits
+
+Over the 60 local fault runs the validator **refused 143 actions** and recorded
+**`unsafe_changes_applied` = 0** — in the same runs where **the mesh partitioned 44
+times**. Both numbers are correct. The local validator cannot ask whether the mesh stays
+connected, only whether *it* keeps its own route (plan 4.5), so by its own definition
+nothing unsafe happened.
+
+This is the decentralised echo of H4 and the strongest single argument for a connectivity
+check in a per-node validator. It belongs in the discussion, not a footnote.
+
+---
+
+## [INFO] 2026-12-01 23:10 — Offline baseline started; the cheat sheet is full
+
+**Offline baseline** running: the three untuned models over the frozen 300-row subset
+`offline_subset_v1` (dataset sha `862179fd…`, row-ids sha `9f521e88…`). Started only after
+H6 finished, so it never competed with a run for Ollama, exactly as decided. Resumable and
+keyed on model, so it can be re-run safely.
+
+**Cheat sheet** `docs/results-discussion-cheatsheet.md`: all 10 `[TODO]` placeholders
+replaced with real numbers, 156 → **118 lines**. At ~9.4 kB it fits one A4 at 9 pt but not
+comfortably; **if it must shrink, cut the threats-to-validity table first** — it is the
+only part duplicated elsewhere (`docs/threats-to-validity.md`).
+
+---
+
 ## [INFO] 2026-12-01 15:50 — H6 now starts WITHOUT me. It is a Scheduled Task, not a background process.
 
 **You asked how it is chained. Here is the honest answer, including what was wrong before.**
