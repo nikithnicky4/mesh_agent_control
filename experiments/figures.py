@@ -566,13 +566,18 @@ def figure_validator(runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLO
         )
         far.set_ylim(0, 1.05)
         _style_axes(far, ylabel="share of runs with the mesh split")
-        _title(far, "Mesh partitioned", "exploratory; bars are Wilson 95% CIs")
+        _title(
+            far,
+            "Mesh partitioned",
+            "exploratory; computed after the fact from committed raw data",
+        )
     else:
         far.set_visible(False)
 
     figure.suptitle(
-        "H4: the ablation, S1-S6 pooled. The third panel is exploratory, not part of "
-        "H4's family.",
+        "H4: the ablation, S1-S6 pooled. The third panel is EXPLORATORY, not part of "
+        "H4's preregistered family:\nit was computed after the fact from the committed "
+        "packet logs. Bars are Wilson 95% intervals.",
         color=INK,
         fontsize=10.5,
         x=0.01,

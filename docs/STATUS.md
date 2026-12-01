@@ -143,6 +143,33 @@ Ollama — the decentralised figures, the results tables and the cheat sheet. No
 
 ---
 
+## Timeline to the final package
+
+**Everything below runs by itself unless the row says "Nikith".** Times are from the
+measured pace (11.3 min/run), not from the plan.
+
+| when | what | who | gate |
+|---|---|---|---|
+| now → **~01:15 Wed** | **H5**, 70 runs at 3B | automatic | — |
+| ~01:15 → **~05:30 Wed** | **H6**, 0.5B then 1.5B, 15 runs each | automatic (`run_h6_after_h5.ps1`) | H5 done; each arm committed before the next starts |
+| **~05:30 Wed** | analysis, figures, tables rebuilt; **H5 and H6 verdicts read** | me | both batches complete |
+| ~05:30 → ~09:00 Wed | **offline baseline**, 3 untuned models × the frozen 300 rows | me | H6 done, so Ollama is free |
+| Wed daytime | **results package v1**: raw table, H1–H7 summary, 7 figures, cheat sheet trimmed to one page | me | — |
+| **end of Wed 02.12** | **DEADLINE — complete results, centralised + decentralised** | — | ✅ on schedule |
+| any time from now | **LoRA training on Kaggle** (~1 h unattended) | **Nikith** | dataset frozen ✅ |
+| when the `.gguf` files land | H7: build → 2×15 runs → offline eval, one command | me | `build_and_run_h7.ps1` refuses while H5/H6 run |
+| 09.12 | **Results & Discussion in class** | Nikith | cheat sheet ready |
+| 16.12 | **figures due** — final package, tag `upload-final`, zip | me | — |
+
+**The one thing that is not automatic:** the LoRA training. Everything else fires on its
+own, including the H5→H6 handoff at 01:15 when nobody is awake.
+
+**What happens if the laptop sleeps or a run crashes:** nothing is lost. Every finished run
+is its own file and a rerun skips it; the chain script resumes H5 up to three times before
+moving on. The cost is hours, not data.
+
+---
+
 ## LORA-GUIDE ready — Nikith: run it
 
 **The gate is open.** `docs/LORA-GUIDE.md` said it was not ready until the dataset was
@@ -184,23 +211,32 @@ call to match whatever pip installed.
 
 ---
 
-## What needs you — one decision, nothing blocking
+## What needs you — one thing, and it is not urgent
 
-1. **[DECISION NEEDED] The offline accuracy check will use a stratified SUBSET of the
-   frozen test set, not all 2 595 examples.** Three models over the full set is ~7 800
-   Ollama calls — about 26 hours on its own, which does not fit before the deadline while
-   H5 and H6 need the same CPU. If you would rather have the full test set on **one**
-   model than a subset on three, say so; the two are not comparable and I would rather you
-   chose. **Until you answer, the subset plan stands and nothing is blocked.**
-2. **Keep the laptop plugged in and the lid open** until I report H5 and H6 complete
-   (~05:30 Wednesday). Idle sleep is off; the lid setting I could not verify. If it sleeps
-   nothing is lost — the batch resumes — but hours are.
-3. **"A12" now means two things** — the new amendment and the Vargha–Delaney effect size
-   A₁₂. Say the word and I will rename the amendment to A12-GPU; three files, no data.
+**Run the LoRA training on Kaggle** (section above). Everything else is decided and running.
 
-**You are not being asked to open Kaggle.** Amendment A12 is committed and the laptop is
-expected to finish on its own. It exists so that *if* the laptop falls behind, a second
-machine is a gate to pass rather than a rule to bend at 03:00.
+**Decisions you made, now in force:**
+
+1. **No GPU for evaluation.** H5 and H6 are laptop-only; Kaggle trains LoRA adapters and
+   nothing else. Recorded in `docs/FLAGS.md` with the exact ordering evidence — A12 was
+   committed at **12:03:28**, the batch launched at **12:04:38**, the first row landed at
+   **12:15:33**, and `git ls-tree` at A12's own commit shows **413 run files, none of them
+   `agents_local`**. The A12 gate was never run, because it was never needed.
+2. **Stratified subset approved.** 300 of 2 595 test rows, strata = cause × scenario, seed
+   20261201, frozen and committed **before any model was evaluated**, with a SHA-256 of the
+   row-id list. The same 300 rows for every model. Checked and **not a deviation**: A11
+   never mentions an offline test set — H5, H6 and H7 are all judged on simulation runs,
+   and A11.4 calls the dataset's table "a deliverable on its own".
+3. **H7 filenames cannot collide**, proven by dry run: all three 0.5B arms want
+   `4x4_grid_S4_agents_local_seed01`, so each runs into its own directory.
+4. **The partition result stays exploratory**, and now says so on the figure itself, in the
+   raw results table, and in the cheat sheet — together with the fact that it was computed
+   after the fact from committed raw data.
+5. **The H7 pipeline is built and waiting.**
+
+**Two standing notes:** keep the laptop plugged in with the lid open until ~05:30
+Wednesday; and "A12" means both the amendment and the Vargha–Delaney effect size A₁₂ — say
+the word and I will rename the amendment to A12-GPU.
 
 ---
 

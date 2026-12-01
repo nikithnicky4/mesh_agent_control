@@ -286,6 +286,19 @@ def main() -> int:
         "- A crashed run has no metrics: its cells are empty and its `error` column "
         "carries the exception. The 7 crashed runs are the reason the per-cell sample "
         "sizes are not 10 everywhere.",
+        "- **Three columns are DERIVED, not measured during the run, and are marked here "
+        "so the distinction travels with the data.** The centralised runs were produced "
+        "at commit `ff6cb5e`, before amendment A11 defined these measurements, so they "
+        "were reconstructed afterwards from the **committed raw data** — no run was "
+        "repeated and no raw file was rewritten. `time_to_isolate_local_s` / "
+        "`isolate_local_censored`: censored where the packet logs show data still being "
+        "dropped at the attacker at the end of the run, so the event demonstrably never "
+        "happened (`experiments/isolation_local.py`; runs whose evidence stops earlier "
+        "are left unscored rather than assumed). `mesh_partitioned`: a `no_route` drop "
+        "after the fault, minus the cells where the action-free `fixed` control is also "
+        "cut off, which is A11.1's \"a route existed in the unfiltered graph\" measured "
+        "rather than assumed (`experiments/partition_evidence.py`). Any comparison built "
+        "on these is **exploratory**.",
         "- Blank numeric cells in completed runs mean the metric was not defined for "
         "that run (for example, `time_to_isolate_s` in a scenario with no attacker).",
         "",

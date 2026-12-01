@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-01T12:08:08+00:00",
-  "runs_loaded": 418,
-  "runs_attempted": 425,
+  "generated_at_utc": "2026-12-01T12:45:17+00:00",
+  "runs_loaded": 423,
+  "runs_attempted": 430,
   "runs_incomplete": [
     {
       "run_id": "4x4_grid_S4_agents_seed06",
@@ -351,15 +351,29 @@
     },
     {
       "id": "H5a",
-      "verdict": "not evaluated",
+      "verdict": "supported",
       "question": "agents_local vs agents, S4 and S5: time to isolate the attacker, scored on the LOCAL definition for both arms (local lower)",
       "rule": "family of 2 tests, Holm within the family; both must hold for 'supported'",
       "counts": {
-        "supported": 1,
+        "supported": 2,
         "not supported": 0,
         "refuted": 0
       },
       "comparisons": [
+        {
+          "name": "time to isolate (local def.), S4",
+          "median_a": 15.0,
+          "median_b": 200.0,
+          "n_a": 2,
+          "n_b": 9,
+          "u": 0.0,
+          "p": 0.0028210264925374595,
+          "p_adjusted": 0.005642052985074919,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.0,
+          "effect": "large",
+          "verdict": "supported"
+        },
         {
           "name": "time to isolate (local def.), S5",
           "median_a": 60.0,
@@ -368,7 +382,7 @@
           "n_b": 8,
           "u": 0.0,
           "p": 0.005188607552315538,
-          "p_adjusted": 0.005188607552315538,
+          "p_adjusted": 0.005642052985074919,
           "method": "normal approximation, tie-corrected",
           "a12": 0.0,
           "effect": "large",
@@ -376,9 +390,7 @@
         }
       ],
       "notes": [
-        "A11: the local definition is the time until NO honest node routes data through the attacker, censored at run_end - fault_time. It is the stricter of the two: the centralised definition scores the moment one blacklist lands, the local one requires the attacker actually out of the traffic. Both arms are scored under both definitions and both are reported; H5a is judged on the local one.",
-        "H5a S4: not evaluated (1 vs 9 runs available)",
-        "INCOMPLETE: 1 of 2 scenarios (S4, S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result."
+        "A11: the local definition is the time until NO honest node routes data through the attacker, censored at run_end - fault_time. It is the stricter of the two: the centralised definition scores the moment one blacklist lands, the local one requires the attacker actually out of the traffic. Both arms are scored under both definitions and both are reported; H5a is judged on the local one."
       ]
     },
     {
@@ -388,7 +400,7 @@
       "rule": "family of 5 tests, Holm within the family; A11 refutes H5b only if fewer than 3 of the 5 medians are in the predicted direction. Reported individually and does NOT enter the H5 overall verdict (amendment A8: S1 and S3 barely wake a controller)",
       "counts": {
         "supported": 0,
-        "not supported": 0,
+        "not supported": 1,
         "refuted": 2
       },
       "comparisons": [
@@ -396,15 +408,29 @@
           "name": "recovery time, S2",
           "median_a": 200.0,
           "median_b": 32.5,
-          "n_a": 2,
+          "n_a": 3,
           "n_b": 10,
-          "u": 18.0,
-          "p": 0.1003482464622909,
-          "p_adjusted": 0.2006964929245818,
+          "u": 27.0,
+          "p": 0.045233497255859456,
+          "p_adjusted": 0.13570049176757837,
           "method": "normal approximation, tie-corrected",
           "a12": 0.9,
           "effect": "large",
           "verdict": "refuted"
+        },
+        {
+          "name": "recovery time, S4",
+          "median_a": 105.0,
+          "median_b": 180.0,
+          "n_a": 2,
+          "n_b": 9,
+          "u": 7.5,
+          "p": 0.8042682944049695,
+          "p_adjusted": 1.0,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.4166666666666667,
+          "effect": "small",
+          "verdict": "not supported"
         },
         {
           "name": "recovery time, S5",
@@ -422,11 +448,10 @@
         }
       ],
       "notes": [
-        "H5b S1: not evaluated (0 vs 10 runs available)",
+        "H5b S1: not evaluated (1 vs 10 runs available)",
         "H5b S3: not evaluated (0 vs 10 runs available)",
-        "H5b S4: not evaluated (1 vs 9 runs available)",
-        "medians in the predicted direction: 0 of 2 (A11 refutes H5b below 3 of 5)",
-        "INCOMPLETE: 2 of 5 scenarios (S1-S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result."
+        "medians in the predicted direction: 1 of 3 (A11 refutes H5b below 3 of 5)",
+        "INCOMPLETE: 3 of 5 scenarios (S1-S5) available, so the preregistered verdict rule is not applied. Any verdict from a partial family would be an artefact of which runs have finished, not a result."
       ]
     },
     {
@@ -444,20 +469,20 @@
           "name": "false accusations, S1-S6 pooled",
           "median_a": 9.0,
           "median_b": 0.0,
-          "n_a": 5,
+          "n_a": 9,
           "n_b": 57,
-          "u": 267.0,
-          "p": 0.000635083221670607,
-          "p_adjusted": 0.000635083221670607,
+          "u": 470.0,
+          "p": 2.7477099679984462e-05,
+          "p_adjusted": 2.7477099679984462e-05,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.9368421052631579,
+          "a12": 0.9161793372319688,
           "effect": "large",
           "verdict": "refuted"
         }
       ],
       "notes": [
         "A11 phrases this prediction as 'not higher', not 'lower', so equal medians satisfy it. N0 is a control run and is NOT pooled here (amendment A10).",
-        "INCOMPLETE: no agents_local runs yet for S1, S3, S6, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result."
+        "INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result."
       ]
     },
     {
@@ -475,19 +500,19 @@
           "name": "LLM calls, S1-S6 pooled",
           "median_a": 49.0,
           "median_b": 17.0,
-          "n_a": 5,
+          "n_a": 9,
           "n_b": 57,
-          "u": 245.5,
-          "p": 0.007549725769235183,
-          "p_adjusted": 0.007549725769235183,
+          "u": 431.5,
+          "p": 0.001028242404539137,
+          "p_adjusted": 0.001028242404539137,
           "method": "normal approximation, tie-corrected",
-          "a12": 0.8614035087719298,
+          "a12": 0.8411306042884991,
           "effect": "large",
           "verdict": "supported"
         }
       ],
       "notes": [
-        "INCOMPLETE: no agents_local runs yet for S1, S3, S6, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result."
+        "INCOMPLETE: no agents_local runs yet for S3, so the pooled median would be the median of whichever scenarios finished first. The run order is shuffled, so that is an artefact of scheduling, not a result."
       ]
     },
     {
@@ -503,7 +528,7 @@
       "comparisons": [],
       "notes": [
         "not evaluated: H5a or H5c has no data yet, so the overall rule cannot be applied. Reported as incomplete rather than as a verdict.",
-        "H5a not evaluated; H5c not evaluated (the two that decide it)",
+        "H5a supported; H5c not evaluated (the two that decide it)",
         "H5b not evaluated; H5d not evaluated (reported, not decisive)",
         "Never report H5a's isolation time alone. A11 and the pilot both require it to travel with false accusations (H5c), blast radius and mesh_partitioned: the pilot isolated the attacker in all three runs precisely because it was blacklisting almost everybody."
       ]
@@ -523,8 +548,8 @@
         "H6 H6a schema-valid rate, 3B vs 0.5B: not evaluated (1 vs 0 runs available)",
         "H6 H6b schema-valid rate, 3B vs 1.5B: not evaluated (1 vs 0 runs available)",
         "H6 H6c schema-valid rate, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)",
-        "H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (2 vs 0 runs available)",
-        "H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (2 vs 0 runs available)",
+        "H6 H6d diagnosis accuracy, 3B vs 0.5B: not evaluated (5 vs 0 runs available)",
+        "H6 H6e diagnosis accuracy, 3B vs 1.5B: not evaluated (5 vs 0 runs available)",
         "H6 H6f diagnosis accuracy, 1.5B vs 0.5B: not evaluated (0 vs 0 runs available)"
       ]
     },
