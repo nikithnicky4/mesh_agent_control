@@ -62,7 +62,7 @@ misleading thing this project could publish.
 `experiments/model_digests.py` and captured the laptop's four digests, but both sat
 **untracked** — the amendment itself did not exist.
 
-**Written and committed just now: `3e42b08`, 2026-12-01 12:10.** Legitimate on exactly the
+**Written and committed: `3e42b08`, 2026-12-01 at 12:03:28** — before the H5 batch was even launched (12:04:38) and 12 minutes before its first row (12:15:33). Legitimate on exactly the
 terms your brief set, and verified at the moment of writing: `results/raw/all_runs.csv`
 holds 413 rows and **zero** are `agents_local`. The gate needs **both** halves — identical
 fixed-prompt answers **and** identical weight digests, all four models — and if either

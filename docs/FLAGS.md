@@ -5,6 +5,63 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [DECIDED] 2026-12-01 15:00 — A12's GPU option was NOT used for evaluation. H5 and H6 are laptop-only. Kaggle is for LoRA training only.
+
+**Nikith's decision, recorded.** No evaluation row in this project comes from any machine
+other than the laptop. The A12 verification gate was **never run**, because it was never
+needed: the laptop is on schedule. Kaggle is used for **one** thing — training the LoRA
+adapters for H7 — and a trained adapter is not an evaluation row.
+
+**What this means for the paper.** Every row behind H1–H7 was produced on one machine, so
+the cross-machine threat A12 exists to control **does not arise**. A12 stays in the
+preregistration as a dated amendment that was written and not exercised; `env_machine_label`
+reads `laptop` in every row, which is checkable rather than asserted.
+
+### The exact order, with evidence
+
+This is the ordering claim A11.0 holds the project to, so it is recorded with the evidence
+rather than from memory. All times 2026-12-01, from `git log` and file timestamps.
+
+| time | event | evidence |
+|---|---|---|
+| **12:00:45** | pilot committed (`eb77f64`) | 3 runs, `results/raw/pilot-local/` — a §8 pilot, judges no hypothesis |
+| **12:03:28** | **amendment A12 committed** (`3e42b08`) | +114 lines to `docs/preregistration.md` |
+| 12:04:29 | transcripts gitignored (`5c9885e`) | the commit every H5 row records |
+| 12:04:38 | **H5 batch process started** | PID 10356 |
+| **12:15:33** | **first H5 row written** | `4x4_grid_S2_agents_local_seed10.csv` |
+
+**A12 was committed before H5 was launched, and 12 minutes before the first row existed.**
+
+**Zero completed `agents_local` evaluation rows at A12's commit.** Checked against the
+repository state at `3e42b08` itself, not against memory:
+
+```
+$ git ls-tree -r --name-only 3e42b08 results/raw/runs/ | grep -c agents_local
+0
+$ git ls-tree -r --name-only 3e42b08 results/raw/runs/ | wc -l
+413
+```
+
+413 run files at that commit, **none** of them `agents_local`. The only `agents_local`
+paths anywhere in that tree are the **9 pilot files** under `results/raw/pilot-local/` —
+3 CSVs, 3 run logs, 3 prompt logs — which are a §8 pilot and judge no hypothesis.
+
+**Corroboration from inside the data.** All H5 rows record `env_git_commit_short` =
+`5c9885e`, a commit that did not exist until 12:04:29 — *after* A12. A row cannot name a
+commit that post-dates it, so the rows themselves date the batch as later than A12.
+
+**One thing stated rather than tidied away.** There was an earlier launch attempt at
+~12:04 that I stopped after 12 seconds, because the batch's own stdout files were untracked
+and every row would have recorded `env_git_dirty=True`. It wrote **zero** rows (verified at
+the time, and no file from it exists). It was also after A12's commit, so it changes nothing
+about the ordering — but a run that started and was killed is part of the record.
+
+**Correction to an earlier entry.** `docs/STATUS.md` first said A12 was committed at 12:10
+and H5 launched at 12:04, which had the order backwards and both times approximate. The
+table above is from `git log`. The error was in my own summary, never in the data.
+
+---
+
 ## [INFO] 2026-12-01 14:40 — NEW RESULT, from data we already had: without the validator the mesh splits in 34 of 56 runs. With it, never.
 
 **Where this came from.** A11.1 defines `mesh_partitioned` and says it is "reported for
