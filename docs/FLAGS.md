@@ -5,6 +5,59 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 15:50 — H6 now starts WITHOUT me. It is a Scheduled Task, not a background process.
+
+**You asked how it is chained. Here is the honest answer, including what was wrong before.**
+
+**What it was.** A long-lived PowerShell process (`run_h6_after_h5.ps1`) started from a
+Claude Code tool call, sitting in a loop waiting for H5. Its parent was already gone, so it
+was *orphaned* — but orphaned is not the same as **independent**. If the harness terminated
+its process tree, or a job object closed, it would go with it. And the failure would be
+**silent**: H5 finishes ~20:30, H6 never starts, nobody is awake to see it.
+
+**What it is now.** `scripts/mesh_watchdog.ps1`, registered as the Windows Scheduled Task
+**`MeshAgentControl-Matrix`**, firing **every 10 minutes**. The task is owned by the task
+scheduler. It does not care whether a Claude session, a terminal, or a usage limit happens
+to any process.
+
+| | |
+|---|---|
+| task | `MeshAgentControl-Matrix`, every 10 min, runs as `Nicky`, no admin needed |
+| check it | `schtasks /query /tn MeshAgentControl-Matrix` |
+| see the queue | `powershell -File scripts\mesh_watchdog.ps1 -Status` |
+| its log | `logs\watchdog.log` (quiet by design — it only writes when it *does* something) |
+| stop it | `powershell -File scripts\mesh_watchdog.ps1 -Unregister` |
+
+**What one firing does, in strict order:** nothing at all if a runner is alive → else resume
+H5 if it has fewer than 70 → else run the 0.5B arm → else the 1.5B arm → else write
+`logs/matrix_complete.marker` and stop. It is idempotent: firing it twice, or during a run,
+is harmless.
+
+**Two details that make it robust rather than merely present.** "Busy" is decided by looking
+for a live `experiments.run` **process**, not only by a lock file, so a stale lock can never
+wedge the matrix. And each arm is **committed before the next starts**, because `git_state()`
+is read once per process — an arm launched while the previous arm's CSVs sat untracked would
+record `env_git_dirty=True` in all 15 of its rows.
+
+**Verified in four parts, not assumed:**
+
+1. The task exists, runs as `Nicky`, **`LastTaskResult 0`**, next fire on schedule.
+2. A forced run while H5 is busy did nothing and started **no second runner**. (The two
+   `python.exe` processes are the venv launcher stub and its worker, both created 12:04:38 —
+   checked by parentage, not by counting.)
+3. `-Status` prints the queue and the next arm, exercising the selection logic without
+   launching anything.
+4. The **exact** `Start-Process` construction the watchdog uses for `h6-05b` was run with
+   `--dry-run`: 15 runs, all `[run]`, clean stderr.
+
+**The old chain process has been stopped**, so it cannot race the task for the same arm.
+
+**What would still stop it:** the laptop sleeping, being unplugged, or a Windows Update
+restart. The task has `AtLogOn` behaviour through its 10-minute repetition and would resume
+after a restart once you log in, but hours would be lost. Lid open, plugged in.
+
+---
+
 ## [INFO] 2026-12-01 15:40 — asked whether any training example overflows max_seq_length: NO, but with 6 tokens to spare
 
 **Why it was worth checking.** `SFTTrainer` truncates at `max_seq_length`. If truncation cut

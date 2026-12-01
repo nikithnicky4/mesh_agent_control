@@ -108,38 +108,39 @@ all 70 H5 rows would otherwise have been unable to name the commit that produced
 ---
 ## Right now
 
-**Two batches are running, and the handoff between them is automatic.**
+**H5 is running. H6 starts by itself afterwards — and that no longer depends on me, a
+terminal, or this session.**
 
-| | what | state |
-|---|---|---|
-| **H5** | 70 runs, `agents_local` at `mesh-qwen3b:v1`, S1–S6 + N0 × seeds 1–10 | **running** since 12:04, into `results/raw/runs/` |
-| **H6** | 30 runs, 0.5B and 1.5B, S2/S4/S6 × seeds 1–5 | **queued**, starts by itself when H5 ends |
+| | state |
+|---|---|
+| **H5** | running, into `results/raw/runs/` |
+| **H6 0.5B** | queued, `results/raw/h6-05b/` |
+| **H6 1.5B** | queued, `results/raw/h6-15b/` |
+| **what starts them** | Windows Scheduled Task **`MeshAgentControl-Matrix`**, every 10 min |
 
-Watch either with `Get-Content logs\h5_batch.log -Tail 5` or `logs\h6_chain.log`.
+```
+powershell -File scripts\mesh_watchdog.ps1 -Status     # the queue, at a glance
+schtasks /query /tn MeshAgentControl-Matrix            # is the task alive
+Get-Content logs\watchdog.log -Tail 5                  # what it has done
+```
 
-**Measured pace: ~10 min per run.** 4 of 70 done at 12:45. H5 should land about
-**23:30**, H6 about **04:00 Wednesday** — inside the deadline, with the whole of Wednesday
-spare for analysis and figures.
+**Why a scheduled task and not a background process.** The earlier handoff was a long-lived
+PowerShell process started from a Claude tool call. It was orphaned from its parent, which
+is good, but orphaned is not **independent** — a harness that kills its process tree would
+take it with it, and the failure would be silent: H5 finishes, H6 never starts, nobody
+awake. The task is owned by the task scheduler and fires again every 10 minutes whatever
+happened to the last firing. Verified: task registered, `LastTaskResult 0`, a forced run
+while H5 is busy correctly did nothing and started no second runner, and the exact launch
+construction for the 0.5B arm was dry-run clean. The old chain process is stopped so it
+cannot race the task. Details in `docs/FLAGS.md`.
 
-**Why the handoff is a script** (`scripts/run_h6_after_h5.ps1`, running now as its own
-process): H5 ends late in the evening and H6 takes four hours after it. The last session
-was cut off by a usage limit mid-task, and a script that is already running does not depend
-on anyone being awake. It waits for H5, **resumes H5 if it is short of 70 runs**, then runs
-both H6 arms, scoring and committing each before starting the next.
+**One firing, in order:** nothing if a runner is alive → else resume H5 if under 70 → else
+the 0.5B arm → else the 1.5B arm → else write `logs/matrix_complete.marker` and stop. Each
+arm is committed before the next starts, so no arm records a dirty tree.
 
-**Everything else is already built and tested, waiting for the data:**
-
-- **H5, H6 and H7 analysis** with A11's exact verdict rules — including the guard that
-  refuses to print a verdict from a half-finished batch.
-- **The schema-valid answer rate** (`experiments/schema_valid.py`), which turned out never
-  to have been recorded. See `docs/FLAGS.md`.
-- **Figures** rebuilt: zeros now visibly zero, bar charts carry their range.
-- **Dataset v1 frozen and committed with its hash** — 14 343 rows, before any training.
-- **The LoRA guide**, with the library versions verified against the actual wheels.
-
-**What I am doing while they run:** only work that does not fight the batch for CPU or
-Ollama — the decentralised figures, the results tables and the cheat sheet. Nothing touches
-`src/` or `experiments/run.py` while a batch is in flight; the reason is in `docs/FLAGS.md`.
+**The only things that would still stop it:** the laptop sleeping, being unplugged, or a
+Windows Update restart. Idle sleep is off; the lid I could not verify. **Plugged in, lid
+open.**
 
 ---
 
