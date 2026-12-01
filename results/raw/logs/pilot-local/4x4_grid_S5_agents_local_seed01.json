@@ -1,0 +1,518 @@
+{
+  "run_id": "4x4_grid_S5_agents_local_seed01",
+  "scenario": "S5",
+  "controller": "agents_local",
+  "seed": 1,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 3905,
+    "pdr": 0.8977,
+    "mean_delay_s": 0.041,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.9311,
+    "pdr_after_fault": 0.8827,
+    "recovery_time_s": 30.0,
+    "scenario": "S5",
+    "cause_ground_truth": "grayhole",
+    "controller": "agents_local",
+    "seed": 1,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 0,
+    "decision_points": 3,
+    "actions_applied": 12,
+    "plans_blocked": 0,
+    "validator_rejections": 2,
+    "central_validator_rejections": 2,
+    "unsafe_changes_applied": 0,
+    "local_rejections": 1,
+    "local_rejections_by_check": "keeps_route=1",
+    "nodes_woken_total": 13,
+    "mean_nodes_woken": 4.33,
+    "local_diagnoses_scored": 13,
+    "local_diagnoses_correct": 0,
+    "local_diagnosis_accuracy": 0.0,
+    "violated_properties": "action_legal|plan_size",
+    "apply_errors": 0,
+    "probe_packets_sent": 225,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "",
+    "diagnoses_made": 3,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": 0.0,
+    "false_accusations": 11,
+    "time_to_isolate_s": 15.0,
+    "isolate_censored": 0,
+    "time_to_isolate_local_s": 25.0,
+    "isolate_local_censored": 0,
+    "mesh_partitioned": 0,
+    "false_accusation_blast": 0.6875,
+    "llm_calls": 13,
+    "prompt_tokens": 12156,
+    "completion_tokens": 540,
+    "decision_latency_s": 176.1308,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "4x4_grid_S5_agents_local_seed01",
+    "topology": "4x4_grid",
+    "wall_clock_s": 176.506,
+    "env_recorded_at_utc": "2026-12-01T01:40:47+00:00",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26200",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "4e22810f416c5f76b9c2e68d2918b790fa465e54",
+    "env_git_commit_short": "4e22810",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 115.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8067,
+      "baseline_pdr": 0.9061,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n13"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n10",
+            "value": null,
+            "reason": "TQ to n10 is high but probes are failing",
+            "owner": "n20"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n22"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n31"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n33",
+            "value": null,
+            "reason": "no OGMs and low TQ",
+            "owner": "n32"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "TQ to n23 is high but probes are failing",
+            "owner": "n33"
+          }
+        ],
+        "affected_nodes": [
+          "n10",
+          "n12",
+          "n21",
+          "n23",
+          "n33"
+        ],
+        "evidence": "6 node(s) saw their own traffic failing",
+        "llm_calls": 6,
+        "prompt_tokens": 5558,
+        "completion_tokens": 257,
+        "latency_s": 82.7341,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n13",
+            "n20",
+            "n22",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 6,
+          "per_node": [
+            {
+              "node": "n13",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n12)"
+            },
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n10)"
+            },
+            {
+              "node": "n22",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n12)"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n33)"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n23)"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "action_legal"
+        ],
+        "details": [
+          "6 changes requested, at most 2 allowed",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n13"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n10",
+          "value": null,
+          "reason": "TQ to n10 is high but probes are failing",
+          "owner": "n20"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n22"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n31"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n33",
+          "value": null,
+          "reason": "no OGMs and low TQ",
+          "owner": "n32"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "TQ to n23 is high but probes are failing",
+          "owner": "n33"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 120.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7067,
+      "baseline_pdr": 0.9061,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "no OGMs and low TQ",
+            "owner": "n11"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n11",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n12"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "Relay failure",
+            "owner": "n20"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n22"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "TQ to next hop is low and probes are failing",
+            "owner": "n23"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n30",
+            "value": null,
+            "reason": "dropping relay",
+            "owner": "n31"
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n21",
+          "n22",
+          "n30"
+        ],
+        "evidence": "7 node(s) saw their own traffic failing",
+        "llm_calls": 7,
+        "prompt_tokens": 6598,
+        "completion_tokens": 283,
+        "latency_s": 93.3968,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n11",
+            "n12",
+            "n20",
+            "n22",
+            "n23",
+            "n31",
+            "n33"
+          ],
+          "nodes_woken": 7,
+          "per_node": [
+            {
+              "node": "n11",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n12)"
+            },
+            {
+              "node": "n12",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n11)"
+            },
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n22",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n23",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n22)"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n30)"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n32' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            }
+          ],
+          "rejected_by_check": {
+            "keeps_route": 1
+          }
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "action_legal"
+        ],
+        "details": [
+          "6 changes requested, at most 2 allowed",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "no OGMs and low TQ",
+          "owner": "n11"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n11",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n12"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "Relay failure",
+          "owner": "n20"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n22"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "TQ to next hop is low and probes are failing",
+          "owner": "n23"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n30",
+          "value": null,
+          "reason": "dropping relay",
+          "owner": "n31"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 125.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7933,
+      "baseline_pdr": 0.9061,
+      "decision": {
+        "cause": "healthy",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "latency_s": 0.0,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [],
+          "nodes_woken": 0,
+          "no_node_woken": true
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}
