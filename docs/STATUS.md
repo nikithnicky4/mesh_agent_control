@@ -57,18 +57,37 @@ finishes first counts, and no single cell will ever be split across two machines
 
 ---
 
-## Pilot review checklist (to be filled in when it lands)
+## Pilot review — S6 done, S5 running, S4 queued
 
-| question | answer |
+**The one-line version: the 3B local agent answered `blackhole` + `blacklist_neighbor` on
+all 87 calls of the S6 run, without exception.** That is a result, not a bug, and nothing
+in the prompts, thresholds or metrics has been touched. Full reasoning in `docs/FLAGS.md`.
+
+| question | answer (S6, seed 1) |
 |---|---|
-| Schema-valid answers from the real model? | *pending* |
-| Calls per run vs the ~31 estimate | *pending* |
-| Which local-validator checks fire, how often | *pending* |
-| **Did any node blacklist the attacker n10?** (the H5a question) | *pending* |
-| `mesh_partitioned` with the real model? | *pending* |
-| Crashes | *pending* |
+| Schema-valid answers? | **Yes, 87/87.** 0 malformed, 0 unparseable, and **0 illegal targets** — the 3B always named one legal node. The spot checks had made me doubt this. |
+| Calls per run vs ~31 | **87.** Far above estimate. 12 decision points × **7.25 nodes woken** (I had measured 4.5 for S6). Blacklisting breaks routes, which wakes more nodes — a feedback loop I had not modelled. |
+| Which validator checks fire | **72 of 87 actions refused.** `duplicate` 44, `keeps_route` 28, `target` **0**. Without the validator this run would have collapsed — the decentralised echo of H4. |
+| **Did any node blacklist the attacker n10?** | **Yes — 15 s, uncensored** (local definition 20 s), where the centralised arm was censored at 200 s in every S4 and S5 run. **But see the warning below.** |
+| `mesh_partitioned`? | **Yes (1).** Exactly the §4.5 weakening, now with a real model, not just the mock. |
+| Crashes | **None.** 0 apply errors. |
 
----
+**The warning that must travel with the isolation result.** It isolated the attacker
+because it was blacklisting *nearly everyone*: **14 false accusations**,
+`false_accusation_blast` 0.875, mesh partitioned. Reporting "the decentralised arm isolates
+the attacker" without that sentence beside it would be the most misleading thing we could
+write.
+
+**What it means so far.** Making the information local did not make the inference happen.
+It changed the *failure mode*: the centralised 3B blamed the **endpoint** of the failing
+paths; the decentralised 3B blames **whichever neighbour it is looking at**. Both are
+credit-assignment failures. This is the single strongest argument yet for H7 — the rule
+"high TQ to my next hop **and** my own probes through it fail" is short and learnable, and
+six measured calls plus 87 more now say no untuned small model applies it.
+
+**Still open:** S4 is the real test of the diagnosis metric, because there the oracle *does*
+say `blackhole`. If accuracy is still 0.0 in S4, I will suspect my scoring again rather
+than the model.
 
 ## Plan to the deadline
 
