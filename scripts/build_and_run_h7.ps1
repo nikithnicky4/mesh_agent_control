@@ -77,6 +77,43 @@ foreach ($name in @('h5_batch', 'h6_chain')) {
     }
 }
 
+# A pid file only covers the two batches that write one. These two checks cover everything
+# else that holds Ollama: a resumed arm launched by the watchdog, and the offline baseline.
+# Sharing one Ollama instance does not corrupt a result -- temperature 0 and seed 42 still
+# apply -- but it halves the throughput of both, and on a laptop with no GPU that is the
+# difference between H7 finishing tonight and H7 finishing tomorrow.
+foreach ($module in @('experiments\.run', 'experiments\.offline_eval')) {
+    $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue
+    foreach ($p in $procs) {
+        if ($p.CommandLine -and $p.CommandLine -match $module) {
+            Write-Log "REFUSING to start: $($module -replace '\\', '') is still running (pid $($p.ProcessId)). Nothing else may hold Ollama while H7 runs."
+            exit 1
+        }
+    }
+}
+
+# There are two paths into this script -- a person running it, and mesh_watchdog.ps1
+# launching it from the Scheduled Task -- and they can fire within the same second. The
+# watchdog checks for a live `build_and_run_h7` before launching, but that check cannot
+# see a copy that is about to exist, so the authority has to be here. A PID in a file,
+# tested for liveness, is unambiguous in a way a command-line match is not: matching on
+# the command line misidentifies this script's own PARENT shell as a competing copy.
+$chainLock = Join-Path $repo 'logs\h7_chain.lock'
+if (Test-Path $chainLock) {
+    $holder = (Get-Content $chainLock | Select-Object -First 1).Trim()
+    if ($holder -ne "$PID" -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) {
+        Write-Log "REFUSING to start: another H7 chain is already running (pid $holder)."
+        exit 1
+    }
+    Write-Log "clearing a stale H7 lock (pid $holder is gone)"
+}
+# Released at the end of the script. A crash instead leaves the lock behind holding a
+# dead PID, which the liveness test above treats as stale -- so a crash cannot wedge H7,
+# and no try/finally has to wrap the whole script to guarantee it.
+if ($PSCmdlet.ShouldProcess('logs\h7_chain.lock', 'take the H7 lock')) {
+    Set-Content -Path $chainLock -Value $PID
+}
+
 $present = @()
 foreach ($arm in $arms) {
     $path = Join-Path $GgufDir $arm.File
@@ -168,6 +205,7 @@ if (-not $SkipOffline) {
     }
 }
 
+Remove-Item $chainLock -ErrorAction SilentlyContinue
 Write-Log '=== H7 build-and-run finished ==='
 
 # The final analysis MUST name every arm directory. A run_id does not name the model, so

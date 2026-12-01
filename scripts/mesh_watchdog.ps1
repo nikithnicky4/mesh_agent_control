@@ -24,7 +24,21 @@
          resume is cheap and cannot double-count.
       3. Otherwise, if the 0.5B H6 arm has fewer than 15 runs, run it.
       4. Otherwise, if the 1.5B H6 arm has fewer than 15 runs, run it.
-      5. Otherwise everything is done: write the "all complete" marker and stop.
+      5. Otherwise H5 and H6 are done: write the matrix marker, then hand over to H7 by
+         launching scripts/build_and_run_h7.ps1 -- but only once the four .gguf files are
+         on the Desktop and nothing else is using Ollama.
+      6. Otherwise everything, H7 included, is done: write the H7 marker and stop.
+
+    WHY H7 IS A STAGE HERE AND NOT A SEPARATE TASK. H7 must not depend on an interactive
+    session for exactly the reason H6 must not, and the files it needs arrive at an hour
+    nobody should have to be awake for. This queue is also the only place that already
+    knows how to serialise work onto one Ollama instance, so H7 joins the queue rather
+    than racing it.
+
+    THE OFFLINE GUARD. `experiments.offline_eval` also talks to Ollama but is NOT an
+    `experiments.run`, so Test-RunnerBusy cannot see it. Without a check of its own the
+    watchdog would start H7 beside a running offline baseline and the two would halve each
+    other's throughput on one laptop with no GPU.
 
     EACH ARM IS COMMITTED BEFORE THE NEXT STARTS. `git_state()` is read once per process,
     so an arm launched while the previous arm's CSVs sit untracked would record
@@ -49,6 +63,10 @@ $py = Join-Path $repo '.venv\Scripts\python.exe'
 $log = Join-Path $repo 'logs\watchdog.log'
 $lock = Join-Path $repo 'logs\watchdog.lock'
 $doneMarker = Join-Path $repo 'logs\matrix_complete.marker'
+$h7Marker = Join-Path $repo 'logs\h7_complete.marker'
+$h7Waiting = Join-Path $repo 'logs\h7_waiting_for_gguf.marker'
+$h7Script = Join-Path $PSScriptRoot 'build_and_run_h7.ps1'
+$ggufDir = Join-Path $env:USERPROFILE 'Desktop'
 $taskName = 'MeshAgentControl-Matrix'
 
 function Write-Log([string]$message) {
@@ -71,6 +89,51 @@ function Test-RunnerBusy {
     return $false
 }
 
+function Test-OfflineBusy {
+    # `experiments.offline_eval` is not an `experiments.run`, so the check above is blind
+    # to it. It holds Ollama for ~20 minutes per model, and H7 must wait for it.
+    $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue
+    foreach ($p in $procs) {
+        if ($p.CommandLine -and $p.CommandLine -match 'experiments\.offline_eval') { return $true }
+    }
+    return $false
+}
+
+function Test-H7Busy {
+    # The H7 chain spends its first minutes in `ollama create`, with no python process
+    # alive at all, so it has to be recognised by its own command line -- otherwise the
+    # next firing would start a second copy on top of the first.
+    $procs = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue
+    foreach ($p in $procs) {
+        if ($p.CommandLine -and $p.CommandLine -match 'build_and_run_h7') { return $true }
+    }
+    return $false
+}
+
+function Invoke-PreArmCommit([string]$label) {
+    # Commit whatever the previous arm left behind, so the next arm's rows are not dirty.
+    Push-Location $repo
+    try {
+        $dirty = & git status --porcelain -- results logs/runs
+        if ($dirty) {
+            & git add -- results logs/runs 2>&1 | Out-Null
+            & git commit -q -m "Experiment data: $label about to start
+
+Committed by scripts/mesh_watchdog.ps1 before launching the next arm, so that
+arm's rows record a clean tree. git_state() is read once per process, so an arm
+started on an untracked tree would mark all its rows env_git_dirty=True.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- results logs/runs 2>&1 | Out-Null
+            & git push -q origin main 2>&1 | Out-Null
+            Write-Log "committed and pushed data before starting $label"
+        }
+    } catch {
+        Write-Log "WARNING: pre-arm commit failed: $($_.Exception.Message)"
+    } finally {
+        Pop-Location
+    }
+}
+
 # ------------------------------------------------------------------ registration
 
 if ($Register) {
@@ -85,7 +148,7 @@ if ($Register) {
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
         -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 12)
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers `
-        -Settings $settings -Description 'Resume H5 and run the H6 arms. Idempotent; safe to fire any time.' -Force | Out-Null
+        -Settings $settings -Description 'Resume H5, run the H6 arms, then hand over to H7. Idempotent; safe to fire any time.' -Force | Out-Null
     Write-Log "registered scheduled task '$taskName' (every 10 min, and at logon)"
     "registered '$taskName'"
     exit 0
@@ -98,7 +161,7 @@ if ($Unregister) {
     exit 0
 }
 
-# ------------------------------------------------------------------ status
+# ------------------------------------------------------------------ the queue
 
 $armSpec = @(
     @{ Dir = (Join-Path $repo 'results\raw\runs');   Need = 70; Model = 'mesh-qwen3b:v1';  Batch = 'runs';   Scen = 'S1,S2,S3,S4,S5,S6,N0'; Seeds = '1-10' }
@@ -106,9 +169,43 @@ $armSpec = @(
     @{ Dir = (Join-Path $repo 'results\raw\h6-15b'); Need = 15; Model = 'mesh-qwen15b:v1'; Batch = 'h6-15b'; Scen = 'S2,S4,S6';             Seeds = '1-5'  }
 )
 
+# The H7 arms, in the order build_and_run_h7.ps1 builds them. Only the first two are
+# required: the tuned model and the pipeline-base control. Without the base control any
+# H7 result can be explained away as a difference between quantiser runs.
+$h7Spec = @(
+    @{ File = 'mesh-qwen05b-all-q4km.gguf';  Batch = 'h7-tuned-05b';      Required = $true  }
+    @{ File = 'mesh-qwen05b-base-q4km.gguf'; Batch = 'h7-base-05b';       Required = $true  }
+    @{ File = 'mesh-qwen05b-1000-q4km.gguf'; Batch = 'h7-tuned-05b-1000'; Required = $false }
+    @{ File = 'mesh-qwen05b-200-q4km.gguf';  Batch = 'h7-tuned-05b-200';  Required = $false }
+)
+
+function Get-H7State {
+    # 'waiting' (a required .gguf is absent), 'incomplete' (work to do) or 'done'.
+    # Completeness is judged only over arms that actually have a file, exactly as the H7
+    # script itself decides what to run, so an optional arm whose file never arrived
+    # cannot hold the queue open forever.
+    $requiredMissing = $false
+    $pending = 0
+    foreach ($arm in $h7Spec) {
+        if (-not (Test-Path (Join-Path $ggufDir $arm.File))) {
+            if ($arm.Required) { $requiredMissing = $true }
+            continue
+        }
+        if ((Get-RunCount (Join-Path $repo "results\raw\$($arm.Batch)")) -lt 15) { $pending++ }
+    }
+    if ($requiredMissing) { return 'waiting' }
+    if ($pending -gt 0) { return 'incomplete' }
+    return 'done'
+}
+
+# ------------------------------------------------------------------ status
+
 if ($Status) {
     "runner busy      : $(Test-RunnerBusy)"
-    "complete marker  : $(Test-Path $doneMarker)"
+    "offline busy     : $(Test-OfflineBusy)"
+    "h7 busy          : $(Test-H7Busy)"
+    "matrix marker    : $(Test-Path $doneMarker)"
+    "h7 marker        : $(Test-Path $h7Marker)"
     "scheduled task   : $(if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { 'registered' } else { 'NOT registered' })"
     ""
     $next = $null
@@ -118,18 +215,30 @@ if ($Status) {
         "  {0,-9} {1,3}/{2,-3} {3,-18} {4}" -f $arm.Batch, $have, $arm.Need, $arm.Model, $mark
     }
     ""
-    if ($next) { "next arm: $($next.Batch) at $($next.Model)" } else { "nothing left to run" }
+    "H7 -- needs the .gguf files in $ggufDir"
+    foreach ($arm in $h7Spec) {
+        $have = Get-RunCount (Join-Path $repo "results\raw\$($arm.Batch)")
+        $state = if (-not (Test-Path (Join-Path $ggufDir $arm.File))) {
+            if ($arm.Required) { 'MISSING -- required' } else { 'file absent, arm skipped' }
+        } elseif ($have -ge 15) { 'done' } else { 'queued' }
+        "  {0,-20} {1,3}/15  {2}" -f $arm.Batch, $have, $state
+    }
+    ""
+    $h7State = Get-H7State
+    if ($next) { "next arm: $($next.Batch) at $($next.Model)" }
+    elseif ($h7State -ne 'done') { "next arm: H7 ($h7State)" }
+    else { "nothing left to run" }
     exit 0
 }
 
 # ------------------------------------------------------------------ one pass
 
-if (Test-Path $doneMarker) { exit 0 }
+if ((Test-Path $doneMarker) -and (Test-Path $h7Marker)) { exit 0 }
 
-if (Test-RunnerBusy) {
-    # Normal and expected most of the time. Not logged, or the log would be 99% noise.
-    exit 0
-}
+# Each of these is normal and expected most of the time, so none of them is logged -- the
+# log would otherwise be 99% noise. Note the parentheses: `if (Test-RunnerBusy -or ...)`
+# would pass `-or` to the function as an argument instead of testing it.
+if ((Test-RunnerBusy) -or (Test-OfflineBusy) -or (Test-H7Busy)) { exit 0 }
 
 # A lock only guards against two firings racing in the seconds before a runner appears.
 if (Test-Path $lock) {
@@ -146,32 +255,43 @@ try {
     }
 
     if (-not $target) {
-        Write-Log 'all arms complete: H5 70/70, h6-05b 15/15, h6-15b 15/15'
-        Set-Content -Path $doneMarker -Value (Get-Date -Format 'o')
+        if (-not (Test-Path $doneMarker)) {
+            Write-Log 'all arms complete: H5 70/70, h6-05b 15/15, h6-15b 15/15'
+            Set-Content -Path $doneMarker -Value (Get-Date -Format 'o')
+        }
+
+        # ---------------------------------------------------- stage 5: hand over to H7
+        $h7State = Get-H7State
+        if ($h7State -eq 'done') {
+            if (-not (Test-Path $h7Marker)) {
+                Write-Log 'H7 complete: every arm with a .gguf file has its 15 runs'
+                Set-Content -Path $h7Marker -Value (Get-Date -Format 'o')
+            }
+            exit 0
+        }
+
+        if ($h7State -eq 'waiting') {
+            # Logged once, not every ten minutes, but logged -- an H7 that never started
+            # must leave a reason behind rather than nothing at all.
+            if (-not (Test-Path $h7Waiting)) {
+                Write-Log "H7 is next but a required .gguf is not in $ggufDir yet; waiting"
+                Set-Content -Path $h7Waiting -Value (Get-Date -Format 'o')
+            }
+            exit 0
+        }
+
+        Remove-Item $h7Waiting -ErrorAction SilentlyContinue
+        Invoke-PreArmCommit 'h7'
+        Write-Log "launching H7: $h7Script -GgufDir $ggufDir"
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @(
+            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+            '-File', "`"$h7Script`"", '-GgufDir', "`"$ggufDir`""
+        ) -WorkingDirectory $repo -WindowStyle Hidden | Out-Null
+        Write-Log 'launched H7'
         exit 0
     }
 
-    # Commit whatever the previous arm left behind, so this arm's rows are not dirty.
-    Push-Location $repo
-    try {
-        $dirty = & git status --porcelain -- results logs/runs
-        if ($dirty) {
-            & git add -- results logs/runs 2>&1 | Out-Null
-            & git commit -q -m "Experiment data: $($target.Batch) about to start
-
-Committed by scripts/mesh_watchdog.ps1 before launching the next arm, so that
-arm's rows record a clean tree. git_state() is read once per process, so an arm
-started on an untracked tree would mark all its rows env_git_dirty=True.
-
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- results logs/runs 2>&1 | Out-Null
-            & git push -q origin main 2>&1 | Out-Null
-            Write-Log "committed and pushed data before starting $($target.Batch)"
-        }
-    } catch {
-        Write-Log "WARNING: pre-arm commit failed: $($_.Exception.Message)"
-    } finally {
-        Pop-Location
-    }
+    Invoke-PreArmCommit $target.Batch
 
     $have = Get-RunCount $target.Dir
     Write-Log "starting $($target.Batch) at $($target.Model): $have/$($target.Need) present"
