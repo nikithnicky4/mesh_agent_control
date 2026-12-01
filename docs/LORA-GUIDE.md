@@ -3,10 +3,11 @@
 For hypothesis **H7**: does a LoRA-fine-tuned 0.5B beat the *same* model untuned? This
 guide is written so you can run it without reading the project's code.
 
-**You cannot start this until the dataset is frozen.** I will say so in
-`docs/STATUS.md`, and the file `results/dataset/dataset_v1.jsonl` plus its hash in
-`results/dataset/DATASHEET.md` will exist. If they are not there yet, this guide is not
-ready for you.
+**You cannot start this until the dataset is frozen.** I will write
+*"LORA-GUIDE ready — Nikith: run it"* in `docs/STATUS.md`, and the file
+`results/dataset/dataset_v1.jsonl` plus its SHA-256 in `results/dataset/DATASHEET.md` will
+exist and be committed. If that sentence is not in STATUS.md yet, this guide is not ready
+for you and the numbers in it are not final.
 
 **Why a GPU.** On this laptop (no CUDA device) three epochs over ~4 000 examples would take
 about **107 hours** for the 0.5B. On a free T4 it is **40–60 minutes**. Measured, not
@@ -46,38 +47,94 @@ search reported as a single test.
 2. **Accelerator → GPU T4 x2**. **Internet → On**.
 3. **+ Add Input** → your `mesh-local-dataset`.
 
-## Step 3 — install (3 min)
+## Step 3 — install (3 min). **The versions are pinned. Do not relax them.**
 
 ```python
-!pip -q install -U "transformers>=4.44" "peft>=0.12" "trl>=0.9" datasets accelerate bitsandbytes
+!pip -q install "trl==0.11.4" "transformers==4.46.3" "peft==0.13.2" \
+                "datasets==3.1.0" "accelerate==1.1.1" "bitsandbytes==0.44.1"
 import torch
-print(torch.cuda.get_device_name(0), torch.cuda.is_bf16_supported())
+print(torch.cuda.get_device_name(0), "bf16:", torch.cuda.is_bf16_supported())
 ```
 
-If the second value prints `False` you are on a **T4**, which is normal: the notebook uses
-fp16 automatically. If it prints `True` you got an L4 or A100 and it uses bf16, which is
-slightly more stable. Either is fine; the script picks for you.
+**Why exact pins and not `>=`.** The guide used to say `trl>=0.9`, which today installs
+trl 0.2x — and in those versions the training cell below **cannot run**: `SFTTrainer` no
+longer accepts `dataset_text_field` or `max_seq_length` (they moved into `SFTConfig`), and
+`DataCollatorForCompletionOnlyLM` was removed. You would have hit a `TypeError` on a Kaggle
+session with the clock running, and no way to tell whether the recipe or the library was
+wrong.
+
+**What I verified on 2026-12-01, against the actual package sources** rather than from
+memory — I downloaded the wheels and read the signatures out of them:
+
+| checked | result |
+|---|---|
+| `trl==0.11.4` exports `SFTTrainer`, `SFTConfig`, `DataCollatorForCompletionOnlyLM` | yes, all three from the top level |
+| `SFTConfig` has `dataset_text_field`, `max_seq_length`, `packing`, `dataset_kwargs` | yes — so the cell below uses `SFTConfig` and raises **no deprecation warning** |
+| `DataCollatorForCompletionOnlyLM(response_template, instruction_template=None, *args, mlm=False, …)` | matches the call below; `tokenizer=` passes through `**kwargs` |
+| the 11 names trl 0.11.4 imports from `transformers` | all present in `transformers==4.46.3` |
+| `LoraConfig`, `get_peft_model`, `PeftModel` | all present in `peft==0.13.2` |
+
+If `bf16` prints `False` you are on a **T4**, which is normal; the script uses fp16. If
+`True`, you got an L4 or A100 and it uses bf16. Either is fine — the script picks.
+
+### Step 3b — prove the signatures before spending an hour on training
+
+Run this. It takes 10 seconds and it fails *now* rather than 40 minutes into step 4.
+
+```python
+import inspect, trl, transformers, peft
+from trl import SFTTrainer, SFTConfig, DataCollatorForCompletionOnlyLM
+
+print("trl", trl.__version__, "| transformers", transformers.__version__,
+      "| peft", peft.__version__)
+
+cfg = set(inspect.signature(SFTConfig.__init__).parameters)
+assert {"dataset_text_field", "max_seq_length", "packing"} <= cfg, sorted(cfg)
+
+col = inspect.signature(DataCollatorForCompletionOnlyLM.__init__).parameters
+assert "response_template" in col, list(col)
+
+sft = set(inspect.signature(SFTTrainer.__init__).parameters)
+assert {"model", "args", "train_dataset", "data_collator", "tokenizer"} <= sft, sorted(sft)
+print("signatures OK -- step 4 will run")
+```
+
+If any assertion fails, **stop and tell me the printed versions.** It means pip resolved
+something other than the pins, which it does when another installed package conflicts, and
+I would rather fix the pin than have you guess at the call.
 
 ## Step 4 — train (40–60 min, unattended)
 
 Paste and run. It trains **three** adapters — on 200, 1 000 and all examples — because the
 data-size curve is one of the exploratory results. If you are short of time, run only the
-`"all"` one: it is the one H7 needs.
+`"all"` one: it is the one H7 needs, and the curve is first on the cut list.
+
+**The subsets are not chosen here.** Every train row in the frozen dataset carries a
+`subset_rank`, assigned by shuffling the train split **once** with seed `20261201` inside
+`experiments/build_dataset.py`. The 200-example subset *is* `subset_rank < 200`.
+
+This matters more than it looks. The rows are generated sorted by scenario, so an
+unshuffled `train[:200]` would contain only the first few scenarios — and the data-size
+curve would then measure *which scenarios a prefix happened to contain* rather than how
+much data the model needs. Doing the shuffle in the generator instead of here also means
+"the 200-example subset" names one reproducible set of rows, hashed into the frozen dataset
+before any training, rather than whatever the notebook's library version drew.
 
 ```python
 import json, pathlib, torch
 from datasets import Dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
+from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import LoraConfig, get_peft_model
-from trl import SFTTrainer, DataCollatorForCompletionOnlyLM
+from trl import SFTTrainer, SFTConfig, DataCollatorForCompletionOnlyLM
 
 SRC   = next(pathlib.Path('/kaggle/input').rglob('dataset_v1.jsonl'))
 BASE  = "Qwen/Qwen2.5-0.5B-Instruct"
 DTYPE = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 
-rows = [json.loads(l) for l in open(SRC, encoding='utf-8')]
-train = [r for r in rows if r["split"] == "train"]
-print(f"{len(rows)} examples, {len(train)} in the training split")
+rows  = [json.loads(l) for l in open(SRC, encoding='utf-8')]
+train = sorted((r for r in rows if r["split"] == "train"), key=lambda r: r["subset_rank"])
+assert [r["subset_rank"] for r in train] == list(range(len(train))), "dataset not frozen?"
+print(f"{len(rows)} examples, {len(train)} in the training split (frozen shuffled order)")
 
 tok = AutoTokenizer.from_pretrained(BASE)
 
@@ -90,9 +147,9 @@ def to_text(r):
         tokenize=False)
 
 for size in (200, 1000, len(train)):
-    name = "all" if size == len(train) else str(size)
-    subset = train[:size]
-    ds = Dataset.from_dict({"text": [to_text(r) for r in subset]})
+    name   = "all" if size == len(train) else str(size)
+    subset = train[:size]              # == subset_rank < size, guaranteed by the assert
+    ds     = Dataset.from_dict({"text": [to_text(r) for r in subset]})
 
     model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=DTYPE, device_map="auto")
     model = get_peft_model(model, LoraConfig(
@@ -102,12 +159,21 @@ for size in (200, 1000, len(train)):
     model.print_trainable_parameters()
 
     trainer = SFTTrainer(
-        model=model, train_dataset=ds, dataset_text_field="text", max_seq_length=1024,
+        model=model,
+        train_dataset=ds,
+        tokenizer=tok,
+        # Loss on the assistant's JSON only, never on the prompt. Qwen's chat template
+        # opens the answer with "<|im_start|>assistant".
         data_collator=DataCollatorForCompletionOnlyLM("<|im_start|>assistant", tokenizer=tok),
-        args=TrainingArguments(
+        args=SFTConfig(
             output_dir=f"/kaggle/working/lora_{name}",
-            num_train_epochs=3, per_device_train_batch_size=2,
-            gradient_accumulation_steps=8,          # effective batch 16, as A11 fixes
+            dataset_text_field="text",      # in SFTConfig, not SFTTrainer, since trl 0.11
+            max_seq_length=1024,
+            packing=False,                  # packing would cross example boundaries
+            dataset_kwargs={"add_special_tokens": False},  # the template already added them
+            num_train_epochs=3,
+            per_device_train_batch_size=2,
+            gradient_accumulation_steps=8,  # effective batch 16, as A11 fixes
             learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03,
             logging_steps=20, save_strategy="no",
             fp16=(DTYPE is torch.float16), bf16=(DTYPE is torch.bfloat16),
@@ -118,28 +184,55 @@ for size in (200, 1000, len(train)):
     print("done:", name)
 ```
 
-## Step 5 — merge and export as Q4_K_M (10 min)
+**Sanity check before you move on.** The training loss should *fall* — roughly 2 or above
+at the start, well under 1 by the end. If it sits flat near zero from step 1, the
+completion-only collator masked everything and the model learned nothing. Tell me and I
+will fix the marker string; that is the one line here most likely to need a tweak.
+
+## Step 5 — merge and export as Q4_K_M (15 min)
+
+**llama.cpp is built with CMake.** The old `make llama-quantize` no longer works — upstream
+removed the Makefile — and the previous version of this guide still said `make`, with
+`2>/dev/null` hiding the failure. You would have reached the quantise step and got "file
+not found" with no clue why.
 
 ```python
 !git clone -q https://github.com/ggerganov/llama.cpp /kaggle/working/llama.cpp
 !pip -q install -r /kaggle/working/llama.cpp/requirements.txt
-!cd /kaggle/working/llama.cpp && make -j4 llama-quantize 2>/dev/null | tail -2
+# CMake, CPU-only: we need the quantiser, not inference.
+!cmake -S /kaggle/working/llama.cpp -B /kaggle/working/llama.cpp/build \
+       -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_CUDA=OFF > /tmp/cmake.log 2>&1 \
+       || tail -30 /tmp/cmake.log
+!cmake --build /kaggle/working/llama.cpp/build --config Release \
+       -t llama-quantize -j4 > /tmp/build.log 2>&1 || tail -30 /tmp/build.log
 
+# Find the binary rather than assume where CMake put it -- the path has moved before.
+import glob
+QUANT = next(iter(glob.glob('/kaggle/working/llama.cpp/build/**/llama-quantize',
+                            recursive=True)), None)
+print("quantiser:", QUANT)
+assert QUANT, "llama-quantize was not built -- paste /tmp/build.log here and stop"
+```
+
+Then merge, convert and quantise. **Note the extra `base` entry** — the untuned model goes
+through the *same* pipeline, for the reason below.
+
+```python
 import torch, subprocess
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 
-for name in ("200", "1000", "all"):
+for name in ("base", "200", "1000", "all"):
     m = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float16)
-    m = PeftModel.from_pretrained(m, f"/kaggle/working/adapter_{name}").merge_and_unload()
+    if name != "base":                     # "base" is the untuned model: no adapter
+        m = PeftModel.from_pretrained(m, f"/kaggle/working/adapter_{name}").merge_and_unload()
     out = f"/kaggle/working/merged_{name}"
     m.save_pretrained(out); AutoTokenizer.from_pretrained(BASE).save_pretrained(out)
     subprocess.run(f"python /kaggle/working/llama.cpp/convert_hf_to_gguf.py {out} "
                    f"--outfile /kaggle/working/{name}-f16.gguf --outtype f16",
                    shell=True, check=True)
     # Q4_K_M -- the same quantisation as every other model in the project
-    subprocess.run(f"/kaggle/working/llama.cpp/llama-quantize "
-                   f"/kaggle/working/{name}-f16.gguf "
+    subprocess.run(f"{QUANT} /kaggle/working/{name}-f16.gguf "
                    f"/kaggle/working/mesh-qwen05b-{name}-q4km.gguf Q4_K_M",
                    shell=True, check=True)
     del m; torch.cuda.empty_cache()
@@ -147,12 +240,38 @@ for name in ("200", "1000", "all"):
 !ls -la /kaggle/working/*q4km.gguf
 ```
 
-Each file should be roughly **0.4 GB**.
+Four files, each roughly **0.4 GB**: `mesh-qwen05b-base-q4km.gguf`, and `-200-`, `-1000-`,
+`-all-`.
+
+### Why the untuned model is exported too
+
+**H7 itself does not change.** A11.4 compares the tuned 0.5B against **Ollama's own
+`qwen2.5:0.5b`** — which is the 0.5B arm of H6 — and that is exactly how it will be
+reported, with the same metrics and the same verdict rule.
+
+But Ollama's `qwen2.5:0.5b` was quantised to Q4_K_M by whoever built that Ollama model, and
+ours is quantised by the llama.cpp commit you just cloned. Both are called "Q4_K_M" and they
+are not guaranteed to be the same bytes. So if the tuned model wins, a sceptic can ask
+whether it won because of the tuning or because of the quantiser — and A11.4 names closing
+exactly that kind of gap as confound 1.
+
+`mesh-qwen05b-base-q4km.gguf` closes it. Same weights as Ollama's 0.5B, through **our**
+merge → convert → quantise path, with no adapter:
+
+- **tuned vs pipeline-base** isolates the tuning with the quantiser held fixed;
+- **pipeline-base vs Ollama's 0.5B** measures what the quantiser alone is worth.
+
+Both are reported as extra checks **beside** the preregistered H7, never in place of it. No
+amendment is needed: adding a descriptive control changes no hypothesis, no metric and no
+threshold.
 
 ## Step 6 — download and tell me
 
-Download the `*-q4km.gguf` files from the Output panel on the right and put them on your
-Desktop. Then tell me they are there.
+Download **all four** `*-q4km.gguf` files from the Output panel on the right and put them
+on your Desktop. Then tell me they are there.
+
+The `base` one matters as much as the tuned ones — it is the control that separates the
+tuning effect from the quantiser, and without it a sceptic can explain away any H7 result.
 
 I will do the rest: build each into Ollama with the project's own Modelfile settings, run
 the offline accuracy check on the frozen test set, and then the H7 simulation runs. You do
@@ -166,9 +285,17 @@ not need to touch the laptop side.
   `gradient_accumulation_steps` to 16. The effective batch stays 16, which is what A11
   fixes; the batch *split* is a hardware detail and changing it is fine.
 - **The session dies mid-training.** Re-run step 4. Nothing is lost but time.
-- **`DataCollatorForCompletionOnlyLM` complains about the template.** Tell me and I will
-  adjust the marker string — it depends on Qwen's chat template and is the one line here
-  most likely to need a tweak.
+- **Step 3b's assertions fail.** pip resolved something other than the pins. Paste the
+  printed versions and stop. Do not "fix" the call to match whatever got installed: the
+  cell is written against trl 0.11.4, whose signatures I verified from the wheel, and a
+  newer trl needs a different recipe rather than a tweaked line.
+- **`DataCollatorForCompletionOnlyLM` complains about the template, or the loss is flat at
+  zero.** Both are the same cause: the marker string did not match Qwen's chat template, so
+  every token got masked. Tell me and I will adjust it — that is the one line here most
+  likely to need a tweak.
+- **`llama-quantize` not found after step 5.** The CMake build failed. Paste the tail of
+  `/tmp/build.log`. Do not fall back to `make`: upstream removed the Makefile, so it cannot
+  work.
 - **Anything else.** Stop and tell me rather than changing hyperparameters. A11 allows
   exactly one configuration, and a second one chosen after seeing the first one's result
   would not be reportable.

@@ -62,6 +62,22 @@ TEST_SEEDS = (27, 28, 29, 30)
 
 PROMPT_VERSION = "local_agent.v1"
 
+#: The train split is written in a SHUFFLED order, fixed by this seed, and every train row
+#: carries its position as ``subset_rank``.
+#:
+#: Why this is not cosmetic. The rows leave ``balance()`` sorted by
+#: (scenario, seed, t, node). The exploratory data-size curve trains on 200 and 1 000
+#: examples, and ``train[:200]`` over that order would take **S1 and S2 at the lowest seeds
+#: and nothing else** -- so the curve would measure which scenarios a subset happened to
+#: contain, not how much data the model needs. Shuffling once with a fixed seed makes each
+#: prefix a uniform random sample of the whole train split.
+#:
+#: It is done HERE and not in the training notebook on purpose: the subsets then belong to
+#: the frozen, hashed dataset, so "the 200-example subset" names exactly one set of rows
+#: that anyone can reproduce from the file. A shuffle in the notebook would depend on which
+#: library version drew the numbers.
+TRAIN_SHUFFLE_SEED = 20261201
+
 
 @dataclass
 class Example:
@@ -85,9 +101,15 @@ class Example:
         )
         return hashlib.sha256(payload.encode()).hexdigest()
 
-    def as_row(self, split: str) -> dict[str, Any]:
+    def as_row(self, split: str, subset_rank: int | None = None) -> dict[str, Any]:
+        """One JSONL row. ``subset_rank`` is the train split's frozen shuffled position.
+
+        It is ``None`` for test rows, which stay in deterministic sorted order because no
+        subset is ever taken from them -- the test set is always used whole.
+        """
         return {
             "split": split,
+            "subset_rank": subset_rank,
             "system": self.system,
             "user": self.user,
             "answer": self.answer,
@@ -204,10 +226,15 @@ def main() -> int:
     final = balance(deduped, rng)
     print(f"after balancing healthy to <= {HEALTHY_SHARE_CAP:.0%}: {len(final)}")
 
-    rows = []
-    for example in final:
-        split = "test" if example.provenance["seed"] in TEST_SEEDS else "train"
-        rows.append(example.as_row(split))
+    # Split by SEED, never by row (plan 6.3 rule 5), then shuffle ONLY the train split,
+    # once, with the recorded seed. The split decision is made before the shuffle, so the
+    # shuffle cannot move a row across it.
+    train_examples = [e for e in final if e.provenance["seed"] not in TEST_SEEDS]
+    test_examples = [e for e in final if e.provenance["seed"] in TEST_SEEDS]
+    random.Random(TRAIN_SHUFFLE_SEED).shuffle(train_examples)
+
+    rows = [e.as_row("train", rank) for rank, e in enumerate(train_examples)]
+    rows += [e.as_row("test") for e in test_examples]
 
     path = OUT_DIR / "dataset_v1.jsonl"
     with path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -230,6 +257,13 @@ def main() -> int:
         "test_share": round(len(test) / len(rows), 4) if rows else 0,
         "generation_seeds": list(GENERATION_SEEDS),
         "test_seeds": list(TEST_SEEDS),
+        "train_shuffle_seed": TRAIN_SHUFFLE_SEED,
+        "train_subset_rule": (
+            "The train split is stored in a shuffled order fixed by train_shuffle_seed; "
+            "each train row carries subset_rank 0..n-1. The data-size curve's 200- and "
+            "1000-example subsets are exactly subset_rank < 200 and < 1000. Test rows have "
+            "subset_rank null and are always used whole."
+        ),
         "scenarios": list(SCENARIOS),
         "sample_interval_s": SAMPLE_INTERVAL_S,
         "raw_views": len(raw),
@@ -247,6 +281,7 @@ def main() -> int:
     print(f"\nwrote {path}")
     print(f"  sha256 {digest}")
     print(f"  {len(train)} train / {len(test)} test  (split by seed, never by row)")
+    print(f"  train shuffled once with seed {TRAIN_SHUFFLE_SEED}; subsets are subset_rank < N")
     print(f"  classes: {dict(causes.most_common())}")
     return 0
 
