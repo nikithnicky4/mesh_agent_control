@@ -1,0 +1,172 @@
+<#
+    Build Nikith's .gguf files into Ollama and run everything H7 needs.
+
+        powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_and_run_h7.ps1
+        ... -GgufDir "$env:USERPROFILE\Desktop"    # where the downloaded files are
+        ... -WhatIf                                 # print the plan and touch nothing
+
+    Run it once the four .gguf files are on the machine. It is safe to run again: every
+    step skips work that is already done.
+
+    WHAT IT DOES, in order
+      1. Finds the .gguf files and refuses to continue if any required one is missing.
+      2. Builds each into Ollama with the project's serving settings AND the SAME chat
+         template the untuned 0.5B uses.
+      3. Records their weight digests next to the laptop's existing ones.
+      4. Runs the H7 simulation arms, each into its OWN output directory.
+      5. Scores the schema-valid rate for each arm from its own prompt logs.
+      6. Runs the offline evaluation on the frozen 300-row subset for each new model.
+
+    THE THREE THINGS IT IS CAREFUL ABOUT
+
+    1. The chat template. A GGUF built by llama.cpp carries its own template metadata, and
+       if Ollama picked a different one for the tuned model than for the untuned one, H7
+       would be comparing templates rather than tuning. The template is therefore taken
+       from `mesh-qwen05b:v1` -- the exact arm H7 compares against -- and written into
+       every Modelfile here. Same for num_ctx 8192, temperature 0, seed 42 (A11.1).
+
+    2. Separate output directories per arm. A run's filename is
+       {topology}_{scenario}_{controller}_seed{NN} and does NOT contain the model, so the
+       tuned 0.5B, the pipeline-base 0.5B and H6's untuned 0.5B all want the same
+       filenames. Sharing a directory means the second arm is SKIPPED as "already
+       present" -- proven with a dry run -- or, with --force, overwrites the first.
+
+    3. It never runs while H5 or H6 is still going. Those are the confirmatory work and
+       they get the machine to themselves.
+#>
+
+[CmdletBinding(SupportsShouldProcess = $true)]
+param(
+    [string]$GgufDir = "$env:USERPROFILE\Desktop",
+    [switch]$SkipOffline
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$py = Join-Path $repo '.venv\Scripts\python.exe'
+$log = Join-Path $repo 'logs\h7_chain.log'
+$template = Get-Content (Join-Path $repo 'modelfiles\qwen25-chat-template.txt') -Raw
+
+function Write-Log([string]$message) {
+    $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $message
+    Add-Content -Path $log -Value $line
+    Write-Host $line
+}
+
+# The arms. "base" is the quantiser control; 200 and 1000 are the exploratory data-size
+# curve and are the first thing to drop if time is short.
+$arms = @(
+    @{ File = 'mesh-qwen05b-all-q4km.gguf';  Model = 'mesh-qwen05b-tuned:v1'; Batch = 'h7-tuned-05b';     Required = $true  }
+    @{ File = 'mesh-qwen05b-base-q4km.gguf'; Model = 'mesh-qwen05b-base:v1';  Batch = 'h7-base-05b';      Required = $true  }
+    @{ File = 'mesh-qwen05b-1000-q4km.gguf'; Model = 'mesh-qwen05b-1000:v1';  Batch = 'h7-tuned-05b-1000'; Required = $false }
+    @{ File = 'mesh-qwen05b-200-q4km.gguf';  Model = 'mesh-qwen05b-200:v1';   Batch = 'h7-tuned-05b-200';  Required = $false }
+)
+
+Write-Log '=== H7 build-and-run started ==='
+
+# ---------------------------------------------------------------- 0. guard rails
+
+foreach ($name in @('h5_batch', 'h6_chain')) {
+    $pidFile = Join-Path $repo "logs\$name.pid"
+    if (Test-Path $pidFile) {
+        $other = (Get-Content $pidFile | Select-Object -First 1).Trim()
+        if (Get-Process -Id $other -ErrorAction SilentlyContinue) {
+            Write-Log "REFUSING to start: $name (pid $other) is still running. H5 and H6 are the confirmatory work and get the machine to themselves."
+            exit 1
+        }
+    }
+}
+
+$present = @()
+foreach ($arm in $arms) {
+    $path = Join-Path $GgufDir $arm.File
+    if (Test-Path $path) {
+        $arm.Path = $path
+        $present += $arm
+        Write-Log ("found {0} ({1:N0} MB)" -f $arm.File, ((Get-Item $path).Length / 1MB))
+    } elseif ($arm.Required) {
+        Write-Log "MISSING required file: $path"
+        Write-Log "H7 needs both the tuned model AND the pipeline-base control. Without the base, a sceptic can explain any H7 result as a quantiser difference. Stopping."
+        exit 1
+    } else {
+        Write-Log "optional file not present, skipping that arm: $($arm.File)"
+    }
+}
+
+# ---------------------------------------------------------------- 1. build into Ollama
+
+foreach ($arm in $present) {
+    $existing = (& ollama list) -join "`n"
+    if ($existing -match [regex]::Escape($arm.Model)) {
+        Write-Log "$($arm.Model) already built, skipping"
+        continue
+    }
+    $modelfile = Join-Path $repo "modelfiles\$($arm.Batch).Modelfile"
+    @"
+# Built by scripts/build_and_run_h7.ps1 from $($arm.File).
+#
+# The TEMPLATE is copied verbatim from mesh-qwen05b:v1 -- the untuned arm this model is
+# compared against -- so H7 cannot be measuring a chat-template difference. The three
+# PARAMETER lines are A11.1's serving settings, identical in every arm.
+
+FROM $($arm.Path)
+
+TEMPLATE """$template"""
+
+PARAMETER num_ctx 8192
+PARAMETER temperature 0
+PARAMETER seed 42
+"@ | Set-Content -Path $modelfile -Encoding utf8
+
+    if ($PSCmdlet.ShouldProcess($arm.Model, 'ollama create')) {
+        Write-Log "building $($arm.Model) from $($arm.File)"
+        & ollama create $arm.Model -f $modelfile 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
+    }
+}
+
+if ($PSCmdlet.ShouldProcess('model digests', 'capture')) {
+    & $py -m experiments.model_digests capture (Join-Path $repo 'results\raw\model_digests_laptop_h7.json') 2>&1 |
+        Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
+}
+
+# ---------------------------------------------------------------- 2. simulation arms
+
+foreach ($arm in $present) {
+    $outDir = Join-Path $repo "results\raw\$($arm.Batch)"
+    $done = @(Get-ChildItem (Join-Path $outDir '*agents_local*.csv') -ErrorAction SilentlyContinue).Count
+    if ($done -ge 15) { Write-Log "$($arm.Batch) already has $done/15 runs"; continue }
+
+    $env:MESH_MACHINE = 'laptop'
+    $env:LLM_MODEL = $arm.Model
+    if ($PSCmdlet.ShouldProcess($arm.Batch, 'run 15 simulation runs')) {
+        Write-Log "running $($arm.Batch) at $($arm.Model) into its own directory"
+        & $py -u -m experiments.run `
+            --scenarios S2,S4,S6 --controllers agents_local --seeds 1-5 `
+            --out $outDir *> (Join-Path $repo "logs\$($arm.Batch)_batch.log")
+        Write-Log "$($arm.Batch) finished, exit $LASTEXITCODE"
+
+        $armLogs = Join-Path $repo "results\raw\logs\$($arm.Batch)\llm"
+        if (Test-Path $armLogs) {
+            & $py -m experiments.schema_valid --logs $armLogs `
+                --out (Join-Path $repo "results\raw\schema_valid_$($arm.Batch).csv") 2>&1 |
+                Select-Object -Last 2 | ForEach-Object { Write-Log "  $_" }
+        } else {
+            Write-Log "WARNING: no prompt logs for $($arm.Batch); schema-valid not scored"
+        }
+    }
+}
+
+# ---------------------------------------------------------------- 3. offline baseline
+
+if (-not $SkipOffline) {
+    foreach ($arm in $present) {
+        if ($PSCmdlet.ShouldProcess($arm.Model, 'offline eval on the frozen 300-row subset')) {
+            Write-Log "offline eval: $($arm.Model)"
+            & $py -u -m experiments.offline_eval --model $arm.Model 2>&1 |
+                Select-Object -Last 2 | ForEach-Object { Write-Log "  $_" }
+        }
+    }
+}
+
+Write-Log '=== H7 build-and-run finished ==='
+Write-Log 'Next: python -m experiments.analyze ; python -m experiments.figures ; python -m experiments.upload_tables'
