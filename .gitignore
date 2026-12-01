@@ -75,3 +75,6 @@ docs/mesh-agent-control-code.zip
 
 # Downloaded tokenizer for experiments.check_seq_length (~7 MB, fetched on demand).
 .cache/
+logs/watchdog.log
+logs/watchdog.lock
+logs/matrix_complete.marker
