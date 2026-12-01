@@ -1,0 +1,10 @@
+arm,check,violations,refusals_total,refusal_unit,runs
+agents,plan_size,248,255,plans blocked,57
+agents,twin_replay,141,255,plans blocked,57
+agents,routes_exist,136,255,plans blocked,57
+agents,gateway_protected,8,255,plans blocked,57
+agents,connectivity,3,255,plans blocked,57
+agents,overhead_budget,2,255,plans blocked,57
+agents,action_legal,1,255,plans blocked,57
+agents_local,duplicate,75,119,actions refused,4
+agents_local,keeps_route,44,119,actions refused,4

@@ -26,10 +26,33 @@ from experiments.figures import (
     figure_validator,
 )
 
-#: The five categorical hues that passed `validate_palette.js --mode light`
+#: The categorical hues that passed `validate_palette.js --mode light`
 #: (lightness band, chroma floor, CVD separation, normal-vision floor). Changing a
 #: hue here without re-running that script is exactly the regression this guards.
-VALIDATED_HUES = {"#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"}
+#:
+#: `#9c27b0` was added on 2026-12-01 for amendment A11's `agents_local` arm and was
+#: validated before use, not after. Measured against every existing hue, not only its
+#: neighbours, because the arm it is compared with varies by figure:
+#:
+#:     vs #1baf7a (agents)      normal dE 38.2, deutan 22.5   <- the H5 comparison
+#:     vs #eda100               normal dE 40.2, deutan 38.8
+#:     vs #eb6834               normal dE 29.5, protan 28.5
+#:     vs #e87ba4               normal dE 23.9, protan 22.9
+#:     vs #2a78d6 (fixed)       normal dE 21.8, deutan  6.5   <- WARN, see below
+#:
+#: The one warning is deutan 6.5 against the blue baseline, which the validator puts in
+#: the 6-8 floor band: legal ONLY with a secondary encoding. Every series here already
+#: carries one -- its own line style, marker and hatch -- which
+#: `test_every_series_has_a_non_colour_channel` enforces, so the condition is met by
+#: construction rather than by promise.
+#:
+#: Known and pre-existing, recorded here so it is not rediscovered as if it were new:
+#: under `--pairs all` the ORIGINAL five already fail on #e87ba4 (single_agent) against
+#: #eb6834 (rules), normal dE 12.9, below the floor of 15. The project's standard is the
+#: validator's default adjacent-pair check, which the full six-hue set passes. The two
+#: arms in that pair are never the subject of the same comparison, but any figure drawing
+#: both relies on their hatch and marker to separate them.
+VALIDATED_HUES = {"#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#9c27b0"}
 
 
 def row(controller: str, scenario: str, seed: int, **metrics: float) -> dict[str, str]:

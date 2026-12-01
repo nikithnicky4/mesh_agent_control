@@ -40,12 +40,20 @@ matplotlib.use("Agg")  # no display on a headless run; must precede pyplot
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
-from experiments.analyze import (  # noqa: E402
+from experiments.analyze import (
+    # noqa: E402,
     CONFIRMATORY_SCENARIOS,
+    DEFAULT_SCHEMA_VALID,
     H2_SCENARIOS,
     PRIMARY_TOPOLOGY,
+    REDUCED_SCENARIOS,
+    REDUCED_SEEDS,
     RunSet,
+    apply_isolation_local,
+    load_rows,
     numbers,
+    _rates,
+    _schema_valid_by_run,
 )
 from experiments.stats import describe  # noqa: E402
 
@@ -85,6 +93,10 @@ SERIES: dict[str, Series] = {
     "agents_no_validator": Series("agents_no_validator", "#eda100", "-.", "^", "xxx"),
     "single_agent": Series("single_agent", "#e87ba4", ":", "v", "..."),
     "best_static": Series("best_static (ceiling)", INK_SOFT, (0, (6, 3)), "", "\\\\\\"),
+    # Amendment A11's decentralised arm. Its own colour, line style, marker and hatch,
+    # because it is compared against `agents` on nearly every new figure and two arms in
+    # the same green would be indistinguishable -- in colour and in greyscale alike.
+    "agents_local": Series("agents_local", "#9c27b0", (0, (3, 1, 1, 1)), "P", "++"),
 }
 
 
@@ -689,6 +701,319 @@ def figure_pdr_timeline(
     return _save(figure, out_dir / "fig_pdr_timeline.png")
 
 
+# ---------------------------------------- the decentralised arm (amendment A11)
+
+#: The three size arms of H6, smallest last so the x axis reads as a ladder.
+SIZE_ARMS: tuple[tuple[str, str], ...] = (
+    ("mesh-qwen3b:v1", "3B"),
+    ("mesh-qwen15b:v1", "1.5B"),
+    ("mesh-qwen05b:v1", "0.5B"),
+)
+
+
+def figure_decentralised(
+    runs: RunSet, out_dir: Path, topology: str = PRIMARY_TOPOLOGY
+) -> Path | None:
+    """H5: the decentralised arm against the centralised one -- four panels, not one.
+
+    **The four panels are the point of this figure, and splitting them would be
+    dishonest.** The pilot isolated the attacker in every run, uncensored, where the
+    centralised arm was censored at 200 s in every S4 and S5 run. That reads as a clean
+    win until you see why: it hit the attacker because it was blacklisting nearly
+    everybody -- 11 to 15 false accusations per run, a blast radius up to 0.94, and the
+    mesh partitioned in two runs of three.
+
+    So "time to isolate" never appears on its own. It appears with the three measurements
+    that say what it cost, on one row, at one glance.
+    """
+    local, central = "agents_local", "agents"
+    if not runs.select(controller=local, topology=topology):
+        print("  skipped fig_decentralised: no agents_local runs yet")
+        return None
+
+    present = [c for c in (local, central) if runs.select(controller=c, topology=topology)]
+    # Wide, and with explicit horizontal space: four panels each need their own y-axis
+    # label, and at the default spacing those labels sat on top of the neighbouring
+    # panel's bars.
+    figure, axes_row = _figure(12.4, 3.6, 1, 4)
+    figure.subplots_adjust(wspace=0.42)
+    width = 0.8 / max(len(present), 1)
+
+    panels = (
+        (
+            "time_to_isolate_local_s",
+            "time to isolate (s)",
+            "Time to isolate",
+            "lower is better; 200 s = censored",
+        ),
+        (
+            "false_accusations",
+            "false accusations per run",
+            "False accusations",
+            "lower is better; honest nodes blacklisted",
+        ),
+        (
+            "false_accusation_blast",
+            "blast radius (share of mesh)",
+            "Blast radius",
+            "lower is better; share of the mesh accused",
+        ),
+        (
+            "mesh_partitioned",
+            "runs with the mesh partitioned",
+            "Mesh partitioned",
+            "lower is better; count of runs",
+        ),
+    )
+
+    for axes, (metric, ylabel, heading, note) in zip(axes_row, panels):
+        tops = []
+        for controller in present:
+            for scenario in CONFIRMATORY_SCENARIOS:
+                values = runs.values(
+                    metric, controller=controller, scenario=scenario, topology=topology
+                )
+                if values:
+                    tops.append(max(values) if metric != "mesh_partitioned" else sum(values))
+        axis_top = max(tops) if tops else 1.0
+
+        for index, controller in enumerate(present):
+            style = SERIES.get(controller) or SERIES["agents"]
+            offsets, heights, spread = [], [], []
+            for slot, scenario in enumerate(CONFIRMATORY_SCENARIOS):
+                values = runs.values(
+                    metric, controller=controller, scenario=scenario, topology=topology
+                )
+                if not values:
+                    continue
+                offsets.append(slot + (index - (len(present) - 1) / 2) * width)
+                if metric == "mesh_partitioned":
+                    # A count of runs, not a median: "how often did this happen at all".
+                    heights.append(sum(values))
+                    spread.append((sum(values), sum(values)))
+                else:
+                    summary = describe(values)
+                    heights.append(summary.median)
+                    spread.append((summary.minimum, summary.maximum))
+            if not offsets:
+                continue
+            _bars(
+                axes,
+                offsets,
+                heights,
+                style=style,
+                width=width,
+                fmt="{:.3g}",
+                spread=None if metric == "mesh_partitioned" else spread,
+                axis_top=axis_top,
+            )
+        axes.set_xticks(range(len(CONFIRMATORY_SCENARIOS)))
+        axes.set_xticklabels(CONFIRMATORY_SCENARIOS, fontsize=7.5)
+        _style_axes(axes, ylabel=ylabel, xlabel="scenario")
+        axes.set_ylim(0, axis_top * 1.45 if axis_top else 1.0)
+        _title(axes, heading, note)
+
+    figure.suptitle(
+        "H5: isolating the attacker, and what it cost "
+        "(isolation time is never read without the other three)",
+        color=INK,
+        fontsize=11,
+        x=0.01,
+        ha="left",
+        y=1.14,
+    )
+    _legend(figure, present)
+    return _save(figure, out_dir / "fig_decentralised.png")
+
+
+def figure_model_size(
+    runs: RunSet,
+    out_dir: Path,
+    topology: str = PRIMARY_TOPOLOGY,
+    schema_valid: dict[tuple[str, str], float] | None = None,
+) -> Path | None:
+    """H6: schema-valid answer rate and local diagnosis accuracy against model size.
+
+    Validity on the left because A11.3 makes it the headline: a model that cannot emit a
+    legal answer cannot be scored on accuracy at all, so if validity binds first the
+    finding is "below some size, output validity fails before reasoning does".
+    """
+    rates = schema_valid if schema_valid is not None else _schema_valid_by_run(
+        *sorted(DEFAULT_SCHEMA_VALID.parent.glob("schema_valid*.csv"))
+    )
+    arms = [
+        (model, label)
+        for model, label in SIZE_ARMS
+        if runs.select(
+            controller="agents_local",
+            scenarios=REDUCED_SCENARIOS,
+            seeds=REDUCED_SEEDS,
+            model=model,
+            topology=topology,
+        )
+    ]
+    if len(arms) < 2:
+        print("  skipped fig_model_size: H6 needs at least two model arms")
+        return None
+
+    figure, (left, right) = _figure(7.2, 3.4, 1, 2)
+    for axes, metric, ylabel, note in (
+        (left, "schema_valid_rate", "schema-valid answer rate", "A11.3's headline metric"),
+        (right, "local_diagnosis_accuracy", "local diagnosis accuracy", "secondary reading"),
+    ):
+        offsets, heights, spread, labels = [], [], [], []
+        for slot, (model, label) in enumerate(arms):
+            if metric == "schema_valid_rate":
+                values = _rates(runs, rates, model=model, topology=topology)
+            else:
+                values = runs.values(
+                    metric,
+                    controller="agents_local",
+                    scenarios=REDUCED_SCENARIOS,
+                    seeds=REDUCED_SEEDS,
+                    model=model,
+                    topology=topology,
+                )
+            labels.append(label)
+            if not values:
+                offsets.append(slot)
+                heights.append(0.0)
+                spread.append((0.0, 0.0))
+                continue
+            summary = describe(values)
+            offsets.append(slot)
+            heights.append(summary.median)
+            spread.append((summary.minimum, summary.maximum))
+        _bars(
+            axes,
+            offsets,
+            heights,
+            style=SERIES["agents"],
+            width=0.8,
+            fmt="{:.2f}",
+            spread=spread,
+            axis_top=1.0,
+        )
+        axes.set_xticks(range(len(labels)))
+        axes.set_xticklabels(labels)
+        axes.set_ylim(0, 1.3)
+        _style_axes(axes, ylabel=ylabel, xlabel="model size (Qwen2.5, Q4_K_M)")
+        _title(axes, ylabel.title(), note)
+
+    figure.suptitle(
+        "H6: does capability fall with model size? "
+        f"S2+S4+S6 x seeds 1-5, n={len(REDUCED_SCENARIOS) * len(REDUCED_SEEDS)} per arm",
+        color=INK,
+        fontsize=11,
+        x=0.01,
+        ha="left",
+        y=1.16,
+    )
+    return _save(figure, out_dir / "fig_model_size.png")
+
+
+def figure_refusals(
+    runs: RunSet,
+    out_dir: Path,
+    topology: str = PRIMARY_TOPOLOGY,
+    run_logs: Path | None = None,
+    runs_dir: Path | None = None,
+) -> Path | None:
+    """Validator refusals by check, centralised beside local.
+
+    The centralised breakdown is **reconstructed from the committed run logs** by
+    ``experiments.refusals``: the run CSVs record only totals for that arm, but every
+    decision in the logs carries its verdict's ``violations`` list.
+
+    The two validators do not share a check list -- the local one cannot ask whether the
+    whole mesh stays connected, only whether *it* keeps a route (plan 4.5) -- so this is
+    two vocabularies side by side, not one metric split in two. The units differ too: the
+    centralised arm blocks whole plans, the local arm refuses one action at a time. Both
+    are written on the figure so neither can be misread as the other.
+    """
+    from experiments.refusals import DEFAULT_RUN_LOGS, DEFAULT_RUNS as REFUSAL_RUNS
+    from experiments.refusals import centralised_by_check, local_by_check
+
+    # Build from the data this call was handed, never from the project's own directories.
+    # Caught by a test: with synthetic runs in a temp directory the figure still read the
+    # real logs/runs and drew the real experiment's numbers, which is exactly the way a
+    # figure can end up showing something other than the data it claims to show.
+    log_dir = run_logs if run_logs is not None else DEFAULT_RUN_LOGS
+    run_dir = runs_dir if runs_dir is not None else REFUSAL_RUNS
+    if not log_dir.exists() and not run_dir.exists():
+        print("  skipped fig_refusals: no run logs or run CSVs for this data set")
+        return None
+
+    panels = []
+    central_checks, central_total, central_runs = centralised_by_check(log_dir)
+    if central_checks:
+        panels.append(("agents", central_checks, central_total, central_runs, "plans blocked"))
+    local_checks, local_total, local_runs = local_by_check(run_dir)
+    if local_checks:
+        panels.append(
+            ("agents_local", local_checks, local_total, local_runs, "actions refused")
+        )
+    if not panels:
+        print("  skipped fig_refusals: no per-check refusal data")
+        return None
+
+    figure, axes_row = _figure(7.6, 3.9, 1, max(len(panels), 2))
+    for axes, (controller, counter, total, run_count, unit) in zip(axes_row, panels):
+        names = [name for name, _ in counter.most_common()]
+        values = [float(counter[name]) for name in names]
+        style = SERIES.get(controller) or SERIES["agents"]
+        top = max(values) if values else 1.0
+        _bars(
+            axes,
+            list(range(len(names))),
+            values,
+            style=style,
+            width=0.8,
+            fmt="{:g}",
+            axis_top=top,
+        )
+        axes.set_xticks(range(len(names)))
+        # Angled, not stacked: the centralised validator has seven checks and names like
+        # "gateway_protected" collide when written flat across a half-width panel.
+        axes.set_xticklabels(
+            [n.replace("_", " ") for n in names],
+            fontsize=7.5,
+            rotation=30,
+            ha="right",
+        )
+        _style_axes(axes, ylabel="times this check was violated")
+        axes.set_ylim(0, top * 1.5)
+        label = "centralised validator" if controller == "agents" else "per-node validator"
+        _title(axes, label, f"{total:g} {unit} over {run_count} runs")
+    for axes in axes_row[len(panels):]:
+        axes.set_visible(False)
+
+    figure.suptitle(
+        "What each validator refused, by check. The two have DIFFERENT check lists, so "
+        "the bars are not paired; one refusal can violate several "
+        "checks, so the bars sum to more than the total.",
+        color=INK,
+        fontsize=9.5,
+        x=0.01,
+        ha="left",
+        y=1.22,
+    )
+    return _save(figure, out_dir / "fig_refusals.png")
+
+
+def _run_logs_for(runs_path: Path) -> Path:
+    """Where the run logs for ``runs_path`` live, mirroring the runner's own layout.
+
+    The runner writes ``logs/runs/`` for the default output directory and
+    ``<parent>/logs/<batch>/`` for any other ``--out``. A figure built from a batch
+    directory therefore reads that batch's logs, not the project's.
+    """
+    root = runs_path if runs_path.is_dir() else runs_path.parent
+    if root.resolve() == DEFAULT_RUNS.resolve():
+        return ROOT / "logs" / "runs"
+    return root.parent / "logs" / root.name
+
+
 def draw_all(
     runs_path: Path,
     out_dir: Path,
@@ -697,9 +1022,17 @@ def draw_all(
     topology: str = PRIMARY_TOPOLOGY,
     seed: int = 1,
 ) -> list[Path]:
-    runs = RunSet.from_path(runs_path)
-    if not runs.rows:
+    loaded = load_rows(runs_path)
+    if not loaded:
         raise SystemExit(f"no run CSVs found under {runs_path}")
+    # The same join the analysis performs, for the same reason: the centralised runs
+    # predate A11's local isolation metric, and without it the decentralised figure's
+    # first panel would show only one arm -- which is precisely the comparison it exists
+    # to make. Joined in memory; the raw CSVs are never rewritten.
+    filled = apply_isolation_local(loaded)
+    if filled:
+        print(f"  local isolation metric filled for {filled} run(s) from packet evidence")
+    runs = RunSet(tuple(loaded))
     print(f"{len(runs.rows)} runs from {runs_path}; model(s) {runs.models or ['?']}")
     made = [
         figure_recovery(runs, out_dir, topology),
@@ -707,6 +1040,22 @@ def draw_all(
         figure_validator(runs, out_dir, topology),
         figure_cost(runs, out_dir, topology),
         figure_pdr_timeline(packets_dir, out_dir, topology=topology, seed=seed),
+        # Amendment A11's decentralised figures. Each returns None, with a printed
+        # reason, until its data exists -- so the whole set can be rebuilt with one
+        # command at any point while the batches run.
+        figure_decentralised(runs, out_dir, topology),
+        figure_model_size(runs, out_dir, topology),
+        # The refusal figure reads run logs, so it is told where THIS data set's logs
+        # are rather than defaulting to the project's. For the standard layout
+        # (results/raw/runs) that is logs/runs; for a batch directory it is the
+        # per-batch log folder the runner creates beside it.
+        figure_refusals(
+            runs,
+            out_dir,
+            topology,
+            run_logs=_run_logs_for(runs_path),
+            runs_dir=runs_path if runs_path.is_dir() else runs_path.parent,
+        ),
     ]
     return [path for path in made if path is not None]
 

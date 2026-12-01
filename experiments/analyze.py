@@ -151,6 +151,56 @@ def is_censored(row: dict[str, str], metric: str) -> bool:
 #: H7 are judged on. Not a run CSV column -- see that module for why.
 DEFAULT_SCHEMA_VALID = ROOT / "results" / "raw" / "schema_valid.csv"
 
+#: Where `experiments.isolation_local` writes the LOCAL isolation definition for runs
+#: produced before that metric existed. Also not a run CSV column -- see that module.
+DEFAULT_ISOLATION_LOCAL = ROOT / "results" / "raw" / "isolation_local.csv"
+
+
+def apply_isolation_local(
+    rows: list[dict[str, str]], path: Path = DEFAULT_ISOLATION_LOCAL
+) -> int:
+    """Fill in A11's LOCAL isolation metric for rows produced before it existed.
+
+    **Why this is needed at all.** A11 judges H5a on the local definition applied to
+    **both** arms, but the centralised runs were produced at commit ``ff6cb5e``, before
+    that metric was written, so all 67 ``agents`` rows have it blank. Without these
+    values H5a -- and with it the whole H5 verdict -- cannot be computed.
+
+    **What is filled in, and on what evidence.** ``experiments.isolation_local`` measures,
+    from the committed packet logs, the last moment data was dropped *at* the attacker. A
+    node can only drop data it was asked to forward, so that is a direct observation that
+    honest nodes were still routing through the attacker at that moment. Where it happens
+    at the very end of the run, the local-definition event demonstrably never occurred and
+    the run is censored -- section 3's ordinary treatment of an event that did not happen.
+    Where the evidence stops earlier, that module scores nothing, and nothing is filled in
+    here either.
+
+    **It never overwrites a measured value**, and it never touches the raw CSVs: the
+    sidecar is joined in memory, so the files on disk stay exactly as the runner wrote
+    them. Returns how many rows were filled, so the caller can report it.
+    """
+    if not path.exists():
+        return 0
+    sidecar: dict[str, dict[str, str]] = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        for entry in csv.DictReader(handle):
+            run_id = entry.get("run_id") or ""
+            if run_id and str(entry.get("isolate_local_censored") or "") != "":
+                sidecar[run_id] = entry
+    filled = 0
+    for row in rows:
+        entry = sidecar.get(row.get("run_id", ""))
+        if entry is None:
+            continue
+        if (row.get("time_to_isolate_local_s") or "") != "":
+            continue
+        if (row.get("isolate_local_censored") or "") != "":
+            continue
+        row["isolate_local_censored"] = entry["isolate_local_censored"]
+        row.setdefault("time_to_isolate_local_s", "")
+        filled += 1
+    return filled
+
 
 #: ``{topology}_{scenario}_{controller}_seed{NN}``, the id every run is written under.
 RUN_ID = re.compile(r"^(?P<topology>.+)_(?P<scenario>S\d|N0)_(?P<controller>.+)_seed(?P<seed>\d+)$")
@@ -1535,9 +1585,16 @@ def analyze(
     so H5's 3B rows already occupy the filenames H6's arms would use.
     """
     paths = [runs_path] if isinstance(runs_path, Path) else list(runs_path)
-    runs = RunSet.from_path(*paths)
-    if not runs.rows:
+    loaded = load_rows(*paths)
+    if not loaded:
         raise SystemExit(f"no run CSVs found under {', '.join(str(p) for p in paths)}")
+    filled = apply_isolation_local(loaded)
+    if filled:
+        print(
+            f"  filled the local isolation metric for {filled} run(s) produced before "
+            f"it existed, from packet evidence (see experiments/isolation_local.py)"
+        )
+    runs = RunSet(tuple(loaded))
     manifest: list[dict[str, object]] = []
     for path in paths:
         manifest.extend(load_manifest(path))
