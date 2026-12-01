@@ -216,6 +216,7 @@ machine is a gate to pass rather than a rule to bend at 03:00.
 | ✅ | **The H6 run_id collision** found before running it | H6 would have produced 0 rows, or overwritten H5's |
 | ✅ | **LoRA guide** pinned to versions verified against the actual wheels | the old guide could not have run at all on today's trl |
 | ✅ | **Figures**: zeros visible, ranges shown, 3 new decentralised figures | a zero bar read as "no data" |
+| ✅ | **A new result, at zero compute cost**: without the validator the mesh splits in **34 of 56** runs; with it, **0 of 57** | recovered from packet logs we already had |
 
 **Tests: 450 passing.** Everything pushed.
 
