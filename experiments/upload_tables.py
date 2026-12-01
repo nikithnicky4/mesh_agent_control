@@ -307,7 +307,7 @@ def main() -> int:
     verdicts = {h["id"]: h.get("verdict", "") for h in summary.get("hypotheses", [])}
 
     out = [
-        "# Preliminary results — the four preregistered hypotheses",
+        "# Results — every preregistered hypothesis",
         "",
         f"Model `mesh-qwen3b:v1`, topology `{PRIMARY_TOPOLOGY}`, seeds 1–10. "
         f"Code commit `{', '.join(summary.get('git_commits') or [])}`. "
@@ -346,10 +346,33 @@ def main() -> int:
     for row in comparisons:
         by_hyp.setdefault(row["hypothesis"], []).append(row)
 
-    for hyp in ["H1", "H2", "H3", "H4"]:
+    # Driven by what the analysis actually produced, not a hardcoded list. It WAS
+    # hardcoded to H1-H4, so when amendment A11 added H5-H7 the comparisons reached the
+    # CSV and were silently absent from the markdown -- the human-readable half of the
+    # deliverable quietly disagreed with the machine-readable half.
+    order = [h["id"] for h in summary.get("hypotheses", [])]
+    for hyp in order or ["H1", "H2", "H3", "H4"]:
         rows = by_hyp.get(hyp, [])
+        entry = next((h for h in summary.get("hypotheses", []) if h["id"] == hyp), {})
         out.append(f"### {hyp} — overall verdict: **{verdicts.get(hyp, 'n/a')}**")
         out.append("")
+        if entry.get("question"):
+            out.append(f"*{entry['question']}*")
+            out.append("")
+        if entry.get("rule"):
+            out.append(f"**Verdict rule.** {entry['rule']}")
+            out.append("")
+        for note in entry.get("notes", []):
+            out.append(f"- {note}")
+        if entry.get("notes"):
+            out.append("")
+        if not rows:
+            out.append(
+                "_No comparison could be computed yet: see the notes above for which "
+                "cells are missing. Reported as incomplete rather than omitted._"
+            )
+            out.append("")
+            continue
         out.append(
             "`median_a` and `median_b` are **per-run medians** — the median over runs of "
             "each run's own value. They are not pooled proportions."
