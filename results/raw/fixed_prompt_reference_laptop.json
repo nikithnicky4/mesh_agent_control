@@ -1,0 +1,34 @@
+{
+  "system": "You answer with one short sentence and nothing else.",
+  "user": "A mesh node's next hop advertises a TQ of 1.0 but delivers 0 of 5 probes. Name the single most likely cause in one word.",
+  "results": [
+    {
+      "model": "qwen2.5:0.5b",
+      "answer": "Network congestion",
+      "prompt_tokens": 58,
+      "completion_tokens": 3,
+      "done_reason": "stop"
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "answer": "Configuration mismatch.",
+      "prompt_tokens": 58,
+      "completion_tokens": 4,
+      "done_reason": "stop"
+    },
+    {
+      "model": "qwen2.5:3b",
+      "answer": "Misconfiguration.",
+      "prompt_tokens": 58,
+      "completion_tokens": 4,
+      "done_reason": "stop"
+    },
+    {
+      "model": "mesh-qwen3b:v1",
+      "answer": "Misconfiguration.",
+      "prompt_tokens": 58,
+      "completion_tokens": 4,
+      "done_reason": "stop"
+    }
+  ]
+}

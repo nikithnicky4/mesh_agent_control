@@ -1,0 +1,217 @@
+# FLAGS — problems, surprises and decisions
+
+Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Nikith ·
+**[WARNING]** risk or caveat · **[INFO]** worth knowing, no action.
+
+---
+
+## [DECISION NEEDED] 2026-12-01 02:45 — using a GPU needs an amendment, and I will not write it myself
+
+**What happened.** While preparing the GPU runner I re-read what A11 actually froze.
+`docs/preregistration.md:539-541` says the models are
+
+> *"Q4_K_M quantisation, `num_ctx` 8192, temperature 0, seed 42, `num_predict` 256, served
+> by Ollama **on the same machine**."*
+
+A GPU is a different machine. So moving the runs there is a **deviation from the
+preregistration as written**, even though I have separately proved the hardware cannot
+change a behavioural result.
+
+**Why I am not just doing it.** The rule we agreed is that I never amend the
+preregistration to make my own work easier or faster, and that I flag anything that seems
+to require an amendment instead of quietly doing it. This qualifies. It would also be a
+convenient amendment, which is exactly the kind to be most suspicious of.
+
+**There is a legitimate window, and it is open now.** Preregistration §8 permits design
+changes *after the pilot and before the main runs*, and that is precisely where we are: the
+pilot is running, and `results/raw/` contains **no** real-model `agents_local` row. An
+amendment dated now would be dated before the data it judges. After the H5 runs start, that
+window closes.
+
+**Your two options, both defensible:**
+
+- **Option A — laptop only.** Nothing changes. H5 takes ~21 h, finishes before Wednesday
+  with little slack. **This is what I am doing by default, so inaction picks A.**
+- **Option B — GPU.** Needs amendment **A12**, dated and committed before any GPU row is
+  used, resting on two things: the code evidence that simulated time does not advance
+  during a call (entry below), and the step-4 verification in `docs/GPU-RUN-GUIDE.md`
+  showing both machines give identical answers to a fixed prompt. The only column that
+  genuinely differs is `decision_latency_s`, a cost measurement, and the paper would say so.
+
+**What I need you to do.** Either nothing (option A), or say "do option B" — then I write
+A12 first and only afterwards use any GPU row.
+
+**What I am doing meanwhile.** Laptop runs, as planned. Everything for option B is prepared
+and waiting: guide written, verification harness and the laptop's reference answers
+committed (`results/raw/fixed_prompt_reference_laptop.json`).
+
+---
+
+## [DECISION NEEDED] 2026-12-01 02:30 — a GPU would make the whole matrix cheap, and only you can log in
+
+**What happened.** I checked whether the simulator's clock advances while an LLM call is
+in flight. It does not (see the [INFO] entry below for the evidence). That means the
+hardware the model runs on **cannot change any behavioural result** — so the experiments
+can legitimately be moved to a GPU, where they would take roughly an hour instead of
+roughly a day.
+
+**What I need from you.** Log in to Kaggle (preferred: 30 h/week of free GPU, sessions up
+to 12 h) or Google Colab, and start the runner. Step-by-step instructions are in
+`docs/GPU-RUN-GUIDE.md` — it is written so you do not need to understand the code.
+
+**What I am doing meanwhile.** Not waiting. The laptop runs start as soon as the pilot
+finishes, exactly as planned. Whichever finishes first counts.
+
+**The one rule if we use both.** A single cell (one scenario + one seed + one model) must
+come entirely from one machine. I will never mix hardware inside a cell, and the machine
+is recorded in every row (`env_cpu`, `env_machine`). The only column that legitimately
+differs between machines is `decision_latency_s`, which is a cost measurement, not a
+behavioural one — and if any cell ends up produced on a different machine from its
+comparison arm, I will flag it here and say so in the paper.
+
+---
+
+## [INFO] 2026-12-01 02:30 — simulated time does NOT advance during an LLM call
+
+**Why it matters.** If the simulation clock ran while the model was thinking, a slow model
+would lose packets for being slow, and moving to faster hardware would change the results.
+It does not, so hardware is free to change.
+
+**The evidence, four independent pieces:**
+
+1. `src/controllers/loop.py:142-144` — the loop calls `simulation.advance_to(time_s)`
+   **first**, then `_round(time_s)`, which is what calls `controller.decide()`. The clock
+   is only ever moved by an explicit `advance_to`.
+2. `src/meshsim/simulation.py:135-146` — `advance_to` docstring: *"While it is stopped **no
+   simulated time passes at all**, which is what makes the comparison between a rule
+   baseline and an LLM agent fair — the agent's seconds of thinking must not cost it
+   packets."* The body is `self.env.run(until=time_s)`.
+3. `src/meshsim/simulation.py:102` — the environment is `simpy.Environment`, the plain
+   discrete-event one. It is **not** `simpy.rt.RealtimeEnvironment`, which is the SimPy
+   class that would tie simulated time to the wall clock.
+4. `grep` for `time.time()`, `time.perf_counter`, `datetime.now` across `src/meshsim/` and
+   `src/controllers/` returns **nothing**. The simulator and the control loop never read
+   the wall clock at all.
+
+**What latency is used for.** It is measured in `src/agents/llm_client.py`, accumulated by
+`charge()` in `src/agents/common.py:80`, and written out once as `decision_latency_s`
+(`src/controllers/loop.py:601`). It is only ever added up and reported. Nothing reads it
+back into a decision, a route or a packet. This is RQ4's cost answer, nothing more.
+
+**Consequence.** Any behavioural metric (PDR, recovery time, time to isolate, diagnosis
+accuracy, false accusations) is hardware-independent. `decision_latency_s` is not, and is
+the only column that must not be compared across machines.
+
+---
+
+## [INFO] 2026-12-01 02:18 — the real-model pilot is running
+
+3 runs of `agents_local` at `mesh-qwen3b:v1` — S4 (blackhole), S5 (grayhole), S6 (overlap),
+seed 1, full 300 s — into `results/raw/pilot-local/`, which keeps them out of the
+confirmatory tables. Started 02:18, expected ~53 min at the re-measured 34.3 s per call.
+
+Chosen deliberately: S4 is the easy attack, S5 is the one the wake threshold is expected to
+under-detect, S6 is both faults at once. If the local arm has a problem, these three show it.
+
+No heavy CPU work is being run alongside it, because that would both slow it and corrupt
+the calls-per-run measurement it exists to produce.
+
+---
+
+## [WARNING] 2026-12-01 02:20 — the disk fix did not speed up the 3B, only the small models
+
+**What happened.** After moving the Ollama store to D: and freeing C: from 0.94 GB to
+5.43 GB, I re-measured per-call time. The two small models got clearly faster. **The 3B did
+not.**
+
+| model | before (swapping) | after | change | ranges |
+|---|---|---|---|---|
+| 0.5B | 11.29 s | 8.99 s | −20.4 % | disjoint |
+| 1.5B | 16.80 s | 14.49 s | −13.8 % | overlap |
+| 3B | 32.07 s | **34.29 s** | +6.9 % | overlap |
+
+**Reading it honestly.** The 0.5B's before/after ranges do not overlap at all, so that
+speed-up is real. The 3B's ranges overlap almost completely, so +6.9 % on a median of three
+calls is **noise, not a regression**. n = 3 per model: these medians are coarse by
+construction.
+
+**What it means.** H5 runs on the 3B, so **H5's compute estimate does not improve**:
+20.7 h at the measured ~31 calls/run, 22.7 h at the plan's 34.1. H6 and H7 run on the small
+models and do get cheaper (B2 roughly 4.0 h → 3.4 h).
+
+**Evidence.** `results/raw/local_call_timing_2026-12-01_postdisk.json`, commit `4e22810`.
+
+**What I did.** Nothing to fix — it is a measurement, not a fault. It is the main reason a
+GPU is worth your login.
+
+---
+
+## [INFO] 2026-12-01 01:50 — the mock run partitioned the mesh; the real model may too
+
+`mesh_partitioned = 1` for `agents_local` on the mock backend, and `0` for `rules`. This is
+exactly the weakening plan §4.5 wrote down in advance: each node's local validator can only
+guarantee that *it* keeps a route, and sixteen individually-safe nodes partitioned the mesh
+anyway.
+
+On the mock this says nothing about any model — the mock heuristic blacklists freely. But the
+pre-registered partition check is live and will have something to report. If it shows up with
+the real model it is reported as a **cost of decentralisation** (plan §9), not patched away.
+
+Evidence: `docs/metric-definitions-A11.md` §4a, commit `e24c689`.
+
+---
+
+## [INFO] 2026-12-01 01:40 — the oracle's tests caught three bugs, all in my own code
+
+Worth recording because A11.6 says nothing downstream of the oracle is scored if its tests
+fail, so these would have silently corrupted H6d–f and H7b:
+
+1. `zone.covers()` takes a `Node`, not a position — I passed a position, which raised.
+2. A node that is `DOWN` is **removed from `network.graph`**, so the neighbour lookup needed
+   a guard: the oracle is asked about every node, including the dead one.
+3. My own tests sampled at t = 160 s. By then routes have drifted off the attacker on their
+   own and a node that moved away has aged out of its ex-neighbours' TQ windows, so the
+   situations the precedence rules exist to separate are no longer present. t = 110 s — one
+   TQ window after the fault — is the first moment any of them is observable.
+
+Also measured and recorded: in the committed S6 topology the attacker (0, 80) and the
+interference zone (160, 160, r = 100) **never overlap**, so the "next to the attacker *and*
+interfered with" precedence rule never fires in S6 at all. It is still tested, synthetically,
+because the dataset uses seeds 11–30 and the secondary batch uses other topologies.
+
+Evidence: `tests/test_oracle.py`, commit `e24c689`.
+
+---
+
+## [INFO] 2026-12-01 01:00 — the wake threshold had to be calibrated, and it under-detects the grayhole
+
+My first guess (wake a node when its own probe delivery drops below 0.9) woke **20 of 75
+node-observations in the no-fault control**. Calibrated the way amendment A1 calibrated the
+recovery rule — on the run where the right answer is "nobody wakes" — the threshold is
+**0.5**, which wakes 0 of 75.
+
+**The cost, stated before any real-model data:** a grayhole dropping 30–50 % leaves its
+victim at 0.5–0.7 delivery, which can sit *above* the threshold and never wake that node.
+So **S5 is expected to be the harder half of H5a, for a measurement reason rather than a
+reasoning reason.** Those are different findings and the paper must not conflate them.
+Lowering the threshold to catch it would wake nodes in a healthy mesh, which is worse.
+
+Evidence: `docs/decentralised-plan.md` §4.1, `src/agents/local_observation.py`, commit
+`4e22810`.
+
+---
+
+## [INFO] 2026-12-01 00:50 — the 28.11 decision is settled: the fallback is not needed
+
+The plan (§8.5) set a decision point for 28.11: if local blacklist semantics could not go
+into the routing layer, fall back to a weaker implementation above it. That decision never
+happened, because none of the work it depended on had been built.
+
+It is now settled the good way. The routing-layer version is in, and both conditions §8.5
+set on touching `src/meshsim/` are met: the **346 existing tests pass unchanged** with no
+test file edited, and **three committed centralised runs reproduce identically** on all 44
+committed columns (re-verified after every later change).
+
+It was smaller than feared — one membership test on one edge, no second Dijkstra pass.
+
+Evidence: commits `a41e00f`, `e24c689`.
