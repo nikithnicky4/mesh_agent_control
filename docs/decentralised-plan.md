@@ -174,6 +174,74 @@ So a round costs about **5.5 calls**, not 16. Over a run of ~6 triggered rounds 
 about **34 local calls**, against ~17 calls for the centralised team. Twice the calls,
 each one much smaller and on a much smaller model — section 7 turns that into hours.
 
+#### The wake threshold, calibrated 2026-12-01 — before any decentralised run
+
+The table above says "how many nodes had their *own* probes failing" without saying what
+*failing* means. Implementing it forced the question, and the answer was calibrated the
+way amendment A1 calibrated the recovery rule: **on the negative control, where the
+right answer is that nobody wakes.** It was not chosen to produce a convenient number.
+
+Measured on **N0** (no fault injected), seeds 1–5, **75 node-observations**. Each node
+sends 5 probes per observation, so an observed delivery ratio can only be a multiple of
+0.2; the healthy distribution was 1.0 ×55, 0.8 ×16, 0.6 ×4.
+
+| threshold | healthy node-observations woken | verdict |
+|---|---|---|
+| 0.9 | 20 of 75 (27 %) | too loose |
+| 0.8 | 20 of 75 (27 %) | too loose |
+| 0.6 | 4 of 75 (5 %) | too loose |
+| **0.5** | **0 of 75** | **chosen** |
+
+A node therefore wakes when it has lost **more than half** of its own traffic — at most
+2 of 5 probes delivered. The constant is `WAKE_DELIVERY_RATIO` in
+`src/agents/local_observation.py`, with this table beside it, and
+`test_the_threshold_wakes_nobody_on_the_negative_control` fails if a future change to
+the link model raises the healthy loss rate, so the threshold cannot drift silently.
+
+**The expected weakness, stated before any data: this under-detects the grayhole.** A
+grayhole dropping 30–50 % leaves a single victim at a delivery ratio of **0.5–0.7**,
+which can sit *above* the threshold and fail to wake that node at all. Three
+consequences, all of them recorded now rather than discovered in the results:
+
+1. It is **not** a defect of the calibration. Lowering the threshold to catch the
+   grayhole would wake nodes in a mesh with nothing wrong — the 0.6 row costs 4 false
+   wakes in 75 healthy observations, and a false wake is a node spending a call and
+   possibly acting on noise.
+2. It is exactly the weakness **section 4.4 predicted**, and it is the reason the
+   D-gossip arm exists: "four neighbours each seeing a bit of loss through n10 is
+   strong evidence" where one node's own probes are not. If D-gossip is cut, this
+   limitation stands and must be reported as a property of D-local.
+3. **It predicts that H5a will be harder to satisfy in S5 than in S4.** A blackhole
+   gives the victim 0 of 5 and wakes it immediately; a grayhole may never wake it.
+   H5a requires the median time to isolate to be lower in **both** S4 and S5, so this
+   is a known, pre-registered reason the local arm could fail S5 — and it is a
+   *measurement* limit, not a reasoning limit, which is a different finding from the
+   one section 7's spot check points at. The paper must not confuse the two.
+
+Measured the same day with the calibrated threshold, sampling every 5 s from t = 105 s
+over seeds 1–3 — **not** the same sampling as the 359-decision-point table above, which
+counted only rounds where the centralised anomaly check had already fired:
+
+| scenario | rounds that woke anybody | mean woken | median | max |
+|---|---|---|---|---|
+| S1 | 120 | 1.0 | 1.0 | 2 |
+| S2 | 120 | 2.7 | 2.0 | 6 |
+| S3 | 117 | 1.1 | 1.0 | 4 |
+| S4 | 115 | 4.3 | 3.0 | 13 |
+| S5 | **86** | **1.9** | 1.0 | 6 |
+| S6 | 120 | 4.5 | 4.5 | 9 |
+| N0 | **0** | — | — | — |
+| **all** | **678** | **2.6** | **2** | **13** |
+
+Three things to read from it. **N0 wakes nobody**, which is the calibration holding.
+**S5 is the thinnest column** — fewer waking rounds and the lowest mean of any fault
+scenario — which is the grayhole weakness showing up exactly where predicted. And the
+pooled mean is **2.6**, not 5.5; but this sampling includes quiet rounds the earlier
+count excluded, and the decision budget caps a run at 12 invocations either way, so
+calls per run land near **12 × 2.6 ≈ 31** against the 34.1 the cost model assumed.
+Section 8's hours therefore stand to within about 10 %, and the real-model pilot is
+what settles it.
+
 ### 4.2 What a node can see — local telemetry only
 
 Node *i*'s observation contains exactly this, and the code builds it from node *i*'s own

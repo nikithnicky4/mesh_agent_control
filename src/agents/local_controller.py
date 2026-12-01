@@ -101,11 +101,15 @@ class LocalAgentController(BaseController):
         )
         response = self.client.complete(system, user)
         parsed, parse_error = parse_json_object(response.text)
+        # `cause` is written below once it is validated; the loop's oracle scorer
+        # reads it per node (A11.3), so it must be in the note and not only in the
+        # aggregated run-level cause.
         note: dict[str, Any] = {"node": me, "model": response.model}
 
         if parsed is None:
             self.malformed_answers += 1
             note["parse_error"] = parse_error or "empty response"
+            note["cause"] = "unknown"
             self._log(me, system, user, response, False, template.version)
             return "unknown", NO_ACTION, note, response
 
@@ -114,6 +118,7 @@ class LocalAgentController(BaseController):
             self.malformed_answers += 1
             note["invalid_cause"] = cause[:60]
             cause = "unknown"
+        note["cause"] = cause
 
         raw = parsed.get("action")
         if isinstance(raw, list):  # a model that sent a list of one

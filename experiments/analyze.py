@@ -95,6 +95,9 @@ def load_rows(path: Path) -> list[dict[str, str]]:
 CENSORED_METRICS: dict[str, str] = {
     "recovery_time_s": "recovery_censored",
     "time_to_isolate_s": "isolate_censored",
+    # The local definition of time to isolate (amendment A11, H5a): the first moment
+    # no honest node routes data through the attacker. Censored on the same bound.
+    "time_to_isolate_local_s": "isolate_local_censored",
 }
 
 

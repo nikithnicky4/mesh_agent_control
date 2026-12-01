@@ -41,6 +41,7 @@ from typing import Any
 from agents.tools import DEFAULT_PROBE_COUNT, MeshTelemetry
 from agents.validator import Validator, Verdict
 from controllers.base import Action, ActionKind, Controller, Decision, apply_action
+from meshsim.oracle import initial_positions, label_all, probes_by_source
 from meshsim.metrics import DEFAULT_BUCKET_S
 from meshsim.parameters import (
     ANOMALY_BASELINE_ALPHA,
@@ -117,6 +118,17 @@ class ControlLoop:
             self.telemetry = MeshTelemetry.from_simulation(self.simulation)
         self._baseline: float | None = None
         self._decisions_used = 0
+        # Ground truth for the oracle, taken before any scheduled event fires.
+        self._start_positions = initial_positions(self.simulation.network)
+        #: ``(time_s, no honest node routes through the attacker)`` at every loop step.
+        #: Sampled on the loop interval for the local time-to-isolate definition
+        #: (A11 H5a, details in docs/metric-definitions-A11.md section 1).
+        self._isolation_samples: list[tuple[float, bool]] = []
+        #: Per-node oracle scoring for the decentralised arm (A11.3).
+        self._oracle_correct = 0
+        self._oracle_total = 0
+        self._partitioned = False
+        self._snapshot: dict[str, Any] | None = None
 
     # --- the run --------------------------------------------------------------
 
@@ -128,6 +140,7 @@ class ControlLoop:
         time_s = config.warmup_s + self.interval_s
         while time_s <= config.duration_s:
             self.simulation.advance_to(time_s)
+            self._sample_isolation(time_s)
             self._round(time_s)
             time_s += self.interval_s
 
@@ -139,6 +152,97 @@ class ControlLoop:
             telemetry=self.telemetry,  # type: ignore[arg-type]
             validator=self.validator,
         )
+
+    # --- sampling for the A11 metrics -----------------------------------------
+
+    def _sample_isolation(self, time_s: float) -> None:
+        """Record whether any honest node still routes data through the attacker.
+
+        The local definition of time to isolate (A11 H5a). Sampled on the loop
+        interval, which is the grid the recovery-time buckets use, so the two censored
+        time metrics are comparable and neither gets a resolution the controllers
+        never had.
+
+        A node with **no route at all** is excluded rather than counted as isolated:
+        otherwise a partitioned mesh would score as perfect isolation. The partition
+        itself is recorded separately, in ``mesh_partitioned``, and the two are
+        reported side by side -- see docs/metric-definitions-A11.md section 1.3.
+        """
+        attackers = set(self.scenario.attacker_ids)
+        network = self.simulation.network
+        routing = self.simulation.routing
+        clear = True
+        partitioned = False
+        for node_id in network.node_ids():
+            if node_id in attackers or not network.node(node_id).is_up:
+                continue
+            if node_id == routing.gateway:
+                continue
+            path = routing.path_to_gateway(node_id)
+            if not path or len(path) < 2:
+                partitioned = True
+                continue
+            if any(hop in attackers for hop in path[1:]):
+                clear = False
+        if partitioned:
+            self._partitioned = True
+        if attackers:
+            self._isolation_samples.append((time_s, clear))
+
+    def _score_oracle(self, decision: Decision) -> None:
+        """Score a decentralised decision's per-node causes against the oracle (A11.3).
+
+        Only the decentralised arm produces per-node causes, so only it is scored
+        here; the centralised arm emits one mesh-wide cause and scoring that against
+        sixteen per-node truths has no defensible reading (metrics note section 4.4).
+        """
+        per_node = decision.notes.get("per_node")
+        if not per_node:
+            return
+        labels = label_all(
+            network=self.simulation.network,
+            routing=self.simulation.routing,
+            tq_table=self.simulation.tq_table,
+            now=self.simulation.env.now,
+            attacker_ids=self.scenario.attacker_ids,
+            start_positions=self._start_positions,
+            probes_by_src=probes_by_source(self._snapshot or {}),
+        )
+        for note in per_node:
+            node_id = note.get("node")
+            said = note.get("cause")
+            if not node_id or said in (None, "unknown"):
+                continue  # an abstention is not a wrong diagnosis (amendment A3)
+            truth = labels.get(str(node_id))
+            if truth is None:
+                continue
+            self._oracle_total += 1
+            if said == truth.cause:
+                self._oracle_correct += 1
+
+    @staticmethod
+    def _first_sustained(
+        samples: list[tuple[float, bool]], required: int = 2
+    ) -> float | None:
+        """The start of the first run of ``required`` consecutive true samples.
+
+        Two samples = 10 s = one TQ window, the same sustaining rule and the same
+        justification amendment A1 gave for recovery time: a single sample crossing by
+        chance is noise, not a repair.
+        """
+        streak = 0
+        start: float | None = None
+        for time_s, ok in samples:
+            if ok:
+                if streak == 0:
+                    start = time_s
+                streak += 1
+                if streak >= required:
+                    return start
+            else:
+                streak = 0
+                start = None
+        return None
 
     # --- the two kinds of decision point --------------------------------------
 
@@ -202,7 +306,11 @@ class ControlLoop:
         self._decisions_used += 1
         assert self.telemetry is not None
         observation = self._observe(time_s, recent, baseline, anomaly)
+        # Kept so the oracle can be scored against the same probes the agent saw,
+        # rather than against a second, freshly-probed snapshot.
+        self._snapshot = observation.snapshot
         decision = self.controller.decide(observation)
+        self._score_oracle(decision)
         if not decision.real_actions:
             self.log.append(
                 DecisionLogEntry(
@@ -333,10 +441,48 @@ class ControlLoop:
         row["validator_rejections"] = sum(
             1 for entry in self.log if entry.verdict and not entry.verdict.approved
         )
-        row["unsafe_changes_applied"] = sum(
-            len(entry.applied)
-            for entry in self.log
-            if entry.verdict is not None and not entry.verdict.approved
+        # The mesh-wide validator's shadow verdicts, kept in their own column for
+        # every arm: the gap between what a global validator would have blocked and
+        # what a local one can block IS the honest limitation of plan section 4.5.
+        row["central_validator_rejections"] = sum(
+            1 for entry in self.log if entry.verdict and not entry.verdict.approved
+        )
+        local_state = getattr(self.controller, "state", None)
+        local_info = local_state() if callable(local_state) else {}
+        is_local_arm = "rejected_by_check" in (local_info or {})
+        if is_local_arm:
+            # The local validator judges every action before it is applied and has no
+            # shadow-mode variant, so this is 0 by construction -- stated rather than
+            # hidden (metrics note section 3.2). The informative numbers are the
+            # rejections beside it. Scoring the local arm with the mesh-wide validator
+            # would measure it against a global view the design says no node has.
+            row["unsafe_changes_applied"] = 0
+            row["local_rejections"] = local_info.get("rejected_actions", 0)
+            row["local_rejections_by_check"] = "|".join(
+                f"{k}={v}" for k, v in sorted(
+                    (local_info.get("rejected_by_check") or {}).items()
+                )
+            )
+            row["nodes_woken_total"] = local_info.get("nodes_woken_total", 0)
+            row["mean_nodes_woken"] = local_info.get("mean_nodes_woken", 0.0)
+        else:
+            row["unsafe_changes_applied"] = sum(
+                len(entry.applied)
+                for entry in self.log
+                if entry.verdict is not None and not entry.verdict.approved
+            )
+            row["local_rejections"] = ""
+            row["local_rejections_by_check"] = ""
+            row["nodes_woken_total"] = ""
+            row["mean_nodes_woken"] = ""
+
+        # --- 4: local diagnosis accuracy, against the per-node oracle (A11.3) ----
+        row["local_diagnoses_scored"] = self._oracle_total
+        row["local_diagnoses_correct"] = self._oracle_correct
+        row["local_diagnosis_accuracy"] = (
+            round(self._oracle_correct / self._oracle_total, 4)
+            if self._oracle_total
+            else ""
         )
         row["violated_properties"] = "|".join(
             sorted(
@@ -399,12 +545,52 @@ class ControlLoop:
                 else:
                     false_accusations += 1
         row["false_accusations"] = false_accusations
+
+        # --- time to isolate, under BOTH definitions, for BOTH arms (A11 H5a) ----
+        # Centralised: the first applied action that blacklists the true attacker.
         if isolate_time is None or fault_time is None:
             row["time_to_isolate_s"] = ""
             row["isolate_censored"] = int(bool(self.scenario.attacker_ids))
         else:
             row["time_to_isolate_s"] = round(isolate_time - fault_time, 2)
             row["isolate_censored"] = 0
+
+        # Local: the first moment no honest node routes data through the attacker,
+        # sustained for two consecutive samples. The stricter of the two, applied
+        # symmetrically so it cannot favour either arm. H5a is judged on this one.
+        if not self.scenario.attacker_ids or fault_time is None:
+            row["time_to_isolate_local_s"] = ""
+            row["isolate_local_censored"] = 0
+        else:
+            after_fault = [
+                (t, ok) for t, ok in self._isolation_samples if t >= fault_time
+            ]
+            cleared = self._first_sustained(after_fault)
+            if cleared is None:
+                row["time_to_isolate_local_s"] = ""
+                row["isolate_local_censored"] = 1
+            else:
+                row["time_to_isolate_local_s"] = round(cleared - fault_time, 2)
+                row["isolate_local_censored"] = 0
+
+        # Reported for both architectures, and read next to the isolation numbers:
+        # a low isolation time beside a raised flag is a cost, not a success.
+        row["mesh_partitioned"] = int(self._partitioned)
+
+        # --- blast radius of a false accusation (exploratory, metrics note 2.2) ---
+        live = max(len([n for n in self.simulation.network.node_ids()
+                        if self.simulation.network.node(n).is_up]), 1)
+        blast = 0.0
+        for entry, action in applied_actions:
+            if action.kind is not ActionKind.BLACKLIST_NEIGHBOR:
+                continue
+            for node_id in action.targets(self.simulation.network):
+                if self.scenario.is_attacker(node_id):
+                    continue
+                # A central blacklist removes the node for the whole mesh (1.0); a
+                # local one removes it from one routing table (1/live).
+                blast += 1.0 if action.owner is None else 1.0 / live
+        row["false_accusation_blast"] = round(blast, 4)
 
         # --- cost (RQ4) -----------------------------------------------------
         row["llm_calls"] = sum(entry.decision.llm_calls for entry in self.log)
