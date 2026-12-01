@@ -1,0 +1,4 @@
+run_id,env_llm_model,answers_produced,schema_valid_answers,schema_valid_rate,invalid_by_reason
+4x4_grid_S2_agents_local_seed03,mesh-qwen3b:v1,55,55,1.0,
+4x4_grid_S2_agents_local_seed10,mesh-qwen3b:v1,49,49,1.0,
+4x4_grid_S5_agents_local_seed08,mesh-qwen3b:v1,2,2,1.0,
