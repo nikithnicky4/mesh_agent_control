@@ -32,6 +32,26 @@ H5 holds the model fixed at `mesh-qwen3b:v1` on both sides. H6 holds the archite
 fixed at `agents_local`. Statistics are those of preregistration §5, unchanged: two-sided
 Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm within each family.
 
+### Censoring, which H5 inherits unchanged
+
+H5a and H5b are censored metrics, under the same §3 rule the centralised results already
+use: a run that never reaches its target is recorded at `run_end − fault_time` = 200 s and
+counted as censored. For reference, in the **centralised** results that H5 compares
+against:
+
+**Recovery time: 160 of 420 runs censored at 200 s.**
+
+**Time to isolate: 155 of 420 runs censored at 200 s.**
+
+Both counts are out of the 413 runs that completed, of 420 attempted; a crashed run has no
+value to censor. Censored runs are all tied at the maximum, which is why the tests are
+rank-based. The decentralised arm will be reported the same way, with its own two lines.
+
+**H5a is scored under two definitions**, because a local blacklist and a global one are not
+the same event: the centralised "time until an applied action blacklists the true attacker"
+and the decentralised "time until no honest node routes data through the attacker". Both
+arms are scored under both, both are reported, and H5a is judged on the local definition.
+
 Exploratory and not used to confirm anything: the data-size curve (200 / 1 000 / all
 examples), D-gossip vs D-local, mesh partitioning, churn, non-determinism at temperature 0.
 

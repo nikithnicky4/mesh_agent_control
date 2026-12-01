@@ -228,12 +228,14 @@ def main() -> int:
         f"(all {len(RAW_COLUMNS)} columns).",
         "",
         f"- **{len(raw)} attempted runs**: {completed} completed, {crashed} crashed.",
-        f"- **{censored_rec} runs censored on recovery time** and "
-        f"**{censored_iso} on time to isolate**. A censored run never reached the "
-        "target, so its raw cell is written EMPTY with its `*_censored` flag set to 1; "
-        "preregistration §3 substitutes `run_end - fault_time` = 200 s where the value "
-        "is read. The `*_used` columns show that substituted number, i.e. the value "
-        "every test actually saw.",
+        f"- **Recovery time: {censored_rec} of {len(raw)} runs censored at 200 s.**",
+        f"- **Time to isolate: {censored_iso} of {len(raw)} runs censored at 200 s.**",
+        f"  (Both counts are out of the {completed} runs that completed; a crashed run "
+        "has no value to censor.) A censored run never reached its target, so its raw "
+        "cell is written EMPTY with its `*_censored` flag set to 1, and preregistration "
+        "§3 substitutes `run_end - fault_time` = 200 s where the value is read. The "
+        "`*_used` columns carry that substituted number, i.e. the value every test "
+        "actually saw.",
         "- A crashed run has no metrics: its cells are empty and its `error` column "
         "carries the exception. The 7 crashed runs are the reason the per-cell sample "
         "sizes are not 10 everywhere.",
@@ -301,6 +303,11 @@ def main() -> int:
         rows = by_hyp.get(hyp, [])
         out.append(f"### {hyp} — overall verdict: **{verdicts.get(hyp, 'n/a')}**")
         out.append("")
+        out.append(
+            "`median_a` and `median_b` are **per-run medians** — the median over runs of "
+            "each run's own value. They are not pooled proportions."
+        )
+        out.append("")
         cols = ["comparison", "median_a", "median_b", "n_a", "n_b", "u", "p",
                 "p_holm", "a12", "effect", "verdict"]
         shown = []
@@ -316,16 +323,44 @@ def main() -> int:
         out.append("")
 
     # Wilson CIs for S6 diagnosis accuracy
+    pool_agents = s6_diagnosis_pool(raw, "agents")
+    pool_rules = s6_diagnosis_pool(raw, "rules")
+    med_agents = next(
+        (r["median_a"] for r in by_hyp.get("H1", []) if "agents vs rules" in r["comparison"]),
+        "n/a",
+    )
+    med_rules = next(
+        (r["median_b"] for r in by_hyp.get("H1", []) if "agents vs rules" in r["comparison"]),
+        "n/a",
+    )
     out += [
-        "## Wilson 95 % confidence intervals — S6 diagnosis accuracy (H1)",
+        "## S6 diagnosis accuracy — the two different numbers, each labelled",
         "",
-        "Computed on the **pooled** per-diagnosis counts over the S6 runs of each arm, "
-        "because a Wilson interval is defined for a proportion. The per-run medians in "
-        "the H1 table above are the quantity the preregistered test uses; these "
-        "intervals describe the pooled proportion and are reported alongside it, not "
-        "instead of it.",
+        "S6 diagnosis accuracy is reported two ways. They are different quantities and "
+        "neither replaces the other, so every S6 number below says which it is.",
         "",
-        "| arm | runs | diagnoses made | correct | proportion | Wilson 95 % CI |",
+        "| | quantity | agents | rules |",
+        "|---|---|---|---|",
+        f"| **per-run median** (the preregistered test statistic for H1) | median over "
+        f"runs of each run's own accuracy | **{med_agents}** | **{med_rules}** |",
+        f"| **pooled proportion** (descriptive, with the Wilson interval) | all correct "
+        f"diagnoses / all diagnoses made, over the S6 runs | "
+        f"**{pool_agents[0] / pool_agents[1]:.4f}** | "
+        f"**{pool_rules[0] / pool_rules[1]:.4f}** |",
+        "",
+        "The two disagree for `rules` and the difference is worth stating out loud: "
+        f"**the per-run median is {med_rules}, while the pooled proportion is "
+        f"{pool_rules[0] / pool_rules[1]:.4f}** — `rules` named the compound cause "
+        f"correctly in exactly **{pool_rules[0]} of {pool_rules[1]}** diagnoses, not in "
+        "none of them. H1's verdict rests on the per-run median, which is the "
+        "preregistered statistic.",
+        "",
+        "### Wilson 95 % intervals on the **pooled proportion**",
+        "",
+        "A Wilson interval is defined for a proportion, so it is computed on the pooled "
+        "per-diagnosis counts, never on the per-run medians.",
+        "",
+        "| arm | runs | diagnoses made | correct | **pooled proportion** | Wilson 95 % CI |",
         "|---|---|---|---|---|---|",
     ]
     for ctrl in ["agents", "rules", "single_agent", "agents_no_validator"]:
@@ -344,18 +379,18 @@ def main() -> int:
         "",
         "## Censoring",
         "",
-        f"- Recovery time: **{censored_rec}** of {completed} completed runs censored at "
-        "200 s.",
-        f"- Time to isolate: **{censored_iso}** of {completed} completed runs censored at "
-        "200 s.",
+        f"**Recovery time: {censored_rec} of {len(raw)} runs censored at 200 s.**",
         "",
-        "A censored run is stored with an empty metric cell and its flag set to 1. The "
-        "`recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table "
-        "carry the substituted 200 s, so the table shows the values the tests saw.",
+        f"**Time to isolate: {censored_iso} of {len(raw)} runs censored at 200 s.**",
         "",
-        "Censored runs enter the tests at the maximum value of 200 s, as preregistration "
-        "§3 requires, and are all tied there. The per-run flags are in "
-        "`raw_results_table.csv`.",
+        f"Both counts are out of the {completed} runs that completed, of {len(raw)} "
+        "attempted; a crashed run has no value to censor. A censored run is stored with "
+        "an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and "
+        "`time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, "
+        "so the table shows the values the tests saw. Censored runs are all tied at the "
+        "maximum, which is why the tests are rank-based.",
+        "",
+        "The per-run flags are in `raw_results_table.csv`.",
         "",
     ]
     (OUT / "hypothesis_summary.md").write_text("\n".join(out) + "\n", encoding="utf-8")

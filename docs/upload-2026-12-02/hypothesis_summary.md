@@ -23,11 +23,15 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 ### H1 — overall verdict: **supported**
 
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
+
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | S6 agents vs rules | 0.8333 | 0 | 10 | 10 | 100 | 8.512e-05 | 8.512e-05 | 1 | large | supported |
 
 ### H2 — overall verdict: **refuted**
+
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
 
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -44,6 +48,8 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 ### H3 — overall verdict: **refuted**
 
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
+
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | S4 agents vs rules | 200 | 10 | 9 | 10 | 90 | 0.0001098 | 0.0002196 | 1 | large | refuted |
@@ -51,16 +57,29 @@ Bold marks a cell below 10: `agents` S4 = 9 and S5 = 8; `agents_no_validator` S4
 
 ### H4 — overall verdict: **supported**
 
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
+
 | comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | unsafe changes applied, S1-S6 pooled | 0 | 32 | 57 | 56 | 456 | 1.91e-14 | 3.819e-14 | 0.1429 | large | supported |
 | PDR, S1-S6 pooled | 0.8832 | 0.8131 | 57 | 56 | 2158 | 0.001249 | 0.001249 | 0.6762 | medium | supported |
 
-## Wilson 95 % confidence intervals — S6 diagnosis accuracy (H1)
+## S6 diagnosis accuracy — the two different numbers, each labelled
 
-Computed on the **pooled** per-diagnosis counts over the S6 runs of each arm, because a Wilson interval is defined for a proportion. The per-run medians in the H1 table above are the quantity the preregistered test uses; these intervals describe the pooled proportion and are reported alongside it, not instead of it.
+S6 diagnosis accuracy is reported two ways. They are different quantities and neither replaces the other, so every S6 number below says which it is.
 
-| arm | runs | diagnoses made | correct | proportion | Wilson 95 % CI |
+| | quantity | agents | rules |
+|---|---|---|---|
+| **per-run median** (the preregistered test statistic for H1) | median over runs of each run's own accuracy | **0.8333** | **0.0** |
+| **pooled proportion** (descriptive, with the Wilson interval) | all correct diagnoses / all diagnoses made, over the S6 runs | **0.8224** | **0.0238** |
+
+The two disagree for `rules` and the difference is worth stating out loud: **the per-run median is 0.0, while the pooled proportion is 0.0238** — `rules` named the compound cause correctly in exactly **1 of 42** diagnoses, not in none of them. H1's verdict rests on the per-run median, which is the preregistered statistic.
+
+### Wilson 95 % intervals on the **pooled proportion**
+
+A Wilson interval is defined for a proportion, so it is computed on the pooled per-diagnosis counts, never on the per-run medians.
+
+| arm | runs | diagnoses made | correct | **pooled proportion** | Wilson 95 % CI |
 |---|---|---|---|---|---|
 | `agents` | 10 | 107 | 88 | 0.8224 | [0.7392, 0.8833] |
 | `rules` | 10 | 42 | 1 | 0.0238 | [0.0042, 0.1232] |
@@ -69,10 +88,11 @@ Computed on the **pooled** per-diagnosis counts over the S6 runs of each arm, be
 
 ## Censoring
 
-- Recovery time: **160** of 413 completed runs censored at 200 s.
-- Time to isolate: **155** of 413 completed runs censored at 200 s.
+**Recovery time: 160 of 420 runs censored at 200 s.**
 
-A censored run is stored with an empty metric cell and its flag set to 1. The `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw.
+**Time to isolate: 155 of 420 runs censored at 200 s.**
 
-Censored runs enter the tests at the maximum value of 200 s, as preregistration §3 requires, and are all tied there. The per-run flags are in `raw_results_table.csv`.
+Both counts are out of the 413 runs that completed, of 420 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
+
+The per-run flags are in `raw_results_table.csv`.
 
