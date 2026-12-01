@@ -1,0 +1,1329 @@
+{
+  "run_id": "4x4_grid_S5_agents_local_seed10",
+  "scenario": "S5",
+  "controller": "agents_local",
+  "seed": 10,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 3547,
+    "pdr": 0.8154,
+    "mean_delay_s": 0.0308,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.9341,
+    "pdr_after_fault": 0.762,
+    "recovery_time_s": 35.0,
+    "scenario": "S5",
+    "cause_ground_truth": "grayhole",
+    "controller": "agents_local",
+    "seed": 10,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 0,
+    "decision_points": 12,
+    "actions_applied": 12,
+    "plans_blocked": 0,
+    "validator_rejections": 4,
+    "central_validator_rejections": 4,
+    "unsafe_changes_applied": 0,
+    "local_rejections": 51,
+    "local_rejections_by_check": "duplicate=22|keeps_route=29",
+    "nodes_woken_total": 63,
+    "mean_nodes_woken": 5.25,
+    "local_diagnoses_scored": 63,
+    "local_diagnoses_correct": 0,
+    "local_diagnosis_accuracy": 0.0,
+    "violated_properties": "action_legal|plan_size",
+    "apply_errors": 0,
+    "probe_packets_sent": 900,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "",
+    "diagnoses_made": 12,
+    "abstentions": 0,
+    "diagnoses_correct": 0,
+    "diagnosis_accuracy": 0.0,
+    "false_accusations": 12,
+    "time_to_isolate_s": "",
+    "isolate_censored": 1,
+    "time_to_isolate_local_s": "",
+    "isolate_local_censored": 1,
+    "mesh_partitioned": 1,
+    "false_accusation_blast": 0.75,
+    "llm_calls": 63,
+    "prompt_tokens": 56356,
+    "completion_tokens": 2521,
+    "decision_latency_s": 705.6123,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "4x4_grid_S5_agents_local_seed10",
+    "topology": "4x4_grid",
+    "wall_clock_s": 706.206,
+    "env_recorded_at_utc": "2026-12-01T17:33:20+00:00",
+    "env_machine_label": "laptop",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26300",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "5c9885eb31fe7967c99220ba47b18f395a79b762",
+    "env_git_commit_short": "5c9885e",
+    "env_git_branch": "main",
+    "env_git_dirty": false,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen3b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 215.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7333,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n11",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n12"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "TQ to next hop is high but probes fail",
+            "owner": "n13"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "No probes delivered through n22",
+            "owner": "n21"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n20",
+            "value": null,
+            "reason": "no OGMs, no probes delivered",
+            "owner": "n30"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n31"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n22",
+            "value": null,
+            "reason": "TQ to gateway is high but probes fail",
+            "owner": "n32"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "TQ to next hop is high but probes are failing",
+            "owner": "n33"
+          }
+        ],
+        "affected_nodes": [
+          "n11",
+          "n12",
+          "n20",
+          "n21",
+          "n22",
+          "n23"
+        ],
+        "evidence": "7 node(s) saw their own traffic failing",
+        "llm_calls": 7,
+        "prompt_tokens": 6480,
+        "completion_tokens": 291,
+        "latency_s": 85.5298,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n12",
+            "n13",
+            "n21",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 7,
+          "per_node": [
+            {
+              "node": "n12",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n11)"
+            },
+            {
+              "node": "n13",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n12)"
+            },
+            {
+              "node": "n21",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n22)"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n20)"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n22)"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n23)"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "action_legal"
+        ],
+        "details": [
+          "7 changes requested, at most 2 allowed",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n11",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n12"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "TQ to next hop is high but probes fail",
+          "owner": "n13"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "No probes delivered through n22",
+          "owner": "n21"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n20",
+          "value": null,
+          "reason": "no OGMs, no probes delivered",
+          "owner": "n30"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n31"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n22",
+          "value": null,
+          "reason": "TQ to gateway is high but probes fail",
+          "owner": "n32"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "TQ to next hop is high but probes are failing",
+          "owner": "n33"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 220.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n13",
+            "value": null,
+            "reason": "no OGMs from n13",
+            "owner": "n03"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n23",
+            "value": null,
+            "reason": "Relay failure",
+            "owner": "n13"
+          },
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "no OGMs and probes fail",
+            "owner": "n22"
+          }
+        ],
+        "affected_nodes": [
+          "n13",
+          "n21",
+          "n23"
+        ],
+        "evidence": "8 node(s) saw their own traffic failing",
+        "llm_calls": 8,
+        "prompt_tokens": 7280,
+        "completion_tokens": 320,
+        "latency_s": 92.8585,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n03",
+            "n13",
+            "n21",
+            "n22",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 8,
+          "per_node": [
+            {
+              "node": "n03",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n13)"
+            },
+            {
+              "node": "n13",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n23)"
+            },
+            {
+              "node": "n21",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n22' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n22",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n22' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 4,
+            "keeps_route": 1
+          }
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "plan_size",
+          "action_legal"
+        ],
+        "details": [
+          "3 changes requested, at most 2 allowed",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it",
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n13",
+          "value": null,
+          "reason": "no OGMs from n13",
+          "owner": "n03"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n23",
+          "value": null,
+          "reason": "Relay failure",
+          "owner": "n13"
+        },
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "no OGMs and probes fail",
+          "owner": "n22"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 225.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.52,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "5 node(s) saw their own traffic failing",
+        "llm_calls": 5,
+        "prompt_tokens": 4479,
+        "completion_tokens": 200,
+        "latency_s": 55.8797,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n21",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 5,
+          "per_node": [
+            {
+              "node": "n21",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n22' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 6,
+            "keeps_route": 4
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 230.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.5933,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "4 node(s) saw their own traffic failing",
+        "llm_calls": 4,
+        "prompt_tokens": 3503,
+        "completion_tokens": 160,
+        "latency_s": 42.8487,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 4,
+          "per_node": [
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 7,
+            "keeps_route": 7
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 235.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6533,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "4 node(s) saw their own traffic failing",
+        "llm_calls": 4,
+        "prompt_tokens": 3504,
+        "completion_tokens": 162,
+        "latency_s": 43.3579,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 4,
+          "per_node": [
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 9,
+            "keeps_route": 9
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 240.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6667,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "4 node(s) saw their own traffic failing",
+        "llm_calls": 4,
+        "prompt_tokens": 3503,
+        "completion_tokens": 165,
+        "latency_s": 42.9247,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 4,
+          "per_node": [
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 11,
+            "keeps_route": 11
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 245.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6533,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n21",
+            "value": null,
+            "reason": "no OGMs from n21",
+            "owner": "n20"
+          }
+        ],
+        "affected_nodes": [
+          "n21"
+        ],
+        "evidence": "5 node(s) saw their own traffic failing",
+        "llm_calls": 5,
+        "prompt_tokens": 4417,
+        "completion_tokens": 205,
+        "latency_s": 55.0111,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 5,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n21)"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n33' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 12,
+            "keeps_route": 14
+          }
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "action_legal"
+        ],
+        "details": [
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n21",
+          "value": null,
+          "reason": "no OGMs from n21",
+          "owner": "n20"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 250.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6533,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "5 node(s) saw their own traffic failing",
+        "llm_calls": 5,
+        "prompt_tokens": 4421,
+        "completion_tokens": 195,
+        "latency_s": 54.7433,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 5,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n33' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 14,
+            "keeps_route": 17
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 255.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6733,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "5 node(s) saw their own traffic failing",
+        "llm_calls": 5,
+        "prompt_tokens": 4421,
+        "completion_tokens": 200,
+        "latency_s": 54.4454,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 5,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n33' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 16,
+            "keeps_route": 20
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 260.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6533,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "blacklist_neighbor",
+            "target": "n12",
+            "value": null,
+            "reason": "no OGMs and low TQ",
+            "owner": "n11"
+          }
+        ],
+        "affected_nodes": [
+          "n12"
+        ],
+        "evidence": "7 node(s) saw their own traffic failing",
+        "llm_calls": 7,
+        "prompt_tokens": 6364,
+        "completion_tokens": 270,
+        "latency_s": 79.2676,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n11",
+            "n20",
+            "n21",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 7,
+          "per_node": [
+            {
+              "node": "n11",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "action": "blacklist_neighbor(n12)"
+            },
+            {
+              "node": "n20",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n21' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n21",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n22' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 19,
+            "keeps_route": 23
+          }
+        }
+      },
+      "verdict": {
+        "approved": false,
+        "enforced": false,
+        "violations": [
+          "action_legal"
+        ],
+        "details": [
+          "local blacklist action with nowhere to record it"
+        ],
+        "twin": {
+          "connected": true,
+          "isolated_nodes": [],
+          "nodes_without_route": [],
+          "overhead_factor": 1.0,
+          "horizon_s": 20.0,
+          "samples": 21
+        }
+      },
+      "applied": [
+        {
+          "kind": "blacklist_neighbor",
+          "target": "n12",
+          "value": null,
+          "reason": "no OGMs and low TQ",
+          "owner": "n11"
+        }
+      ],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 265.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6067,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "5 node(s) saw their own traffic failing",
+        "llm_calls": 5,
+        "prompt_tokens": 4481,
+        "completion_tokens": 194,
+        "latency_s": 55.9906,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n21",
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 5,
+          "per_node": [
+            {
+              "node": "n21",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n22' is already in my blacklist",
+              "rejected_check": "duplicate"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 21,
+            "keeps_route": 26
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 270.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.6267,
+      "baseline_pdr": 0.852,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "4 node(s) saw their own traffic failing",
+        "llm_calls": 4,
+        "prompt_tokens": 3503,
+        "completion_tokens": 159,
+        "latency_s": 42.7549,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n30",
+            "n31",
+            "n32",
+            "n33"
+          ],
+          "nodes_woken": 4,
+          "per_node": [
+            {
+              "node": "n30",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n30' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n32",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "blacklisting 'n31' would leave me with no usable next hop",
+              "rejected_check": "keeps_route"
+            },
+            {
+              "node": "n33",
+              "model": "mesh-qwen3b:v1",
+              "cause": "blackhole",
+              "rejected": "'n23' is already in my blacklist",
+              "rejected_check": "duplicate"
+            }
+          ],
+          "rejected_by_check": {
+            "duplicate": 22,
+            "keeps_route": 29
+          }
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}
