@@ -45,7 +45,24 @@ Model `mesh-qwen3b:v1` (Qwen2.5-3B, Q4_K_M, temp 0, seed 42), seeds 1–10.
   A8 measured that S1 and S3 wake a controller in only 2/10 and 3/10 runs, so 4 of the 10
   comparisons were never going to show anything.
 
-**3 ABLATION — H4 supported** (the clearest positive result).
+**3 ABLATION — H4 supported** (the clearest positive result), **and one exploratory
+number that makes it concrete.**
+
+*Refer:* `results/raw/partition_evidence.csv`, recovered from the committed packet logs.
+*State:* **controller-induced mesh partitions — `agents` 0 of 57 runs (Wilson 95 % CI
+[0.000, 0.063]); `agents_no_validator` 34 of 56 = 0.607 (CI [0.476, 0.724])**; every
+non-agent baseline 0 of 60. **The intervals do not overlap.** A run counts only where the
+`fixed` control kept its route in the same cell — `fixed` applies no actions, so it cannot
+split anything, which is A11.1's "a route existed in the unfiltered graph" measured rather
+than assumed. S3's 10 cells are structural in *every* arm and are excluded on that basis.
+*Qualify:* **EXPLORATORY, not confirmatory** — `mesh_partitioned` is a reported measurement
+under A11.1, not a preregistered hypothesis, so no Holm correction and no verdict word. It
+also observes a *consequence* (a node could not reach the gateway when it tried to send),
+so it is a lower bound.
+
+**Why it matters in one sentence:** H4 says the validator prevents unsafe changes; this
+says what one class of unsafe change actually *does* — it disconnects honest nodes from the
+gateway.
 Validator on vs off, S1–S6 pooled, n = 57 vs 56: unsafe changes applied **median 0 vs 32**
 (Holm p = 3.8 × 10⁻¹⁴, A12 = 0.14, large); PDR **0.883 vs 0.813** (Holm p = 0.0012,
 A12 = 0.68, medium). 255 plans blocked. *Qualify:* this measures the validator, not the
