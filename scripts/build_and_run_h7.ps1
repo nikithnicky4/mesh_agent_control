@@ -169,4 +169,20 @@ if (-not $SkipOffline) {
 }
 
 Write-Log '=== H7 build-and-run finished ==='
-Write-Log 'Next: python -m experiments.analyze ; python -m experiments.figures ; python -m experiments.upload_tables'
+
+# The final analysis MUST name every arm directory. A run_id does not name the model, so
+# each arm has its own --out tree, and an arm left off the command line is simply absent
+# from the results -- analyze prints "H6: NOT EVALUATED" or "H7: NOT EVALUATED" rather
+# than failing. Printing the exact command here is the difference between a complete
+# results table and one that quietly drops two hypotheses.
+$armDirs = @('results\raw\runs', 'results\raw\h6-05b', 'results\raw\h6-15b')
+foreach ($arm in $present) { $armDirs += "results\raw\$($arm.Batch)" }
+$armList = $armDirs -join ' '
+
+Write-Log 'Next, in this order -- and note that every arm directory must be named:'
+Write-Log "  python -m experiments.schema_valid --logs logs\llm results\raw\logs\*\llm"
+Write-Log "  python -m experiments.cause_labels"
+Write-Log "  python -m experiments.analyze --runs $armList"
+Write-Log "  python -m experiments.figures --runs $armList"
+Write-Log '  python -m experiments.upload_tables'
+Write-Log '  python -m experiments.final_package'

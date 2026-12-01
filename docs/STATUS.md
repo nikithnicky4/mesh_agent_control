@@ -186,10 +186,28 @@ checked to fail without the fix.
 - **Offline baseline** — the three untuned models over the frozen 300-row subset
   (`offline_subset_v1`, sha `9f521e88…`). Started once H6 finished so it never competed
   for Ollama. Writes `results/analysis/offline_eval.csv`; resumable, keyed on model.
-- **Waiting on you: the four `.gguf` files.** `scripts/build_and_run_h7.ps1` builds the
-  Modelfiles and runs H7 the moment they are there. It refuses to start while any H5/H6
-  runner is alive, and H7's filenames include the model so tuned and untuned 0.5B rows
-  cannot collide.
+- **Waiting on you: the four `.gguf` files.** Drop them on the **Desktop**
+  (`C:\Users\Nicky\Desktop\`) with these exact names, then run the script — nothing else
+  is needed:
+
+  | file | becomes | required |
+  |---|---|---|
+  | `mesh-qwen05b-all-q4km.gguf` | `mesh-qwen05b-tuned:v1` | **yes** |
+  | `mesh-qwen05b-base-q4km.gguf` | `mesh-qwen05b-base:v1` | **yes** (the control) |
+  | `mesh-qwen05b-1000-q4km.gguf` | `mesh-qwen05b-1000:v1` | no (curve) |
+  | `mesh-qwen05b-200-q4km.gguf` | `mesh-qwen05b-200:v1` | no (curve) |
+
+  ```
+  powershell -File scripts\build_and_run_h7.ps1
+  ```
+
+  It refuses to start without **both** required files — without the pipeline-base
+  control, any H7 result can be explained away as a quantiser difference. It also refuses
+  while an H5/H6 runner is alive, H7's run directories are per model so tuned and untuned
+  0.5B rows cannot collide, and when it finishes it **prints the exact final analysis
+  command with every arm directory named** (an arm left off the command line is silently
+  absent from the results rather than an error). Dry-run clean at 23:04; use
+  `-GgufDir <path>` if you put them somewhere else.
 
 ```
 powershell -File scripts\mesh_watchdog.ps1 -Status     # the queue: should be all done
