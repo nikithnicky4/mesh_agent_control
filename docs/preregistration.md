@@ -829,3 +829,117 @@ exists, verified on 2026-12-01 that `results/raw/` and `logs/` contain no row fo
 named here and that `src/` is unchanged since `ff6cb5e`. Decided from the structure of the
 designs and from measurements that judge no hypothesis — not from any observed decentralised
 result. **In force from this commit.**
+
+---
+
+### A12 — 2026-12-01 — evaluation runs may use a second machine, but only through a verification gate
+
+Written and committed on **2026-12-01, 12:10**, **before any H5, H6 or H7 row existed**.
+Verified at the moment of writing: `results/raw/all_runs.csv` holds 413 rows, of which
+**zero** are `agents_local` (`best_static` 70, `fixed` 70, `rules` 70, `single_agent` 70,
+`agents` 67, `agents_no_validator` 66). The only `agents_local` rows anywhere are the three
+pilot runs in `results/raw/pilot-local/`, which are a pilot under §8 and are not part of any
+hypothesis test. This amendment therefore constrains data that does not yet exist.
+
+#### A12.0 A notation clash, resolved here rather than in the paper
+
+**`A12` is now two things in this project**, and both appear on the same pages:
+
+| written | means | where |
+|---|---|---|
+| **amendment A12** | this amendment, the twelfth in §9 | §9 only |
+| **A₁₂** | the Vargha–Delaney effect size, thresholds 0.56 / 0.64 / 0.71 | §5, every results table |
+
+**Convention, in force from here:** the effect size is always written **A₁₂** with a
+subscript, or spelled "Vargha–Delaney A₁₂" on first use in any table; the amendment is
+always written "amendment A12". Nothing about either definition changes. This is flagged in
+`docs/FLAGS.md` because it is a presentation hazard in a spoken exam, not a methodological
+one.
+
+#### A12.1 Why this amendment exists
+
+The pilot of 2026-12-01 measured the cost of the decentralised arm for the first time and it
+is **2.8× the plan's estimate**: **87–98 LLM calls per run**, against the ~31 the plan
+projected from 4.5 woken nodes per round. The cause is a feedback loop the plan did not
+model: a node that blacklists a neighbour breaks its own routes, which makes more nodes see
+their own probes fail, which wakes them. Blacklisting wakes nodes.
+
+At the pilot's measured **12.3 s median per call**, the committed scope (H5's 70 runs plus
+H6's 30) is **roughly 28 h of wall clock on the laptop**. The deadline for complete results
+is end of **Wednesday 02.12**.
+
+**What this amendment does not claim.** It does not claim the laptop cannot finish. It
+fixes, in advance, the only terms on which a second machine would be allowed to produce a
+row — so that the decision is made now, against a written gate, rather than at 03:00 on
+Wednesday against a deadline.
+
+#### A12.2 The gate — both halves must pass, before any row from a second machine is used
+
+A second machine (specifically: a Kaggle GPU session) may produce evaluation rows **only
+if** a verification run on that machine, recorded and committed, shows **both**:
+
+1. **Identical fixed-prompt answers.** For **all four** models — `qwen2.5:0.5b`,
+   `qwen2.5:1.5b`, `qwen2.5:3b`, `mesh-qwen3b:v1` — the answer to the project's fixed
+   verification prompt is **byte-identical** to the laptop's recorded answer in
+   `results/raw/fixed_prompt_reference_laptop.json` (recorded 2026-12-01 02:29, before this
+   amendment).
+2. **Identical weight digests.** For all four models, the SHA-256 of the weight blob Ollama
+   serves, and the manifest id, are identical to the laptop's in
+   `results/raw/model_digests_laptop.json` (recorded 2026-12-01 02:50, before this
+   amendment). Checked by `python -m experiments.model_digests compare`.
+
+Neither half is sufficient alone, and the reason is stated so the choice is not mistaken for
+belt-and-braces caution: a digest match proves the **weights** are the same bytes but says
+nothing about how the runtime decodes them; an answer match is evidence that the **runtime**
+behaves the same but is one sample of one output distribution. Together they close both.
+
+**If either half fails for any one of the four models, everything stays on the laptop.** The
+gate is not re-run with a different prompt, a different model list or a relaxed comparison.
+A failed gate is recorded in `docs/FLAGS.md` with the mismatching values.
+
+#### A12.3 The four conditions that hold whether or not the gate passes
+
+1. **No cell is ever split across machines.** A cell is `(scenario, controller, model,
+   seed-list)`. Whichever machine starts a cell finishes it. If a machine is lost mid-cell,
+   the partial runs are kept as raw data and the cell is **restarted** on one machine, with
+   the restart recorded; partial rows from two machines are never pooled into one cell.
+2. **Every row records its machine.** `env_machine_label`, from `MESH_MACHINE`, defaulting to
+   `laptop`. Added to the environment record in this same commit, with tests. Every row
+   already carries CPU, OS, OS version, RAM and Python version independently, so the label
+   is a convenience and not the only evidence — a Kaggle row is identifiable as Linux on a
+   different CPU even if the label were wrong.
+3. **`decision_latency_s` is never compared across machines.** It is a property of the
+   hardware, not of the controller. It is reported **per machine**, and any statement about
+   latency names the machine it was measured on. No hypothesis in §2, A11 or this amendment
+   is judged on it.
+4. **Cost across arms is calls and tokens per run, not seconds.** `llm_calls`,
+   `prompt_tokens` and `completion_tokens` are machine-independent; H5d is judged on
+   `llm_calls`, exactly as A11 already states. Wall-clock cost is reported as schedule
+   information, labelled with the machine, and never as a comparison between arms.
+
+#### A12.4 Why a second machine cannot change a behavioural result
+
+Verified in the code on 2026-12-01, and the reason this amendment is legitimate rather than a
+shortcut: **simulated time does not advance while an LLM call is in flight.** The controller
+is invoked at a decision point, the call blocks, and the simulation clock resumes where it
+was. A faster or slower machine therefore changes how long the experimenter waits and
+nothing the mesh does. Combined with temperature 0, a fixed seed (42), `num_ctx` 8192 and
+identical quantisation, a row's behavioural content is a function of the model bytes and the
+simulator, both of which the gate pins.
+
+The honest residual: identical bytes and identical settings still do not *guarantee*
+identical sampling on a different accelerator, because floating-point reduction order can
+differ between a CPU and a GPU kernel. That is precisely what half 1 of the gate samples,
+and it is why the gate requires *byte-identical* answers rather than "similar" ones. If GPU
+rows are used, this residual is stated in `docs/threats-to-validity.md` as a construct
+threat, with the gate's recorded output as the evidence against it.
+
+#### A12.5 Scope
+
+This amendment covers **H5, H6, H7 and the exploratory decentralised runs**. It does not
+touch H1–H4: those are finished, reported, and were produced entirely on the laptop at
+commit `ff6cb5e`. It changes no hypothesis, no metric definition, no threshold, no prompt and
+no statistical rule. It governs *where a row may be computed*, and nothing else.
+
+**Status.** In force from this commit. No row from any machine other than the laptop may be
+used in any analysis until the gate's output is committed and shows both halves passing.

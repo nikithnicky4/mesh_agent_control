@@ -28,3 +28,38 @@ def test_project_packages_importable() -> None:
     import agents  # noqa: F401
     import controllers  # noqa: F401
     import meshsim  # noqa: F401
+
+
+def test_machine_label_defaults_to_laptop(monkeypatch) -> None:
+    """An unset MESH_MACHINE must mean "laptop", never an empty or missing label.
+
+    Amendment A12 requires every row to say which machine produced it. The default
+    has to be the machine every row so far came from, so that forgetting the variable
+    cannot turn a laptop row into an unlabelled one.
+    """
+    from experiments.environment import machine_label
+
+    monkeypatch.delenv("MESH_MACHINE", raising=False)
+    assert machine_label() == "laptop"
+    monkeypatch.setenv("MESH_MACHINE", "   ")
+    assert machine_label() == "laptop"
+
+
+def test_machine_label_is_recorded_in_every_row(monkeypatch) -> None:
+    """The label reaches the environment record, which is what lands in each CSV row."""
+    from experiments.environment import environment_record
+
+    monkeypatch.setenv("MESH_MACHINE", "kaggle-t4")
+    record = environment_record(now="2026-12-01T00:00:00+00:00")
+    assert record["machine"]["machine_label"] == "kaggle-t4"
+
+
+def test_machine_label_is_never_the_host_name(monkeypatch) -> None:
+    """The record must not leak the machine or user name (module docstring)."""
+    import platform
+
+    from experiments.environment import environment_record
+
+    monkeypatch.delenv("MESH_MACHINE", raising=False)
+    flat = str(environment_record(now="2026-12-01T00:00:00+00:00"))
+    assert platform.node() not in flat

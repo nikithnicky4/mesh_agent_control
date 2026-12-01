@@ -90,10 +90,19 @@ print(subprocess.run('nvidia-smi --query-gpu=name,memory.total --format=csv',
 Check the output says all four models are present (`qwen2.5:0.5b`, `qwen2.5:1.5b`,
 `qwen2.5:3b`, `mesh-qwen3b:v1`) and that the quantization column reads **Q4_K_M**.
 
-## Step 4 — THE VERIFICATION. Do not skip this. (2 min)
+## Step 4 — THE VERIFICATION. Do not skip this. (3 min)
 
-This is the step that decides whether the GPU data can be used at all. It asks all four
-models one fixed question and compares the answers with what the **laptop** produced.
+This is the step that decides whether the GPU data can be used at all. **Amendment A12
+(preregistration §9) requires both halves below to pass for all four models.** Half 4a asks
+every model one fixed question and compares the answers with the laptop's. Half 4b compares
+the SHA-256 of the weight blob Ollama is actually serving.
+
+Why both, in one sentence each: a **digest** match proves the weights are the same bytes but
+says nothing about how the runtime decodes them; an **answer** match is evidence the runtime
+behaves the same but is one sample of one output distribution. A12 requires both because
+either one alone leaves a real way for the two machines to differ.
+
+### Step 4a — identical answers to the fixed prompt
 
 ```python
 import subprocess, sys
@@ -127,6 +136,61 @@ For reference, the laptop's answers were:
 | `qwen2.5:1.5b` | `Configuration mismatch.` |
 | `qwen2.5:3b` | `Misconfiguration.` |
 | `mesh-qwen3b:v1` | `Misconfiguration.` |
+
+### Step 4b — identical model digests
+
+Same shape, different evidence. This one reads what `ollama show` reports for each model and
+extracts the SHA-256 of the weight blob, so a model that was re-pulled at a different
+revision is caught even if it happens to answer the fixed prompt the same way.
+
+```python
+import subprocess, sys
+out = subprocess.run(
+    [sys.executable, '-m', 'experiments.model_digests', 'capture',
+     '/kaggle/working/gpu_model_digests.json'],
+    capture_output=True, text=True, cwd=REPO)
+print(out.stdout, out.stderr)
+
+cmp = subprocess.run(
+    [sys.executable, '-m', 'experiments.model_digests', 'compare',
+     f'{REPO}/results/raw/model_digests_laptop.json',
+     '/kaggle/working/gpu_model_digests.json'],
+    capture_output=True, text=True, cwd=REPO)
+print(cmp.stdout, cmp.stderr)
+```
+
+**Read the last line.**
+
+- **`ALL FOUR MODELS BYTE-IDENTICAL`** → half 4b passes.
+- **`MISMATCH -- the gate FAILS, stay on the laptop (amendment A12)`** → **stop and tell
+  me**, and paste the table it prints. It
+  names which model differs and in which field. Everything stays on the laptop; A12 forbids
+  re-running the gate with a relaxed comparison.
+
+For reference, the laptop's digests (recorded 2026-12-01 02:50, committed before A12):
+
+| model | manifest id | weight SHA-256 (first 16) |
+|---|---|---|
+| `qwen2.5:0.5b` | `a8b0c5157701` | `c5396e06af294bd1` |
+| `qwen2.5:1.5b` | `65ec06548149` | `183715c435899236` |
+| `qwen2.5:3b` | `357c53fb659c` | `5ee4f07cdb9beadb` |
+| `mesh-qwen3b:v1` | `78ddecdf6a04` | `5ee4f07cdb9beadb` |
+
+`qwen2.5:3b` and `mesh-qwen3b:v1` share a weight digest **on purpose**: the frozen model is
+the same weights with `num_ctx 8192`, `temperature 0` and `seed 42` baked into the Modelfile.
+The digest check also prints those three `PARAMETER` lines, and they must match too — if the
+Modelfile were built differently on the GPU machine, that is where it shows up.
+
+### Step 4c — label the machine, before any run
+
+A12 requires every row to record which machine produced it. One line, and it must come
+**before** step 5:
+
+```python
+os.environ['MESH_MACHINE'] = 'kaggle-t4'   # or whatever nvidia-smi named in step 3
+```
+
+If you forget this, the rows claim to be laptop rows and I would have to throw them away.
 
 ## Step 5 — run the experiments (then leave it alone)
 
@@ -173,27 +237,37 @@ machines, and fold it into the results.
 
 ---
 
-## The decision this guide needs from you
+## The status of this guide — amendment A12 is now committed
 
-Amendment A11 fixes the serving conditions as *"served by Ollama on the same machine"*. A
-GPU is a different machine, so there are exactly two clean options and **both are
-defensible**:
+**Updated 2026-12-01 12:10.** Amendment **A12** is written and committed
+(`docs/preregistration.md` §9), so the decision this section used to ask for has been
+made in the only way it could be made legitimately: **before any H5, H6 or H7 row
+existed**. Verified at the time of writing — zero `agents_local` rows in
+`results/raw/all_runs.csv`.
 
-**Option A — laptop only.** Nothing in the preregistration changes. H5 takes ~21 h and
-finishes before Wednesday with little slack. This is the conservative choice and it needs no
-decision from you at all: it is what I am already doing.
+**What A12 permits.** A Kaggle GPU may produce evaluation rows **only** if the step-4 gate
+passes in both halves — identical fixed-prompt answers **and** identical weight digests, for
+all four models. If either half fails for any one model, everything stays on the laptop and
+the gate is not re-run under relaxed terms.
 
-**Option B — use the GPU.** This needs a new amendment (**A12**), dated and committed
-*before* the H5 runs, recording that the hardware changed and why it cannot affect a
-behavioural result: the code evidence that simulated time does not advance during a call,
-plus the step-4 verification showing the models give identical answers on both machines.
-The one column that genuinely differs is `decision_latency_s`, which is a cost measurement,
-and the paper would say so.
+**What A12 does not do.** It does not move the work to a GPU, and it is not a request for
+you to open Kaggle. **The laptop runs are already going** and the laptop is expected to
+finish; the current estimate is ~15 h for H5 plus H6, which lands overnight before the
+Wednesday deadline. A12 exists so that *if* the laptop falls behind, a second machine is a
+gate to pass rather than a rule to bend at 03:00.
 
-I have **not** written A12 and will not write it on my own initiative, because the
-preregistration is yours and the rule we agreed is that I do not amend it to make my own
-work easier. Tell me "do option B" and I will write A12 before any GPU row is used.
+**So the only thing you might be asked for later** is to run the setup and verification
+cells above, and only if I flag that the laptop will not finish in time. Until such a flag
+appears in `docs/FLAGS.md`, ignore this guide.
 
-**Either way, no single cell is ever split across two machines.** If the GPU produces S4
-seeds 1–10 and the laptop has already produced S4 seed 3, I keep one of them and discard
-the other — I do not blend them — and I record which machine every row came from.
+**The four conditions that hold either way** (A12.3, restated here so this guide is
+self-contained):
+
+1. **No cell is ever split across machines.** If the GPU produces S4 seeds 1–10 and the
+   laptop has already produced S4 seed 3, one of them is kept and the other discarded — they
+   are never blended — and the restart is recorded.
+2. **Every row records its machine**, via `MESH_MACHINE` (step 4c), defaulting to `laptop`.
+3. **`decision_latency_s` is never compared across machines.** It is reported per machine,
+   and no hypothesis is judged on it.
+4. **Cost across arms is calls and tokens per run**, never seconds — `llm_calls`,
+   `prompt_tokens`, `completion_tokens`. That is already how H5d is written in A11.

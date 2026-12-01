@@ -103,9 +103,29 @@ def llm_state() -> dict[str, Any]:
     }
 
 
+#: The label that answers "which machine produced this row", required by amendment
+#: A12 once more than one machine may produce rows. It is a *role*, set by the
+#: ``MESH_MACHINE`` environment variable -- never the host name, which the module
+#: docstring deliberately excludes. The default is the machine every row so far came
+#: from, so an unset variable can never silently mark a run as something it was not.
+MACHINE_LABEL_DEFAULT = "laptop"
+
+
+def machine_label() -> str:
+    """The A12 machine label: ``MESH_MACHINE``, or ``laptop`` if it is unset.
+
+    Blank or whitespace-only counts as unset. A row produced on a second machine that
+    forgot to set the variable therefore claims to be a laptop row -- which is why the
+    A12 gate is a *separate* check against recorded digests and fixed-prompt answers,
+    and does not trust this label on its own.
+    """
+    return (os.environ.get("MESH_MACHINE") or "").strip() or MACHINE_LABEL_DEFAULT
+
+
 def machine_state() -> dict[str, Any]:
     """CPU model, core counts, RAM and OS. No machine or user name (see module docstring)."""
     record: dict[str, Any] = {
+        "machine_label": machine_label(),
         "os": f"{platform.system()} {platform.release()}",
         "os_version": platform.version(),
         "machine": platform.machine(),
