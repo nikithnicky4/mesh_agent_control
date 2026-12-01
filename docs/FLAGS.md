@@ -5,6 +5,59 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 02:55 — FIRST REAL DECENTRALISED RUN: the 3B collapsed to one answer. This is a result, not a bug.
+
+**The run.** S6 (interference + grayhole), seed 1, `mesh-qwen3b:v1`, 87 calls, 12 decision
+points. `results/raw/pilot-local/4x4_grid_S6_agents_local_seed01.csv`.
+
+**What the model did — on all 87 calls, without exception:**
+
+> `{"cause": "blackhole", "action": {"kind": "blacklist_neighbor", "target": ...}}`
+
+Every single call. It never said `healthy`, never `no_action`, never `set_channel`, never
+any other cause or action kind. Only the target varied (29 of 87 were its own next hop,
+58 were some other neighbour). The stated reasons are confabulated: *"no OGMs and dropping
+probes"* about a neighbour whose TQ in the very same prompt is high.
+
+**I checked whether `local_diagnosis_accuracy = 0.0` was my bug. It is not.** The model
+said `blackhole` 87 times; in S6 the oracle never labels anything `blackhole`, because S6
+is interference **+ grayhole**. Pooled oracle labels across four sample times: `healthy`
+31, `interference` 18, `grayhole` 15, `blackhole` **0**. So zero correct is arithmetically
+right. The S4 run now in progress is the real check on the metric, because there the
+oracle *does* say `blackhole` — if accuracy is still 0 there, I will suspect the scoring
+again.
+
+**Per our rule, this is model behaviour and therefore a RESULT.** I have not touched the
+prompt, the thresholds or the metrics, and I will not.
+
+**What it means, stated carefully.** Making the information local did **not** make the
+inference happen. It changed the *failure mode*: the centralised 3B blamed the **endpoint**
+of the failing paths and blacklisted nine victims; the decentralised 3B blames **whichever
+neighbour it is looking at** and tries to blacklist it. Both are credit-assignment
+failures; the local one is just cheaper to be wrong about.
+
+**The uncomfortable corollary, which must go in the paper.** This run *did* isolate the
+attacker — `time_to_isolate_s = 15.0`, not censored, where the centralised arm was censored
+at 200 s in every single S4 and S5 run. **That is not a success.** It hit the attacker
+because it was blacklisting everybody. Reporting "the decentralised arm isolates the
+attacker" without this sentence next to it would be the single most misleading thing we
+could write. The accompanying numbers: **14 false accusations**, `false_accusation_blast`
+**0.875**, `mesh_partitioned` **1**.
+
+**The local validator did a great deal of work.** 72 of 87 proposed actions were refused —
+`duplicate=44` (trying to re-blacklist a neighbour it had already dropped) and
+`keeps_route=28` (the ban would have left the node with no route at all). **Zero** were
+refused for an illegal target, so the 3B always named a legal single node — which the spot
+checks had made me doubt. Without the validator this run would have been a total collapse,
+which is the decentralised echo of H4.
+
+**Two cost numbers for the schedule.** Median latency **13.5 s** per call, as the caching
+entry below predicted. But **7.25 nodes woken per round**, against the 4.5 I measured for
+S6 — because once nodes start blacklisting, routes break and *more* nodes see their own
+probes fail. A feedback loop I had not modelled. 87 calls in one run, not ~31.
+
+---
+
 ## [WARNING] 2026-12-01 02:40 — a zero in the bar charts is invisible, and reads as "no data"
 
 **What happened.** In `fig_diagnosis.png` the `agents` arm has no visible bar for S1, S2,
