@@ -155,6 +155,46 @@ DEFAULT_SCHEMA_VALID = ROOT / "results" / "raw" / "schema_valid.csv"
 #: produced before that metric existed. Also not a run CSV column -- see that module.
 DEFAULT_ISOLATION_LOCAL = ROOT / "results" / "raw" / "isolation_local.csv"
 
+#: Where `experiments.partition_evidence` writes A11.1's `mesh_partitioned` for the
+#: centralised runs, which predate that measurement too.
+DEFAULT_PARTITION = ROOT / "results" / "raw" / "partition_evidence.csv"
+
+
+def apply_partition_evidence(
+    rows: list[dict[str, str]], path: Path = DEFAULT_PARTITION
+) -> int:
+    """Fill in A11.1's ``mesh_partitioned`` for runs produced before it existed.
+
+    A11.1 defines the measurement and says it is "Reported for **both** architectures".
+    The decentralised runner computes it; the centralised runs predate it.
+    ``experiments.partition_evidence`` recovers it from the packet logs -- a packet
+    dropped with ``no_route`` after the fault is a direct observation that a node could
+    not reach the gateway -- and subtracts the cells where the ``fixed`` control is also
+    disconnected, since ``fixed`` applies no actions and so cannot split anything. That
+    subtraction is A11.1's "while a route existed in the unfiltered graph", measured.
+
+    Never overwrites a value the runner measured, and never rewrites a raw CSV.
+    """
+    if not path.exists():
+        return 0
+    sidecar: dict[str, str] = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        for entry in csv.DictReader(handle):
+            run_id = entry.get("run_id") or ""
+            value = entry.get("mesh_partitioned")
+            if run_id and value not in (None, ""):
+                sidecar[run_id] = value
+    filled = 0
+    for row in rows:
+        if (row.get("mesh_partitioned") or "") != "":
+            continue
+        value = sidecar.get(row.get("run_id", ""))
+        if value is None:
+            continue
+        row["mesh_partitioned"] = value
+        filled += 1
+    return filled
+
 
 def apply_isolation_local(
     rows: list[dict[str, str]], path: Path = DEFAULT_ISOLATION_LOCAL
@@ -1593,6 +1633,12 @@ def analyze(
         print(
             f"  filled the local isolation metric for {filled} run(s) produced before "
             f"it existed, from packet evidence (see experiments/isolation_local.py)"
+        )
+    partitions = apply_partition_evidence(loaded)
+    if partitions:
+        print(
+            f"  filled mesh_partitioned for {partitions} run(s) produced before it "
+            f"existed, from packet evidence (see experiments/partition_evidence.py)"
         )
     runs = RunSet(tuple(loaded))
     manifest: list[dict[str, object]] = []

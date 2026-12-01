@@ -5,6 +5,58 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 14:40 — NEW RESULT, from data we already had: without the validator the mesh splits in 34 of 56 runs. With it, never.
+
+**Where this came from.** A11.1 defines `mesh_partitioned` and says it is "reported for
+**both** architectures". The centralised runs predate the measurement, so I recovered it
+the same way as the isolation metric — from the committed packet logs, at **zero compute
+cost**. No run was repeated.
+
+**The observable.** `src/meshsim/traffic.py` drops a packet with `drop_reason="no_route"`
+when "routing has no path to the gateway (e.g. the mesh is split)". Each one after the
+fault is a direct observation that a node could not reach the gateway.
+
+**The correction that makes it A11.1's metric, rather than a raw count.** A11.1 counts a
+partition only when a route **existed in the unfiltered graph** — a split caused by
+*blacklisting*, not by the fault physically removing a node. A raw `no_route` count cannot
+tell those apart, and in **S3 it fires in 10 of 10 runs for every controller, including
+`fixed`**.
+
+`fixed` is the control that separates them: **it applies no actions at all**, so it
+blacklists nothing and filters no routes. Any `no_route` under `fixed` is therefore the
+scenario disconnecting a node. Subtracting those cells is A11.1's "a route existed in the
+unfiltered graph", measured rather than assumed. S3's 10 cells are excluded on exactly that
+basis.
+
+**The result (S3 excluded):**
+
+| arm | runs with a controller-induced partition | Wilson 95 % CI |
+|---|---|---|
+| `agents` (validator **on**) | **0 of 57** | [0.000, 0.063] |
+| `fixed`, `rules`, `best_static`, `single_agent` | 0 of 60 each | — |
+| **`agents_no_validator`** | **34 of 56 = 0.607** | **[0.476, 0.724]** |
+
+**The confidence intervals do not overlap, and not by a little.**
+
+**What it means, stated carefully.** The validator's connectivity check is the only thing
+standing between this agent and a split mesh. H4 already said the validator prevents unsafe
+changes; this says what one specific class of unsafe change actually *does* — it
+disconnects honest nodes from the gateway. It is the most concrete statement we have of
+what the deterministic layer is for.
+
+**Status: EXPLORATORY, and it must be labelled that way.** `mesh_partitioned` is a
+*reported measurement* under A11.1, not a preregistered hypothesis, and this comparison was
+not in H4's family. It is reported descriptively with its Wilson intervals and no Holm
+correction, and the paper must not present it as a confirmatory test.
+
+**The limit, stated.** This observes a *consequence* — a node could not reach the gateway
+when it tried to send — rather than evaluating the routing graph directly. A partition that
+opened and closed entirely between two send attempts would be missed, so it is a **lower
+bound**, which is the conservative direction for the finding above. 6 tests pin the
+structural-vs-induced distinction.
+
+---
+
 ## [DECISION NEEDED] 2026-12-01 14:00 — the offline accuracy check and the teacher rationales are DEFERRED until the batches finish. Tell me if you disagree.
 
 **What is deferred:** step 5b (offline accuracy of untuned 0.5B / 1.5B / 3B on the frozen
