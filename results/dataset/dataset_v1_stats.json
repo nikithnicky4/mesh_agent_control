@@ -1,0 +1,75 @@
+{
+  "file": "dataset_v1.jsonl",
+  "sha256": "862179fd063bf18d2e6ebd10d0df002bd99e872b547f9ff9f1f2671f7cd59926",
+  "rows": 14343,
+  "train": 11748,
+  "test": 2595,
+  "test_share": 0.1809,
+  "generation_seeds": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "test_seeds": [
+    27,
+    28,
+    29,
+    30
+  ],
+  "train_shuffle_seed": 20261201,
+  "train_subset_rule": "The train split is stored in a shuffled order fixed by train_shuffle_seed; each train row carries subset_rank 0..n-1. The data-size curve's 200- and 1000-example subsets are exactly subset_rank < 200 and < 1000. Test rows have subset_rank null and are always used whole.",
+  "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "N0"
+  ],
+  "sample_interval_s": 10.0,
+  "raw_views": 64960,
+  "after_dedup": 29084,
+  "healthy_share_cap": 0.4,
+  "prompt_version": "local_agent.v1",
+  "class_balance": {
+    "healthy": 5737,
+    "interference": 3883,
+    "grayhole": 2853,
+    "blackhole": 1849,
+    "mobility": 21
+  },
+  "oracle_rule_counts": {
+    "healthy": 5737,
+    "i_am_interfered": 3883,
+    "attacker_on_my_route_not_my_neighbour": 3546,
+    "attacker_is_my_next_hop": 1156,
+    "a_neighbour_moved_away": 21
+  },
+  "rows_per_scenario": {
+    "N0": 328,
+    "S1": 1692,
+    "S2": 2933,
+    "S3": 1193,
+    "S4": 2483,
+    "S5": 1977,
+    "S6": 3737
+  }
+}

@@ -37,8 +37,18 @@ search reported as a single test.
 
 ## Step 1 — upload the dataset (2 min)
 
+**First expand the dataset**, because the repo carries it gzipped (1.56 MB instead of
+58.6 MB). In the project folder:
+
+```
+.venv\Scripts\python.exe -m experiments.dataset_unpack
+```
+
+It prints the SHA-256 and **refuses to write** anything that is not the frozen dataset, so
+if it succeeds you are holding the right file. Then:
+
 1. <https://www.kaggle.com/datasets> → **New Dataset**.
-2. Drag in **`results/dataset/dataset_v1.jsonl`** from the repo.
+2. Drag in **`results/dataset/dataset_v1.jsonl`** (the file just expanded, not the `.gz`).
 3. Title it **`mesh-local-dataset`**. Private. **Create**.
 
 ## Step 2 — notebook with a GPU (2 min)

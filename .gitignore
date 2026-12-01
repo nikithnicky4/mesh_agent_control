@@ -58,3 +58,12 @@ docs/session-handoff.md
 logs/*_batch.log
 logs/*_batch.err
 logs/*_batch.pid
+
+# --- The fine-tuning dataset ---
+# dataset_v1.jsonl is 58.6 MB of mostly-repeated system prompt; gzip -9 takes it to 1.6 MB.
+# The ARCHIVE (dataset_v1.jsonl.gz) is committed and is the deliverable; the expanded file
+# is a build product, regenerable with `python -m experiments.dataset_unpack`. Its SHA-256
+# is the dataset's canonical identity and is recorded in DATASHEET.md, so expanding the
+# archive is verifiable rather than trusted. Keeping the expanded copy untracked also stops
+# it from marking a running experiment batch's rows as env_git_dirty.
+results/dataset/dataset_v1.jsonl

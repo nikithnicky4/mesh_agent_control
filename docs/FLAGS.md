@@ -5,6 +5,40 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-01 12:40 — every H5 row names the commit the BATCH started at, not the commit of the moment. That is correct, and it comes with a rule.
+
+**What I found.** `git_state()` in `experiments/environment.py` is `@lru_cache(maxsize=1)`,
+so the commit hash and the dirty flag are read **once per process**. All 70 H5 rows will
+therefore record commit **`5c9885e`**, the commit the batch was launched from, even though
+I have committed four more times since.
+
+**This is the right behaviour, not a bug.** Python imported the simulator and the
+controllers at process start, so `5c9885e` *is* the code that is producing these rows. A row
+that recorded "the commit at the instant the row was written" would name code the run never
+executed. The docstring's reason ("the answer cannot change mid-run") is true per run but
+understates it — the real reason is per *process*, and that is the useful one.
+
+**Verified, so the claim is not just a theory.** Nothing committed after `5c9885e` touches
+the run path: the changes are `docs/`, `tests/test_dataset_split.py`,
+`experiments/build_dataset.py` (the dataset generator, which no run imports) and the runs'
+own output files. `git diff --name-only 5c9885e HEAD` shows no `src/` file and no change to
+`experiments/run.py`.
+
+**The rule this creates, which I am following: while a batch is running I do not touch
+`src/` or `experiments/run.py`.** Not because it would affect the running process — it
+cannot, the modules are already imported — but because if the batch then died and I resumed
+it, the resumed rows would record a *different* commit, and one H5 cell would be split
+across two versions of the code. That is the same defect A12.3 forbids across machines, and
+it deserves the same answer. If a code fix turns out to be necessary mid-batch, I will stop
+the batch, fix, commit, and restart the affected cell from scratch rather than resume into
+new code — and I will flag it here.
+
+**One consequence worth knowing for the paper.** The H5 rows' commit `5c9885e` is *earlier*
+than the commit that holds the LoRA guide and the dataset shuffle rule. That is not a
+contradiction: those came after, and they change nothing a run reads.
+
+---
+
 ## [WARNING] 2026-12-01 12:30 — keep the laptop plugged in and the lid OPEN for the next ~17 h
 
 **What I could do.** Idle sleep and idle hibernation are now **off on AC power**

@@ -1,0 +1,25 @@
+# The 1.5b arm of H6 (and, for 0.5B, the untuned arm of H7).
+#
+#   ollama create mesh-qwen15b:v1 -f Modelfile.qwen15b
+#
+# Why a derived model rather than plain `qwen2.5:1.5b`.
+#
+# Amendment A11.1 fixes the serving settings as identical for EVERY model in EVERY arm:
+# Q4_K_M, num_ctx 8192, temperature 0, seed 42, num_predict 256. The client sends only
+# temperature and max_tokens over the OpenAI-compatible API -- `num_ctx` and `seed` can
+# only come from a Modelfile. Serving bare `qwen2.5:1.5b` would therefore run it at
+# Ollama's default context and with no fixed seed, so H6 would be comparing model size
+# against a context-length and decoding difference at the same time, and could answer
+# neither question.
+#
+# This file does not amend anything: A11.1 already requires these settings. It is how they
+# are actually applied to this arm, in the same way `Modelfile` applies them to the 3B.
+#
+# The weights are unchanged -- this layer adds parameters only, so it costs no extra disk,
+# and `qwen2.5:1.5b`'s recorded weight digest still describes it.
+
+FROM qwen2.5:1.5b
+
+PARAMETER num_ctx 8192
+PARAMETER temperature 0
+PARAMETER seed 42

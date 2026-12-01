@@ -21,7 +21,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+#: The four models amendment A12's gate names. Kept in this exact order and NOT edited,
+#: because `results/raw/model_digests_laptop.json` was recorded from this list before A12
+#: was written and is the reference the gate compares against.
 MODELS = ["qwen2.5:0.5b", "qwen2.5:1.5b", "qwen2.5:3b", "mesh-qwen3b:v1"]
+
+#: The derived models that actually serve H6's 0.5B and 1.5B arms, and H7's untuned arm.
+#: They exist because A11.1 fixes num_ctx 8192 and seed 42 for every arm and those can only
+#: come from a Modelfile (see `Modelfile.qwen05b`). Their weights are their bases', so the
+#: four above already pin the bytes; what these add is a check on the PARAMETER lines.
+#:
+#: Checking them is STRICTER than A12 requires, never looser, which is the only direction a
+#: gate may be moved after an amendment is frozen.
+DERIVED_MODELS = ["mesh-qwen05b:v1", "mesh-qwen15b:v1"]
 _BLOB = re.compile(r"sha256[-:]([0-9a-f]{64})")
 
 
@@ -39,7 +51,7 @@ def _run(args: list[str]) -> str:
     return (done.stdout or "") + (done.stderr or "")
 
 
-def capture(out: Path) -> int:
+def capture(out: Path, models: list[str] | None = None) -> int:
     listing = _run(["ollama", "list"])
     manifest_ids: dict[str, str] = {}
     for line in listing.splitlines():
@@ -48,7 +60,7 @@ def capture(out: Path) -> int:
             manifest_ids[parts[0]] = parts[1]
 
     entries = {}
-    for model in MODELS:
+    for model in (models or MODELS):
         text = _run(["ollama", "show", model, "--modelfile"])
         blobs = _BLOB.findall(text)
         params = sorted(
@@ -100,7 +112,8 @@ def compare(a_path: Path, b_path: Path) -> int:
 
 def main(argv: list[str]) -> int:
     if len(argv) >= 3 and argv[1] == "capture":
-        return capture(Path(argv[2]))
+        extra = "--with-derived" in argv[3:]
+        return capture(Path(argv[2]), models=MODELS + (DERIVED_MODELS if extra else []))
     if len(argv) >= 4 and argv[1] == "compare":
         return compare(Path(argv[2]), Path(argv[3]))
     print(__doc__)
