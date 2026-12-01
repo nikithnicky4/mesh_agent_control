@@ -5,6 +5,85 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-01 13:05 — H6 would have produced ZERO rows, or destroyed H5's. Found before running it, not after.
+
+**The defect.** A run's filename is `{topology}_{scenario}_{controller}_seed{NN}` — it does
+**not** contain the model. H6 and H7 hold the architecture fixed at `agents_local` and vary
+only the model, so the 0.5B, 1.5B and 3B runs of one cell all want the **same filename**.
+
+Because the runner is resumable — "a run whose file already exists is skipped" — launching
+H6 the obvious way would have:
+
+- **skipped all 30 runs**, since H5's 3B rows already occupy those filenames, and reported a
+  clean "30 already present, 0 failed"; or
+- with `--force`, **overwritten H5's 3B rows with 0.5B data.** That is the one outcome in
+  this project that could not be undone from the repository.
+
+**Two more instances of the same root cause, both silent:**
+
+- `load_rows` de-duplicated on `run_id` alone, so loading H5's directory together with H6's
+  arms **discarded every 0.5B and 1.5B row** as a duplicate of the 3B one. H6a would have
+  compared the 3B arm against itself and reported a verdict.
+- The schema-valid join had the same key, so one arm's rate overwrote another's.
+
+**Fixed.** The de-duplication key is now `(run_id, model)`; the analysis accepts several run
+directories; each H6 arm runs into its own `--out`, which the runner already isolates for
+logs, manifest and combined CSV. Two tripwire tests assert both halves — including one that
+asserts the arms really do share a run_id, so the test cannot pass for the wrong reason.
+
+**How it was found.** Not by inspection. A test for H6's verdict rule failed with
+"median 0.301 vs median 0.301" — two arms that should have differed were identical. The
+fixture was wrong *because the real code was wrong in the same way*.
+
+**Nothing in the preregistration changes.** Which directory a row is written to is not a
+hypothesis, a metric or a threshold. H5's data is intact and untouched.
+
+---
+
+## [WARNING] 2026-12-01 13:00 — the schema-valid answer rate was never recorded. H6 and H7 are judged on it.
+
+**What A11.1 requires.** The schema-valid answer rate is one of two new run-level
+measurements, and **H6a, H6b, H6c and H7a** — the headline tests of two hypotheses — are
+judged on it.
+
+**It is not a column in the run CSVs.** The runner records `malformed_answers`, which counts
+something narrower than A11.1's four clauses (parses as JSON, legal cause, legal action
+kind, exactly one existing node id as target). Found while writing the H5–H7 analysis, with
+the H5 batch already running.
+
+**Why I did not simply add the column.** A11.3 states that H6's 3B arm is **read out of the
+H5 batch rather than re-run**. A column added now would exist for the 0.5B and 1.5B arms and
+be missing for the 3B arm — so H6a and H6b, which both need 3B values, could not be computed
+at all without re-running 70 runs there is no time for. It would also have meant editing
+`src/` with a batch in flight.
+
+**What I did instead.** `experiments/schema_valid.py` scores the rate from the prompt logs,
+which already hold every answer verbatim. This is also the strongest form of A11.1's own
+requirement that *every arm extract JSON with the same function*: one scorer over every
+arm's logs, after the fact.
+
+**Validated against a known answer.** It reproduces the pilot's 198/198 schema-valid
+independently of the pilot's own accounting. The legal cause and action sets are read out of
+the prompt the models were actually given, and a test asserts each one still appears in that
+prompt file, so the sets cannot drift away from it.
+
+**One bug it caught in itself.** The first run pooled in **1 032 mock-backend answers** from
+the old mock pilot, which still sits in `logs/llm/`. The mock emits a canned well-formed
+answer, so those were 1 032 guaranteed-valid answers inflating the rate for free, towards
+exactly the number the hypothesis wants. Found because the tool prints a per-model breakdown
+rather than only the pooled figure; mock records are now excluded by default, and the
+exclusion is counted and printed rather than silent.
+
+**One judgement call, stated rather than buried.** A11.1 says the target must be "a
+currently-existing node id". I score that against the mesh's whole 16-node address space,
+not against which nodes were alive at that instant: a failed node still *has* an id, and
+refusing to act on a dead one is the validator's job (counted in `local_rejections`), not a
+question of whether the answer was well formed. Scoring it the other way would make the rate
+depend on the scenario, which would defeat its purpose in H6, where the point is to compare
+models. If you disagree, say so — it is a one-line change and no data would need re-running.
+
+---
+
 ## [INFO] 2026-12-01 12:40 — every H5 row names the commit the BATCH started at, not the commit of the moment. That is correct, and it comes with a rule.
 
 **What I found.** `git_state()` in `experiments/environment.py` is `@lru_cache(maxsize=1)`,

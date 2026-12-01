@@ -67,3 +67,5 @@ logs/*_batch.pid
 # archive is verifiable rather than trusted. Keeping the expanded copy untracked also stops
 # it from marking a running experiment batch's rows as env_git_dirty.
 results/dataset/dataset_v1.jsonl
+logs/h6_chain.log
+logs/h6_chain.pid
