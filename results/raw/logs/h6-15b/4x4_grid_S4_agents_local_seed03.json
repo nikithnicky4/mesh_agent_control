@@ -1,0 +1,743 @@
+{
+  "run_id": "4x4_grid_S4_agents_local_seed03",
+  "scenario": "S4",
+  "controller": "agents_local",
+  "seed": 3,
+  "row": {
+    "packets_sent": 4350,
+    "packets_delivered": 3347,
+    "pdr": 0.7694,
+    "mean_delay_s": 0.0322,
+    "ogm_transmissions": 4800,
+    "control_overhead_bytes": 249600,
+    "overhead_ratio": 0.1008,
+    "pdr_before_fault": 0.9378,
+    "pdr_after_fault": 0.6937,
+    "recovery_time_s": "",
+    "scenario": "S4",
+    "cause_ground_truth": "blackhole",
+    "controller": "agents_local",
+    "seed": 3,
+    "nodes": 16,
+    "duration_s": 300.0,
+    "fault_time_s": 100.0,
+    "recovery_censored": 1,
+    "decision_points": 12,
+    "actions_applied": 0,
+    "plans_blocked": 0,
+    "validator_rejections": 0,
+    "central_validator_rejections": 0,
+    "unsafe_changes_applied": 0,
+    "local_rejections": 0,
+    "local_rejections_by_check": "",
+    "nodes_woken_total": 26,
+    "mean_nodes_woken": 2.17,
+    "local_diagnoses_scored": 26,
+    "local_diagnoses_correct": 13,
+    "local_diagnosis_accuracy": 0.5,
+    "violated_properties": "",
+    "apply_errors": 0,
+    "probe_packets_sent": 900,
+    "overhead_factor_end": 1.0,
+    "blacklisted": "",
+    "diagnoses_made": 12,
+    "abstentions": 0,
+    "diagnoses_correct": 9,
+    "diagnosis_accuracy": 0.75,
+    "false_accusations": 0,
+    "time_to_isolate_s": "",
+    "isolate_censored": 1,
+    "time_to_isolate_local_s": "",
+    "isolate_local_censored": 1,
+    "mesh_partitioned": 0,
+    "false_accusation_blast": 0.0,
+    "llm_calls": 26,
+    "prompt_tokens": 23275,
+    "completion_tokens": 1037,
+    "decision_latency_s": 150.6069,
+    "planner_retries": 0,
+    "malformed_answers": 0,
+    "validator_enforced": 0,
+    "run_id": "4x4_grid_S4_agents_local_seed03",
+    "topology": "4x4_grid",
+    "wall_clock_s": 151.117,
+    "env_recorded_at_utc": "2026-12-01T20:58:27+00:00",
+    "env_machine_label": "laptop",
+    "env_os": "Windows 11",
+    "env_os_version": "10.0.26300",
+    "env_machine": "AMD64",
+    "env_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "env_cpu_count_logical": 12,
+    "env_python": "3.14.4",
+    "env_python_implementation": "CPython",
+    "env_cpu_count_physical": 10,
+    "env_ram_total_gb": 15.7,
+    "env_git_commit": "fd3481333aca9ea008f1f33289decd27fecce2dd",
+    "env_git_commit_short": "fd34813",
+    "env_git_branch": "main",
+    "env_git_dirty": true,
+    "env_llm_provider_host": "localhost:11434",
+    "env_llm_model": "mesh-qwen15b:v1",
+    "env_llm_api_key_present": true,
+    "env_pkg_networkx": "3.7",
+    "env_pkg_simpy": "4.1.2",
+    "env_pkg_numpy": "2.5.4",
+    "env_pkg_pandas": "3.1.1",
+    "env_pkg_matplotlib": "3.11.2",
+    "env_pkg_scipy": "1.18.1",
+    "env_pkg_openai": "3.49.0",
+    "env_pkg_psutil": "7.2.2"
+  },
+  "decisions": [
+    {
+      "time_s": 110.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7467,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "healthy",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "3 node(s) saw their own traffic failing",
+        "llm_calls": 3,
+        "prompt_tokens": 2708,
+        "completion_tokens": 99,
+        "latency_s": 17.7977,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30",
+            "n31"
+          ],
+          "nodes_woken": 3,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 115.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.72,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "3 node(s) saw their own traffic failing",
+        "llm_calls": 3,
+        "prompt_tokens": 2710,
+        "completion_tokens": 142,
+        "latency_s": 18.3731,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30",
+            "n31"
+          ],
+          "nodes_woken": 3,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            },
+            {
+              "node": "n31",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 120.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.7533,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 81,
+        "latency_s": 11.4133,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 125.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8133,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 123,
+        "latency_s": 13.3856,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 130.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8267,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "healthy",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 38,
+        "latency_s": 9.5166,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 135.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8267,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 124,
+        "latency_s": 13.3788,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 140.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8133,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "healthy",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 38,
+        "latency_s": 9.7618,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 145.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8067,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 81,
+        "latency_s": 11.4643,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 150.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8067,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 81,
+        "latency_s": 11.3545,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 155.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1784,
+        "completion_tokens": 81,
+        "latency_s": 11.4103,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 160.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.82,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1802,
+        "completion_tokens": 69,
+        "latency_s": 11.2489,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    },
+    {
+      "time_s": 165.0,
+      "phase": "round",
+      "anomaly": true,
+      "recent_pdr": 0.8067,
+      "baseline_pdr": 0.9269,
+      "decision": {
+        "cause": "blackhole",
+        "actions": [
+          {
+            "kind": "no_action",
+            "target": "*",
+            "value": null,
+            "reason": "nothing to do"
+          }
+        ],
+        "affected_nodes": [],
+        "evidence": "2 node(s) saw their own traffic failing",
+        "llm_calls": 2,
+        "prompt_tokens": 1783,
+        "completion_tokens": 80,
+        "latency_s": 11.5019,
+        "retries": 0,
+        "malformed_answers": 0,
+        "notes": {
+          "prompt_version": "local_agent.v1",
+          "woken": [
+            "n20",
+            "n30"
+          ],
+          "nodes_woken": 2,
+          "per_node": [
+            {
+              "node": "n20",
+              "model": "mesh-qwen15b:v1",
+              "cause": "blackhole",
+              "action": "no_action"
+            },
+            {
+              "node": "n30",
+              "model": "mesh-qwen15b:v1",
+              "cause": "healthy",
+              "invalid_kind": ""
+            }
+          ],
+          "rejected_by_check": {}
+        }
+      },
+      "verdict": null,
+      "applied": [],
+      "blocked": [],
+      "errors": []
+    }
+  ]
+}

@@ -78,3 +78,4 @@ docs/mesh-agent-control-code.zip
 logs/watchdog.log
 logs/watchdog.lock
 logs/matrix_complete.marker
+logs/*_batch.log.err
