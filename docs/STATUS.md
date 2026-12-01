@@ -150,16 +150,24 @@ measured pace (11.3 min/run), not from the plan.
 
 | when | what | who | gate |
 |---|---|---|---|
-| now → **~01:15 Wed** | **H5**, 70 runs at 3B | automatic | — |
-| ~01:15 → **~05:30 Wed** | **H6**, 0.5B then 1.5B, 15 runs each | automatic (`run_h6_after_h5.ps1`) | H5 done; each arm committed before the next starts |
-| **~05:30 Wed** | analysis, figures, tables rebuilt; **H5 and H6 verdicts read** | me | both batches complete |
-| ~05:30 → ~09:00 Wed | **offline baseline**, 3 untuned models × the frozen 300 rows | me | H6 done, so Ollama is free |
-| Wed daytime | **results package v1**: raw table, H1–H7 summary, 7 figures, cheat sheet trimmed to one page | me | — |
-| **end of Wed 02.12** | **DEADLINE — complete results, centralised + decentralised** | — | ✅ on schedule |
+| now → **~20:30 Tue** | **H5**, 70 runs at 3B | automatic | — |
+| ~20:30 → **~00:30 Wed** | **H6**, 0.5B then 1.5B, 15 runs each | automatic (`run_h6_after_h5.ps1`) | H5 done; each arm committed before the next starts |
+| **~00:30 Wed** | analysis, figures, tables rebuilt; **H5 and H6 verdicts read** | me | both batches complete |
+| → ~04:00 Wed | **offline baseline**, 3 untuned models × the frozen 300 rows | me | H6 done, so Ollama is free |
+| Wed daytime | **results package**: `python -m experiments.final_package` — one command | me | — |
+| **end of Wed 02.12** | **DEADLINE — complete results, centralised + decentralised** | — | ✅ ahead of schedule |
 | any time from now | **LoRA training on Kaggle** (~1 h unattended) | **Nikith** | dataset frozen ✅ |
 | when the `.gguf` files land | H7: build → 2×15 runs → offline eval, one command | me | `build_and_run_h7.ps1` refuses while H5/H6 run |
 | 09.12 | **Results & Discussion in class** | Nikith | cheat sheet ready |
-| 16.12 | **figures due** — final package, tag `upload-final`, zip | me | — |
+| 16.12 | **figures due** — `git tag upload-final`, zip | me | — |
+
+**Pace is better than projected:** 7.2 min/run measured over 24 runs, against the 11.3 I
+estimated from the pilot. H5 lands this evening rather than after midnight.
+
+**H6's two models are verified, not assumed.** I sent one real local-agent prompt through
+`mesh-qwen05b:v1` and `mesh-qwen15b:v1` end to end: both answered, both schema-valid, both
+parsed. So the derived Modelfiles, the serving settings and the prompt path all work — the
+overnight run will not discover a broken model at 00:30.
 
 **The one thing that is not automatic:** the LoRA training. Everything else fires on its
 own, including the H5→H6 handoff at 01:15 when nobody is awake.
