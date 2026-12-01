@@ -149,10 +149,20 @@ def _legend(figure, controllers: Sequence[str], *, ncol: int | None = None) -> N
 
 
 def _save(figure, path: Path) -> Path:
+    """Write the figure as PNG **and** PDF.
+
+    The PNG is for the screen and for a quick look; the PDF is the one that goes into
+    the paper, because it is vector and survives being scaled on a projector or a
+    printed page without the axis labels turning to mush. Both carry the same
+    greyscale provisions (every series owns a line style, a marker and a hatch), so
+    either one can be printed without colour.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    pdf_path = path.with_suffix(".pdf")
+    figure.savefig(pdf_path, bbox_inches="tight", facecolor=SURFACE)
     plt.close(figure)
-    print(f"  wrote {path}")
+    print(f"  wrote {path} and {pdf_path.name}")
     return path
 
 

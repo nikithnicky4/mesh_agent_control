@@ -5,6 +5,74 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-01 02:40 — a zero in the bar charts is invisible, and reads as "no data"
+
+**What happened.** In `fig_diagnosis.png` the `agents` arm has no visible bar for S1, S2,
+S3 or S5. I checked whether that was missing data. It is not — those are **real zeros**:
+
+| scenario | n | median diagnosis accuracy (`agents`) |
+|---|---|---|
+| S1 | 10 | **0.0** |
+| S2 | 10 | **0.0** |
+| S3 | 10 | **0.0** |
+| S4 | 9 | 0.5 |
+| S5 | 8 | **0.0** |
+| S6 | 10 | 0.8333 |
+
+So the figure is *accurate* but misleading: a zero-height bar looks identical to a cell
+with no runs in it, and a reader would reasonably conclude the data is missing rather than
+that the agents scored zero. This is the same class of defect as the one already fixed for
+the boxplots, where a fully-censored arm drew as an invisible box.
+
+**What I will do.** Fix it when I rebuild the figures with the decentralised data: a zero
+gets a visible stub and an explicit `0.00` label at the baseline, so "scored zero" and
+"no runs" look different. It is a rendering fix only — no number, definition or datum
+changes.
+
+**Also still to do on the figures:** the brief asks for spread on every figure. The
+boxplots have it; the bar charts (`fig_diagnosis`, `fig_validator`) show medians and totals
+with no range. I will add range bars in the same rebuild.
+
+**Done already:** every figure now also writes a **PDF** next to the PNG (vector, for the
+paper and the projector), and greyscale survival was already designed in — each series owns
+a line style, a marker and a hatch, not just a colour.
+
+---
+
+## [INFO] 2026-12-01 02:32 — the real runs are ~2.6x faster than I estimated, and my estimate was wrong for a findable reason
+
+**What happened.** 13 minutes into the pilot, the first run's prompt log shows **median
+latency 13.1 s per call** (min 10.5, max 30.7). I had estimated **34.3 s**. The runs are
+much cheaper than the plan says.
+
+**Why my estimate was too high — my mistake, not a lucky break.** In the real arm the
+**system prompt is identical for every node**: `local_agent.v1.md` puts the generic
+instructions in `## SYSTEM` and only the user message says *"You are node n11"*. Ollama
+caches a shared prompt prefix, so from the second call onward most of the prompt
+evaluation is skipped — and prompt evaluation was 66–78 % of a call.
+
+My standalone harness (`experiments/measure_local_calls.py`) built the system prompt with
+the node id **inside it**, so every call had a different prefix and nothing was ever
+cached. That harness was written to defeat caching on purpose — the 24.11 measurement had
+been ruined by a cached prompt — and I over-corrected into measuring a case the real code
+does not produce.
+
+**Consequence for the schedule.** H5 drops from ~21 h towards **~8 h**, pending the exact
+calls-per-run the pilot is about to give. The GPU decision below matters less than it did
+an hour ago, though it is still the difference between one overnight run and three.
+
+**Is it scientifically a problem? No.** Caching changes *how long a call takes*, not *what
+it answers*: temperature is 0, and an identical prompt yields an identical response. It
+touches only `decision_latency_s`, which is a cost column. It is also the honest real-world
+cost of this design — a node reusing one system prompt is what deployment would look like.
+
+**What I will do.** Report the pilot's measured per-call and per-run cost as the real
+figure, keep the 34.3 s standalone number in the record as what an uncached call costs, and
+state the difference plainly in the plan rather than quietly replacing one number with the
+other. Both are true of different things.
+
+---
+
 ## [DECISION NEEDED] 2026-12-01 02:45 — using a GPU needs an amendment, and I will not write it myself
 
 **What happened.** While preparing the GPU runner I re-read what A11 actually froze.
