@@ -64,26 +64,40 @@ WEAK_SCENARIOS: frozenset[str] = frozenset({"S1", "S3"})
 # --------------------------------------------------------------------------- loading
 
 
-def load_rows(path: Path) -> list[dict[str, str]]:
-    """Every run row under ``path``: one combined CSV, or a directory of per-run CSVs.
+def load_rows(*paths: Path) -> list[dict[str, str]]:
+    """Every run row under each ``path``: a combined CSV, or a directory of per-run CSVs.
 
     Sub-directories are searched too, so a batch directory with its own ``runs/``
-    folder loads as one set. Rows are de-duplicated on ``run_id``, because a resumable
-    matrix writes both per-run CSVs and a combined one and loading a batch directory
-    would otherwise count every run twice.
+    folder loads as one set. Rows are de-duplicated because a resumable matrix writes
+    both per-run CSVs and a combined one, and loading a batch directory would otherwise
+    count every run twice.
+
+    **The de-duplication key is (run_id, model), not run_id alone, and that is load
+    bearing.** ``RunSpec.run_id`` is ``{topology}_{scenario}_{controller}_seed{NN}`` --
+    it does **not** name the model. H6 and H7 hold the architecture fixed and vary the
+    model, so the 0.5B, 1.5B and 3B runs of one cell all share a single run_id. Keyed on
+    run_id alone, loading H5's directory together with H6's arms silently **discarded**
+    every 0.5B and 1.5B row as a duplicate of the 3B one, and H6 would have been computed
+    from one arm against itself.
+
+    Several paths are accepted for the same reason: each model arm has to be run into its
+    own ``--out`` directory, because the runner skips a cell whose CSV already exists and
+    H5's 3B rows already occupy those filenames.
     """
-    if path.is_file():
-        files = [path]
-    else:
-        files = sorted(p for p in path.rglob("*.csv") if p.is_file())
-    rows: dict[str, dict[str, str]] = {}
+    files: list[Path] = []
+    for path in paths:
+        if path.is_file():
+            files.append(path)
+        else:
+            files.extend(sorted(p for p in path.rglob("*.csv") if p.is_file()))
+    rows: dict[tuple[str, str], dict[str, str]] = {}
     for file in files:
         with file.open(encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle):
                 run_id = row.get("run_id", "")
                 if not run_id:
                     continue
-                rows.setdefault(run_id, row)
+                rows.setdefault((run_id, row.get("env_llm_model", "")), row)
     return list(rows.values())
 
 
@@ -131,6 +145,11 @@ def is_censored(row: dict[str, str], metric: str) -> bool:
     if flag is None:
         return False
     return (_float(row.get(flag)) or 0.0) > 0.0
+
+
+#: Where `experiments.schema_valid` writes the A11.1 schema-valid rates that H6 and
+#: H7 are judged on. Not a run CSV column -- see that module for why.
+DEFAULT_SCHEMA_VALID = ROOT / "results" / "raw" / "schema_valid.csv"
 
 
 #: ``{topology}_{scenario}_{controller}_seed{NN}``, the id every run is written under.
@@ -246,8 +265,8 @@ class RunSet:
     rows: tuple[dict[str, str], ...]
 
     @classmethod
-    def from_path(cls, path: Path) -> "RunSet":
-        return cls(tuple(load_rows(path)))
+    def from_path(cls, *paths: Path) -> "RunSet":
+        return cls(tuple(load_rows(*paths)))
 
     def select(
         self,
@@ -256,8 +275,16 @@ class RunSet:
         scenario: str | None = None,
         topology: str | None = None,
         scenarios: Sequence[str] | None = None,
+        model: str | None = None,
+        seeds: Sequence[int] | None = None,
     ) -> list[dict[str, str]]:
-        """Rows matching every filter given, ordered by seed so tables are stable."""
+        """Rows matching every filter given, ordered by seed so tables are stable.
+
+        ``model`` and ``seeds`` exist for amendment A11's H6 and H7, which hold the
+        architecture fixed and vary the **model**, over a reduced matrix of seeds 1-5.
+        H1-H4 pass neither and are unaffected.
+        """
+        seed_set = {int(x) for x in seeds} if seeds is not None else None
         out = []
         for row in self.rows:
             if controller is not None and row.get("controller") != controller:
@@ -267,6 +294,10 @@ class RunSet:
             if scenarios is not None and row.get("scenario") not in scenarios:
                 continue
             if topology is not None and row.get("topology") != topology:
+                continue
+            if model is not None and row.get("env_llm_model") != model:
+                continue
+            if seed_set is not None and int(row.get("seed", 0) or 0) not in seed_set:
                 continue
             out.append(row)
         return sorted(out, key=lambda r: int(r.get("seed", 0) or 0))
@@ -279,6 +310,8 @@ class RunSet:
         scenario: str | None = None,
         topology: str | None = None,
         scenarios: Sequence[str] | None = None,
+        model: str | None = None,
+        seeds: Sequence[int] | None = None,
     ) -> list[float]:
         return numbers(
             self.select(
@@ -286,6 +319,8 @@ class RunSet:
                 scenario=scenario,
                 topology=topology,
                 scenarios=scenarios,
+                model=model,
+                seeds=seeds,
             ),
             metric,
         )
@@ -586,12 +621,539 @@ def hypothesis_h4(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> Hypothesis:
     return hypothesis
 
 
-def all_hypotheses(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> list[Hypothesis]:
+# ------------------------------------------------- H5, H6 and H7 (amendment A11)
+
+#: H5a and H5b are scenario-by-scenario; A11 fixes which scenarios each covers.
+H5A_SCENARIOS: tuple[str, ...] = ("S4", "S5")
+H5B_SCENARIOS: tuple[str, ...] = ("S1", "S2", "S3", "S4", "S5")
+
+#: A11.3's reduced matrix for H6 and H7: the three scenarios amendment A8 measured as
+#: reliably waking a controller, over seeds 1-5. S1 wakes one in 2 of 10 runs and S3 in
+#: 3 of 10, so a model-size comparison run on them would measure nothing.
+REDUCED_SCENARIOS: tuple[str, ...] = ("S2", "S4", "S6")
+REDUCED_SEEDS: tuple[int, ...] = (1, 2, 3, 4, 5)
+
+#: The model ids that serve A11's three size arms. The 0.5B and 1.5B are served through
+#: derived Modelfiles because A11.1 fixes num_ctx 8192 and seed 42 for every arm and the
+#: client sends only temperature and max_tokens over the API -- see `Modelfile.qwen05b`.
+MODEL_3B = "mesh-qwen3b:v1"
+MODEL_15B = "mesh-qwen15b:v1"
+MODEL_05B = "mesh-qwen05b:v1"
+
+#: H7's tuned arm, built from the LoRA export with the same serving settings.
+MODEL_05B_TUNED = "mesh-qwen05b-tuned:v1"
+
+
+def _incomplete(
+    hypothesis: Hypothesis, expected: int, *, what: str = "tests"
+) -> bool:
+    """True, with a note, when the family is smaller than the preregistration fixes.
+
+    **This guard is not pedantry.** A11 refutes H5b "if fewer than 3 of the 5 comparisons
+    have the median in the predicted direction", and that sentence presupposes five
+    comparisons. Applied to a family of one -- which is what exists while the batch is
+    still running -- the same arithmetic returns *refuted* from a single scenario. A
+    half-finished batch would then print a refutation of a preregistered hypothesis, and
+    that is exactly the kind of number that escapes into a paper.
+
+    So a verdict is withheld until the family is the size A11 specifies, and the reason is
+    printed instead of a word that looks like a result.
+    """
+    have = len(hypothesis.family)
+    if have >= expected:
+        return False
+    hypothesis.overall = "not evaluated"
+    hypothesis.notes.append(
+        f"INCOMPLETE: {have} of {expected} {what} available, so the preregistered verdict "
+        f"rule is not applied. Any verdict from a partial family would be an artefact of "
+        f"which runs have finished, not a result."
+    )
+    return True
+
+
+def _pooled_cells_complete(
+    hypothesis: Hypothesis,
+    runs: RunSet,
+    *,
+    controller: str,
+    scenarios: Sequence[str],
+    topology: str,
+    seeds: Sequence[int] | None = None,
+) -> bool:
+    """Whether every scenario of a POOLED comparison has at least one run.
+
+    A pooled median over three finished scenarios out of six is not an estimate of the
+    pooled median; it is the median of whichever scenarios happened to run first, and the
+    run order is shuffled. Reported as incomplete rather than as a number.
+    """
+    missing = [
+        scenario
+        for scenario in scenarios
+        if not runs.select(
+            controller=controller, scenario=scenario, topology=topology, seeds=seeds
+        )
+    ]
+    if not missing:
+        return True
+    hypothesis.overall = "not evaluated"
+    hypothesis.notes.append(
+        f"INCOMPLETE: no {controller} runs yet for {', '.join(missing)}, so the pooled "
+        f"median would be the median of whichever scenarios finished first. The run order "
+        f"is shuffled, so that is an artefact of scheduling, not a result."
+    )
+    return False
+
+
+def hypothesis_h5(runs: RunSet, topology: str = PRIMARY_TOPOLOGY) -> list[Hypothesis]:
+    """H5: the decentralised arm against the centralised one, model held at 3B.
+
+    Returns **five** objects: H5a-H5d, each with its own Holm family exactly as A11
+    specifies (2, 5, 1, 1 tests), and an H5 overall verdict that combines them.
+
+    Separate families are not a stylistic choice. A11 says "Holm is applied within each
+    family: H5a = 2 tests, H5b = 5 tests, H5c = 1, H5d = 1". Pooling all nine into one
+    family would apply a 9-way correction where the preregistration applies a 2-way one,
+    which would make H5a harder to support than the frozen rule allows -- conservative in
+    direction but still not the preregistered test.
+    """
+    local, central = "agents_local", "agents"
+    out: list[Hypothesis] = []
+
+    # ---- H5a: time to isolate the attacker, S4 and S5, LOCAL definition for both arms
+    h5a = Hypothesis(
+        id="H5a",
+        question=(
+            "agents_local vs agents, S4 and S5: time to isolate the attacker, scored on "
+            "the LOCAL definition for both arms (local lower)"
+        ),
+        metric="time_to_isolate_local_s",
+        rule="family of 2 tests, Holm within the family; both must hold for 'supported'",
+    )
+    h5a.notes.append(
+        "A11: the local definition is the time until NO honest node routes data through "
+        "the attacker, censored at run_end - fault_time. It is the stricter of the two: "
+        "the centralised definition scores the moment one blacklist lands, the local one "
+        "requires the attacker actually out of the traffic. Both arms are scored under "
+        "both definitions and both are reported; H5a is judged on the local one."
+    )
+    family: list[Comparison] = []
+    for scenario in H5A_SCENARIOS:
+        a = runs.values(
+            "time_to_isolate_local_s", controller=local, scenario=scenario, topology=topology
+        )
+        b = runs.values(
+            "time_to_isolate_local_s", controller=central, scenario=scenario, topology=topology
+        )
+        note = _missing(f"H5a {scenario}", a, b)
+        if note:
+            h5a.notes.append(note)
+            continue
+        family.append(
+            compare(f"time to isolate (local def.), {scenario}", a, b, lower_is_better=True)
+        )
+    if family:
+        h5a.family = holm(family)
+        if not _incomplete(h5a, len(H5A_SCENARIOS), what="scenarios (S4, S5)"):
+            if h5a.counts["supported"] == len(h5a.family):
+                h5a.overall = "supported"
+            elif any(not c.favours_prediction for c in h5a.family):
+                h5a.overall = "refuted"
+            else:
+                h5a.overall = "not supported"
+    out.append(h5a)
+
+    # ---- H5b: recovery time, S1-S5, five tests
+    h5b = Hypothesis(
+        id="H5b",
+        question="agents_local vs agents, S1-S5: recovery time (local lower)",
+        metric="recovery_time_s",
+        rule=(
+            "family of 5 tests, Holm within the family; A11 refutes H5b only if fewer "
+            "than 3 of the 5 medians are in the predicted direction. Reported "
+            "individually and does NOT enter the H5 overall verdict (amendment A8: S1 "
+            "and S3 barely wake a controller)"
+        ),
+    )
+    family = []
+    for scenario in H5B_SCENARIOS:
+        a = runs.values("recovery_time_s", controller=local, scenario=scenario, topology=topology)
+        b = runs.values(
+            "recovery_time_s", controller=central, scenario=scenario, topology=topology
+        )
+        note = _missing(f"H5b {scenario}", a, b)
+        if note:
+            h5b.notes.append(note)
+            continue
+        family.append(compare(f"recovery time, {scenario}", a, b, lower_is_better=True))
+    if family:
+        h5b.family = holm(family)
+        in_direction = sum(1 for c in h5b.family if c.favours_prediction)
+        h5b.notes.append(
+            f"medians in the predicted direction: {in_direction} of {len(h5b.family)} "
+            f"(A11 refutes H5b below 3 of 5)"
+        )
+        if not _incomplete(h5b, len(H5B_SCENARIOS), what="scenarios (S1-S5)"):
+            if h5b.counts["supported"] == len(h5b.family):
+                h5b.overall = "supported"
+            elif in_direction < 3:
+                h5b.overall = "refuted"
+            else:
+                h5b.overall = "not supported"
+    out.append(h5b)
+
+    # ---- H5c: false accusations, S1-S6 pooled. Prediction is "NOT HIGHER".
+    h5c = Hypothesis(
+        id="H5c",
+        question=(
+            "agents_local vs agents, S1-S6 pooled: false accusations per run "
+            "(local NOT higher)"
+        ),
+        metric="false_accusations",
+        rule="family of 1 test; A11 refutes H5c only if the local median is HIGHER",
+    )
+    h5c.notes.append(
+        "A11 phrases this prediction as 'not higher', not 'lower', so equal medians "
+        "satisfy it. N0 is a control run and is NOT pooled here (amendment A10)."
+    )
+    a = runs.values(
+        "false_accusations", controller=local, scenarios=CONFIRMATORY_SCENARIOS, topology=topology
+    )
+    b = runs.values(
+        "false_accusations", controller=central, scenarios=CONFIRMATORY_SCENARIOS, topology=topology
+    )
+    note = _missing("H5c", a, b)
+    if note:
+        h5c.notes.append(note)
+    else:
+        h5c.family = holm(
+            [
+                compare(
+                    "false accusations, S1-S6 pooled",
+                    a,
+                    b,
+                    lower_is_better=True,
+                    tie_satisfies_prediction=True,
+                )
+            ]
+        )
+        if _pooled_cells_complete(
+            h5c, runs, controller=local, scenarios=CONFIRMATORY_SCENARIOS, topology=topology
+        ):
+            h5c.overall = h5c.family[0].verdict
+    out.append(h5c)
+
+    # ---- H5d: LLM calls per run, S1-S6 pooled. A11 expects to LOSE this one.
+    h5d = Hypothesis(
+        id="H5d",
+        question="agents_local vs agents, S1-S6 pooled: LLM calls per run (local HIGHER)",
+        metric="llm_calls",
+        rule=(
+            "family of 1 test. A cost statement, not a quality claim: it does NOT enter "
+            "the H5 overall verdict. A11 predicts local higher and says a median that is "
+            "not higher would mean our cost model is wrong"
+        ),
+    )
+    a = runs.values("llm_calls", controller=local, scenarios=CONFIRMATORY_SCENARIOS, topology=topology)
+    b = runs.values(
+        "llm_calls", controller=central, scenarios=CONFIRMATORY_SCENARIOS, topology=topology
+    )
+    note = _missing("H5d", a, b)
+    if note:
+        h5d.notes.append(note)
+    else:
+        h5d.family = holm(
+            [compare("LLM calls, S1-S6 pooled", a, b, lower_is_better=False)]
+        )
+        if _pooled_cells_complete(
+            h5d, runs, controller=local, scenarios=CONFIRMATORY_SCENARIOS, topology=topology
+        ):
+            h5d.overall = h5d.family[0].verdict
+    out.append(h5d)
+
+    # ---- H5 overall: A11's rule, which uses H5a and H5c only
+    h5 = Hypothesis(
+        id="H5",
+        question=(
+            "Overall: does moving the agents into the nodes isolate the attacker faster "
+            "without accusing more honest nodes?"
+        ),
+        metric="(H5a and H5c)",
+        rule=(
+            "supported only if H5a AND H5c both meet all three conditions; refuted if "
+            "H5a's median is not in the predicted direction in BOTH S4 and S5; not "
+            "supported otherwise. H5b and H5d are reported but do not enter this verdict"
+        ),
+    )
+    if h5a.overall == "not evaluated" or h5c.overall == "not evaluated":
+        h5.notes.append(
+            "not evaluated: H5a or H5c has no data yet, so the overall rule cannot be "
+            "applied. Reported as incomplete rather than as a verdict."
+        )
+    elif h5a.overall == "supported" and h5c.overall == "supported":
+        h5.overall = "supported"
+    elif h5a.overall == "refuted":
+        h5.overall = "refuted"
+    else:
+        h5.overall = "not supported"
+    h5.notes.append(f"H5a {h5a.overall}; H5c {h5c.overall} (the two that decide it)")
+    h5.notes.append(f"H5b {h5b.overall}; H5d {h5d.overall} (reported, not decisive)")
+    h5.notes.append(
+        "Never report H5a's isolation time alone. A11 and the pilot both require it to "
+        "travel with false accusations (H5c), blast radius and mesh_partitioned: the "
+        "pilot isolated the attacker in all three runs precisely because it was "
+        "blacklisting almost everybody."
+    )
+    out.append(h5)
+    return out
+
+
+def _schema_valid_by_run(*paths: Path) -> dict[tuple[str, str], float]:
+    """``{(run_id, model): schema_valid_rate}`` from the scorer's CSVs.
+
+    The rate is not a run CSV column: it is scored after the fact from the prompt logs
+    by ``experiments.schema_valid``, for the reason written in that module. Joining it
+    here keeps that the only place the definition lives.
+
+    Keyed on **(run_id, model)** for the same reason ``load_rows`` is: a run_id does not
+    name the model, so the 0.5B, 1.5B and 3B runs of one cell share one. Keyed on run_id
+    alone, one arm's rate would overwrite another's and H6a would compare an arm with
+    itself.
+    """
+    out: dict[tuple[str, str], float] = {}
+    for path in paths:
+        if not path.exists():
+            continue
+        with path.open(encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                value = _float(row.get("schema_valid_rate"))
+                if value is not None:
+                    out[(str(row.get("run_id", "")), row.get("env_llm_model", ""))] = value
+    return out
+
+
+def _rates(
+    runs: RunSet,
+    rates: dict[tuple[str, str], float],
+    *,
+    model: str,
+    topology: str,
+) -> list[float]:
+    """Schema-valid rates for one model's reduced-matrix runs, in seed order."""
+    rows = runs.select(
+        controller="agents_local",
+        scenarios=REDUCED_SCENARIOS,
+        seeds=REDUCED_SEEDS,
+        model=model,
+        topology=topology,
+    )
+    keys = [(str(row.get("run_id", "")), row.get("env_llm_model", "")) for row in rows]
+    return [rates[key] for key in keys if key in rates]
+
+
+def _size_family(
+    runs: RunSet,
+    rates: dict[tuple[str, str], float],
+    topology: str,
+    pairs: Sequence[tuple[str, str, str, str]],
+    hypothesis: Hypothesis,
+) -> list[Comparison]:
+    """Build one Holm family over (label, metric, model_a, model_b) tuples."""
+    family: list[Comparison] = []
+    for label, metric, model_a, model_b in pairs:
+        if metric == "schema_valid_rate":
+            a = _rates(runs, rates, model=model_a, topology=topology)
+            b = _rates(runs, rates, model=model_b, topology=topology)
+        else:
+            a = runs.values(
+                metric,
+                controller="agents_local",
+                scenarios=REDUCED_SCENARIOS,
+                seeds=REDUCED_SEEDS,
+                model=model_a,
+                topology=topology,
+            )
+            b = runs.values(
+                metric,
+                controller="agents_local",
+                scenarios=REDUCED_SCENARIOS,
+                seeds=REDUCED_SEEDS,
+                model=model_b,
+                topology=topology,
+            )
+        note = _missing(f"{hypothesis.id} {label}", a, b)
+        if note:
+            hypothesis.notes.append(note)
+            continue
+        family.append(compare(label, a, b, lower_is_better=False))
+    return family
+
+
+def hypothesis_h6(
+    runs: RunSet,
+    topology: str = PRIMARY_TOPOLOGY,
+    schema_valid_path: Path | None = None,
+) -> Hypothesis:
+    """H6: model size in the decentralised setting. Architecture held at agents_local.
+
+    One Holm family of six tests, as A11.3 fixes it. The three schema-valid comparisons
+    decide the verdict and the three accuracy comparisons are the secondary reading,
+    because a model that cannot emit a legal answer cannot be scored on accuracy at all.
+    """
+    hypothesis = Hypothesis(
+        id="H6",
+        question=(
+            "agents_local at 3B / 1.5B / 0.5B, S2+S4+S6 x seeds 1-5 pooled: "
+            "schema-valid answer rate and local diagnosis accuracy (larger higher)"
+        ),
+        metric="schema_valid_rate / local_diagnosis_accuracy",
+        rule=(
+            "family of 6 tests, Holm within the family. Supported if all three "
+            "schema-valid comparisons (H6a-H6c) meet the three conditions; refuted if "
+            "none of them does; not supported otherwise. H6d-H6f are the secondary "
+            "reading and do not decide the verdict"
+        ),
+    )
+    rates = _schema_valid_by_run(
+        *(
+            [schema_valid_path]
+            if schema_valid_path is not None
+            else sorted(DEFAULT_SCHEMA_VALID.parent.glob("schema_valid*.csv"))
+        )
+    )
+    if not rates:
+        hypothesis.notes.append(
+            "schema-valid rates unavailable: run `python -m experiments.schema_valid` "
+            "first. H6a-H6c cannot be computed without it, so the verdict rule, which "
+            "rests on them, is not applied."
+        )
+    pairs = (
+        ("H6a schema-valid rate, 3B vs 0.5B", "schema_valid_rate", MODEL_3B, MODEL_05B),
+        ("H6b schema-valid rate, 3B vs 1.5B", "schema_valid_rate", MODEL_3B, MODEL_15B),
+        ("H6c schema-valid rate, 1.5B vs 0.5B", "schema_valid_rate", MODEL_15B, MODEL_05B),
+        ("H6d diagnosis accuracy, 3B vs 0.5B", "local_diagnosis_accuracy", MODEL_3B, MODEL_05B),
+        ("H6e diagnosis accuracy, 3B vs 1.5B", "local_diagnosis_accuracy", MODEL_3B, MODEL_15B),
+        ("H6f diagnosis accuracy, 1.5B vs 0.5B", "local_diagnosis_accuracy", MODEL_15B, MODEL_05B),
+    )
+    family = _size_family(runs, rates, topology, pairs, hypothesis)
+    if not family:
+        return hypothesis
+    hypothesis.family = holm(family)
+    if _incomplete(hypothesis, len(pairs)):
+        return hypothesis
+
+    headline = [c for c in hypothesis.family if c.name.startswith(("H6a", "H6b", "H6c"))]
+    if len(headline) < 3:
+        hypothesis.notes.append(
+            f"only {len(headline)} of the 3 schema-valid comparisons could be computed, "
+            "so A11.3's verdict rule is not applied"
+        )
+        return hypothesis
+    supported = sum(1 for c in headline if c.verdict == "supported")
+    if supported == 3:
+        hypothesis.overall = "supported"
+    elif supported == 0:
+        hypothesis.overall = "refuted"
+    else:
+        hypothesis.overall = "not supported"
+    hypothesis.notes.append(
+        f"schema-valid comparisons supported: {supported} of 3 (these decide the verdict)"
+    )
+    hypothesis.notes.append(
+        "A11.3 explains why validity is the headline and accuracy the secondary reading: "
+        "at 3B, 16 of 1 775 centralised planner answers were unusable and each ended its "
+        "run. If output validity binds before reasoning does, the finding is 'below some "
+        "size, output validity fails first', which is the useful result for anyone "
+        "putting an LLM on an edge device."
+    )
+    return hypothesis
+
+
+def hypothesis_h7(
+    runs: RunSet,
+    topology: str = PRIMARY_TOPOLOGY,
+    schema_valid_path: Path | None = None,
+) -> Hypothesis:
+    """H7: a LoRA-fine-tuned 0.5B against the same model untuned.
+
+    Two tests in one Holm family. A11.4's untuned arm is the 0.5B arm of H6 -- Ollama's
+    own quantisation -- and that is what is compared here. The extra tuned-vs-pipeline-base
+    check described in `docs/LORA-GUIDE.md` is descriptive and reported separately; it is
+    not this family.
+    """
+    hypothesis = Hypothesis(
+        id="H7",
+        question=(
+            "agents_local, 0.5B tuned vs 0.5B untuned, S2+S4+S6 x seeds 1-5 pooled: "
+            "schema-valid answer rate and local diagnosis accuracy (tuned higher)"
+        ),
+        metric="schema_valid_rate / local_diagnosis_accuracy",
+        rule=(
+            "family of 2 tests, Holm within the family. Supported only if both meet the "
+            "three conditions; refuted if neither does; not supported if exactly one does"
+        ),
+    )
+    rates = _schema_valid_by_run(
+        *(
+            [schema_valid_path]
+            if schema_valid_path is not None
+            else sorted(DEFAULT_SCHEMA_VALID.parent.glob("schema_valid*.csv"))
+        )
+    )
+    pairs = (
+        ("H7a schema-valid rate, tuned vs untuned", "schema_valid_rate", MODEL_05B_TUNED, MODEL_05B),
+        (
+            "H7b diagnosis accuracy, tuned vs untuned",
+            "local_diagnosis_accuracy",
+            MODEL_05B_TUNED,
+            MODEL_05B,
+        ),
+    )
+    family = _size_family(runs, rates, topology, pairs, hypothesis)
+    if not family:
+        hypothesis.notes.append(
+            "H7 not attempted yet: no runs for the tuned model. A11.4 requires it to be "
+            "exported at Q4_K_M and served through the same Ollama path before it enters "
+            "an arm."
+        )
+        return hypothesis
+    hypothesis.family = holm(family)
+    if _incomplete(hypothesis, len(pairs)):
+        return hypothesis
+    supported = hypothesis.counts["supported"]
+    if supported == len(hypothesis.family) == 2:
+        hypothesis.overall = "supported"
+    elif supported == 0:
+        hypothesis.overall = "refuted"
+    else:
+        hypothesis.overall = "not supported"
+    hypothesis.notes.append(
+        "'0.5B-tuned matches untuned 3B' is the interesting headline and A11.4 makes it "
+        "EXPLORATORY, not confirmatory: it is an equivalence claim, and the three "
+        "conditions are built for directional ones. It is reported descriptively, side by "
+        "side, with no test."
+    )
+    return hypothesis
+
+
+def all_hypotheses(
+    runs: RunSet,
+    topology: str = PRIMARY_TOPOLOGY,
+    schema_valid_path: Path | None = None,
+) -> list[Hypothesis]:
+    """Every preregistered hypothesis, in the order the paper reports them.
+
+    H5-H7 come from amendment A11 and are reported even before their data exists: an
+    empty cell shows as "not evaluated" with a note saying why, which is visible, where
+    a silently absent hypothesis is not.
+    """
     return [
         hypothesis_h1(runs, topology),
         hypothesis_h2(runs, topology),
         hypothesis_h3(runs, topology),
         hypothesis_h4(runs, topology),
+        *hypothesis_h5(runs, topology),
+        hypothesis_h6(runs, topology, schema_valid_path),
+        hypothesis_h7(runs, topology, schema_valid_path),
     ]
 
 
@@ -962,13 +1524,23 @@ def summary_json(
 
 
 def analyze(
-    runs_path: Path, out_dir: Path, topology: str = PRIMARY_TOPOLOGY
+    runs_path: Path | Sequence[Path],
+    out_dir: Path,
+    topology: str = PRIMARY_TOPOLOGY,
 ) -> dict[str, object]:
-    """Load, test and write every derived artefact. Returns the JSON summary."""
-    runs = RunSet.from_path(runs_path)
+    """Load, test and write every derived artefact. Returns the JSON summary.
+
+    ``runs_path`` may be one path or several. Several are needed because each model arm
+    of H6 and H7 has to be run into its own directory: a run_id does not name the model,
+    so H5's 3B rows already occupy the filenames H6's arms would use.
+    """
+    paths = [runs_path] if isinstance(runs_path, Path) else list(runs_path)
+    runs = RunSet.from_path(*paths)
     if not runs.rows:
-        raise SystemExit(f"no run CSVs found under {runs_path}")
-    manifest = load_manifest(runs_path)
+        raise SystemExit(f"no run CSVs found under {', '.join(str(p) for p in paths)}")
+    manifest: list[dict[str, object]] = []
+    for path in paths:
+        manifest.extend(load_manifest(path))
     hypotheses = all_hypotheses(runs, topology)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1014,15 +1586,26 @@ def analyze(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--runs", default=str(DEFAULT_RUNS), help="CSV file or directory")
+    parser.add_argument(
+        "--runs",
+        default=[str(DEFAULT_RUNS)],
+        nargs="+",
+        help=(
+            "one or more CSV files or directories. Each model arm of H6/H7 lives in its "
+            "own directory, because a run_id does not name the model and the runner "
+            "skips a cell whose CSV already exists"
+        ),
+    )
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="where tables are written")
     parser.add_argument("--topology", default=PRIMARY_TOPOLOGY)
     args = parser.parse_args(argv)
 
-    summary = analyze(Path(args.runs), Path(args.out), args.topology)
+    paths = [Path(p) for p in args.runs]
+    summary = analyze(paths, Path(args.out), args.topology)
     incomplete = summary["runs_incomplete"]
     print(
-        f"{summary['runs_loaded']} runs from {args.runs}; model(s) {summary['models']}; "
+        f"{summary['runs_loaded']} runs from {', '.join(args.runs)}; "
+        f"model(s) {summary['models']}; "
         f"{len(incomplete)} attempted run(s) did not complete"  # type: ignore[arg-type]
     )
     for hypothesis in summary["hypotheses"]:  # type: ignore[index]

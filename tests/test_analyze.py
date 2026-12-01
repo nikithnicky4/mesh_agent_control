@@ -430,7 +430,17 @@ def test_analyze_writes_every_artefact_and_a_machine_readable_summary(tmp_path: 
         assert (out / name).exists(), name
     assert summary["models"] == ["test-model"]
     reloaded = json.loads((out / "summary.json").read_text(encoding="utf-8"))
-    assert [h["id"] for h in reloaded["hypotheses"]] == ["H1", "H2", "H3", "H4"]
+    # H5-H7 come from amendment A11 and are reported even before their data exists:
+    # each shows "not evaluated" with a note saying why, which is visible where a
+    # silently absent hypothesis is not. The H5 family is reported as its four
+    # sub-hypotheses plus the combined verdict, because A11 gives each its own Holm
+    # family (H5a = 2 tests, H5b = 5, H5c = 1, H5d = 1) and families are never pooled.
+    assert [h["id"] for h in reloaded["hypotheses"]] == [
+        "H1", "H2", "H3", "H4", "H5a", "H5b", "H5c", "H5d", "H5", "H6", "H7",
+    ]
+    for new_id in ("H5a", "H5", "H6", "H7"):
+        entry = next(h for h in reloaded["hypotheses"] if h["id"] == new_id)
+        assert entry["verdict"] == "not evaluated", new_id
     assert reloaded["hypotheses"][1]["verdict"] == "supported"
     report = (out / "results.md").read_text(encoding="utf-8")
     assert "A12" in report and "Holm" in report

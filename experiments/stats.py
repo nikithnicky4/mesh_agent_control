@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import combinations
 
@@ -88,6 +88,17 @@ class Comparison:
     lower_is_better: bool
     #: Filled in by :func:`holm` once the whole family is known.
     p_adjusted: float | None = None
+    #: Whether equal medians satisfy the prediction. Default ``False`` -- every
+    #: comparison in H1-H4 is a strict directional claim and none passes this, so their
+    #: verdicts are bit-identical with or without this field.
+    #:
+    #: It exists for amendment A11's **H5c**, whose prediction is that the local arm has
+    #: "false accusations **not higher**" than the centralised arm, and which A11 refutes
+    #: only "if median false accusations is **higher** for local". Under the strict
+    #: reading two equal medians would read as *refuted*, which is the opposite of what
+    #: A11 says. The looser direction is used only where the preregistration's own
+    #: wording is "not higher" rather than "lower".
+    tie_satisfies_prediction: bool = False
 
     @property
     def effect(self) -> str:
@@ -103,10 +114,22 @@ class Comparison:
 
     @property
     def favours_prediction(self) -> bool:
-        """Whether the medians point the way the hypothesis predicted."""
+        """Whether the medians point the way the hypothesis predicted.
+
+        ``tie_satisfies_prediction`` turns the strict comparison into a non-strict one,
+        for a prediction phrased as "not higher" rather than "lower". See the field.
+        """
         if self.lower_is_better:
-            return self.a.median < self.b.median
-        return self.a.median > self.b.median
+            return (
+                self.a.median <= self.b.median
+                if self.tie_satisfies_prediction
+                else self.a.median < self.b.median
+            )
+        return (
+            self.a.median >= self.b.median
+            if self.tie_satisfies_prediction
+            else self.a.median > self.b.median
+        )
 
     @property
     def verdict(self) -> str:
@@ -271,6 +294,7 @@ def compare(
     b: Sequence[float],
     *,
     lower_is_better: bool,
+    tie_satisfies_prediction: bool = False,
 ) -> Comparison:
     """One comparison, with every number §5 requires next to it."""
     u, p, method = mannwhitneyu(a, b)
@@ -283,6 +307,7 @@ def compare(
         method=method,
         a12=a12(a, b),
         lower_is_better=lower_is_better,
+        tie_satisfies_prediction=tie_satisfies_prediction,
     )
 
 
@@ -305,17 +330,12 @@ def holm(comparisons: Sequence[Comparison]) -> list[Comparison]:
         value = (m - position) * comparisons[index].p
         running = max(running, min(1.0, value))
         adjusted[index] = running
+    # `replace` rather than rebuilding field by field: this dropped
+    # `tie_satisfies_prediction` when that field was added, which silently turned H5c's
+    # preregistered "not higher" back into a strict "lower" *after* Holm ran -- so equal
+    # medians would have read as refuted, the exact error the field exists to prevent.
+    # Caught by a test. Any field added later now survives by construction.
     return [
-        Comparison(
-            name=c.name,
-            a=c.a,
-            b=c.b,
-            u=c.u,
-            p=c.p,
-            method=c.method,
-            a12=c.a12,
-            lower_is_better=c.lower_is_better,
-            p_adjusted=adjusted[index],
-        )
+        replace(c, p_adjusted=adjusted[index])
         for index, c in enumerate(comparisons)
     ]
