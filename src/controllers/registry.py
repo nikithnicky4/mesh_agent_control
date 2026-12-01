@@ -61,6 +61,14 @@ SPECS: dict[str, ControllerSpec] = {
     "single_agent": ControllerSpec(
         "single_agent", True, True, "ablation: one LLM diagnoses and plans in one call"
     ),
+    # The decentralised arm (amendment A11). `enforces_validator` is False because it
+    # does not use the *centralised* validator at all: it is judged by the local
+    # validator in `agents.local_validator`, which is part of the arm itself and is
+    # always enforcing. Attaching the mesh-wide validator in shadow mode would record
+    # verdicts about a global view no node has.
+    "agents_local": ControllerSpec(
+        "agents_local", False, True, "decentralised: one agent per node, no coordinator"
+    ),
 }
 
 #: The confirmatory arms, in the order the paper reports them.
@@ -72,6 +80,9 @@ PRIMARY_CONTROLLERS: tuple[str, ...] = (
     "agents_no_validator",
     "single_agent",
 )
+
+#: The decentralised arms, reported separately from the confirmatory six.
+DECENTRALISED_CONTROLLERS: tuple[str, ...] = ("agents_local",)
 
 #: The arms that need no LLM: they can run at any time, for free, in any quantity.
 OFFLINE_CONTROLLERS: tuple[str, ...] = ("fixed", "rules", "best_static")

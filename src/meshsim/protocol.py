@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 
 import networkx as nx
@@ -195,6 +195,7 @@ def compute_routes(
     gateway: str | None = None,
     min_tq: float = DEFAULT_MIN_TQ,
     blacklist: Collection[str] = (),
+    local_blacklist: Mapping[str, Collection[str]] | None = None,
 ) -> RoutingTable:
     """Build the routing table that maximises path TQ towards the gateway (B3).
 
@@ -228,6 +229,29 @@ def compute_routes(
     delivery instead of a repair. Blacklisting an *honest* relay still hurts, because
     every node that reached the gateway only through it now has no route at all --
     which is the cost of a false accusation (H3) and what the validator must prevent.
+
+    **Local blacklist semantics (amendment A11, the decentralised arm).**
+    ``local_blacklist`` maps a node to the neighbours *it alone* refuses to route its
+    own traffic through. ``{"n11": {"n10"}}`` means n11 stops using n10 as its next
+    hop; every other node may still use n10 freely. This is the decentralised arm's
+    only action against an attacker, and the architectural claim it tests is exactly
+    this difference in blast radius: a global blacklist removes a node for the whole
+    mesh, a local one removes it from one routing table.
+
+    It is implemented as a **per-node filter at route selection** and nothing else --
+    no change to TQ, to OGM handling, or to the link model. That is the smallest
+    possible surface, and it is the condition the plan (section 8.5) set on touching
+    this file at all.
+
+    It needs no second Dijkstra pass. An edge ``sender -> receiver`` in the reversed
+    graph already means "receiver may use sender as its next hop", so dropping the
+    edges a receiver has banned enforces that receiver's own decision, and enforces it
+    at *every* position along a path: the edge ``Z -> Y`` on the way to X is filtered
+    by **Y's** blacklist, because on that hop Y is the one doing the forwarding.
+
+    With no local blacklist the function is byte-for-byte the old one: ``local_bans``
+    is empty, the extra test is a membership check that always fails, and every
+    committed centralised result reproduces unchanged.
     """
     gateway_id = gateway if gateway is not None else network.gateway_id
     if gateway_id is None:
@@ -237,6 +261,13 @@ def compute_routes(
     # are separate measurements even though the link itself is symmetric (A4).
     reverse = nx.DiGraph()
     banned = set(blacklist)
+    # Normalised once, so the hot edge loop below does two set lookups and no work
+    # at all when no node has a local blacklist -- which is every centralised run.
+    local_bans: dict[str, set[str]] = {
+        node_id: set(targets)
+        for node_id, targets in (local_blacklist or {}).items()
+        if targets
+    }
     hop_cost = -math.log(HOP_PENALTY_FACTOR)
     for receiver, sender in tq_table.links(now):
         quality = tq_table.tq(receiver, sender, now, network.node(sender).ogm_interval_s)
@@ -245,6 +276,11 @@ def compute_routes(
         # A blacklisted node may not be used as a *next hop* by anybody, but it keeps
         # its own route out: see the note on blacklist semantics in the docstring.
         if sender in banned:
+            continue
+        # Local (per-node) blacklist: receiver has decided not to route ITS OWN
+        # traffic via sender. Only this one edge goes; every other node may still use
+        # sender. See the note on local blacklist semantics in the docstring.
+        if receiver in local_bans and sender in local_bans[receiver]:
             continue
         # The usable hop is receiver->sender (the receiver heard that sender). It is
         # added reversed, so that one Dijkstra run from the gateway gives every

@@ -27,6 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from agents.local_controller import LocalAgentController
 from agents.llm_client import (
     LLM_LOG_DIR,
     LLMClient,
@@ -80,6 +81,17 @@ def build_agent_controller(
     prompt_log = logger or logger_for_run(
         run_id or f"{scenario.id}_{name}", directory=llm_log_dir or LLM_LOG_DIR
     )
+
+    if name == "agents_local":
+        # The decentralised arm shares the simulation's per-node blacklist dict, so a
+        # node sees what it has already refused and the routing layer honours it.
+        return LocalAgentController(
+            client=llm,
+            network=simulation.network,
+            logger=prompt_log,
+            local_blacklist=simulation.local_blacklist,
+            **kwargs,
+        )
 
     if name == "single_agent":
         return SingleAgentController(

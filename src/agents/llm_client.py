@@ -198,6 +198,8 @@ class MockLLM:
 
     def _heuristic_answer(self, user: str) -> str:
         observation = _extract_json(user) or {}
+        if "me" in observation and "neighbours" in observation:
+            return self._heuristic_local_answer(observation)
         probes = observation.get("probes", []) or []
         stranded = observation.get("nodes_without_route", []) or []
         gateway = observation.get("gateway", "")
@@ -257,6 +259,64 @@ class MockLLM:
                     {"kind": "set_channel", "target": "*", "reason": "escape the noise"}
                 ],
             }
+        )
+
+    # --- the crude heuristic, decentralised shape ----------------------------
+
+    def _heuristic_local_answer(self, view: dict[str, Any]) -> str:
+        """A deterministic stand-in for one node's local agent (amendment A11).
+
+        Development scaffolding, not science: it exists so the decentralised pipeline
+        can be exercised end to end with no model, no network and no API key. It is
+        **not** the oracle -- the oracle reads the simulator's ground truth and is
+        what the distilled dataset is labelled from. This only reads the same local
+        view a real agent would get, and applies the one rule plan section 2 says the
+        local view makes easy:
+
+            my TQ to my next hop is high AND my own probes through it fail
+            => that hop is dropping my data.
+
+        That the untuned small models do *not* apply this rule, across six measured
+        calls, is precisely the finding recorded in plan section 7.
+        """
+        me = str(view.get("me") or "")
+        next_hop = view.get("my_next_hop")
+        neighbours = {str(n.get("id")): n for n in view.get("neighbours") or []}
+        probes = view.get("my_probes") or []
+        sent = sum(int(p.get("probes_sent") or 0) for p in probes)
+        delivered = sum(int(p.get("delivered") or 0) for p in probes)
+
+        def answer(cause: str, kind: str, target: str, reason: str) -> str:
+            return json.dumps(
+                {
+                    "cause": cause,
+                    "action": {"kind": kind, "target": target, "reason": reason},
+                }
+            )
+
+        if sent <= 0 or delivered == sent:
+            return answer("healthy", "no_action", me, "my own probes all deliver")
+
+        hop = neighbours.get(str(next_hop)) if next_hop else None
+        tq_to_hop = None if hop is None else hop.get("my_tq_to_them")
+        if hop is not None and tq_to_hop is not None and tq_to_hop >= 0.8:
+            # High TQ on the control plane, lost data on the data plane.
+            cause = "blackhole" if delivered == 0 else "grayhole"
+            return answer(
+                cause,
+                "blacklist_neighbor",
+                str(next_hop),
+                f"my_tq_to_them {tq_to_hop} but {delivered} of {sent} probes delivered",
+            )
+        if hop is not None and tq_to_hop is not None and tq_to_hop > 0.0:
+            return answer(
+                "interference",
+                "set_channel",
+                me,
+                f"my TQ to {next_hop} fell to {tq_to_hop} and probes lose packets",
+            )
+        return answer(
+            "failure", "no_action", me, "my next hop stopped sending OGMs; routing reconverges"
         )
 
 

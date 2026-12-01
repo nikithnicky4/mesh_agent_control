@@ -263,7 +263,10 @@ class ControlLoop:
         if verdict.approved or not self.validator.enforce:
             for action in decision.real_actions:
                 outcome = apply_action(
-                    self.simulation.network, self.simulation.blacklist, action
+                    self.simulation.network,
+                    self.simulation.blacklist,
+                    action,
+                    self.simulation.local_blacklist,
                 )
                 if outcome.applied:
                     applied.append(action)

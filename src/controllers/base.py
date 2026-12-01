@@ -78,6 +78,13 @@ class Action:
     target: str = ALL_NODES
     value: float | int | None = None
     reason: str = ""
+    #: The node that decided this action, for the decentralised arm (amendment A11).
+    #: ``None`` means the action was decided centrally and has mesh-wide effect, which
+    #: is every centralised arm and therefore the default. When set, a
+    #: ``blacklist_neighbor`` is **local**: it removes ``target`` from ``owner``'s
+    #: routing table only, and from nobody else's. Nothing else about an action
+    #: depends on it.
+    owner: str | None = None
 
     @property
     def is_no_action(self) -> bool:
@@ -92,12 +99,17 @@ class Action:
         return [self.target]
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "kind": self.kind.value,
             "target": self.target,
             "value": self.value,
             "reason": self.reason,
         }
+        # Only present when set, so the logs of the centralised arms are unchanged
+        # byte for byte and every committed run still reproduces.
+        if self.owner is not None:
+            payload["owner"] = self.owner
+        return payload
 
     def __str__(self) -> str:
         if self.is_no_action:
@@ -297,6 +309,7 @@ def apply_action(
     network: MeshNetwork,
     blacklist: set[str],
     action: Action,
+    local_blacklist: dict[str, set[str]] | None = None,
 ) -> ApplyOutcome:
     """Execute one approved action against the live mesh (box 5 of Fig. 1).
 
@@ -321,7 +334,19 @@ def apply_action(
             for node_id in targets:
                 network.set_channel(node_id, int(action.value))
         elif action.kind is ActionKind.BLACKLIST_NEIGHBOR:
-            blacklist.update(targets)
+            if action.owner is not None:
+                # Local blacklist (amendment A11): the owner stops routing its own
+                # traffic through the target. Nobody else's routing table changes,
+                # which is the blast-radius difference H5c measures.
+                if local_blacklist is None:
+                    return ApplyOutcome(
+                        action,
+                        applied=False,
+                        error="local blacklist action with nowhere to record it",
+                    )
+                local_blacklist.setdefault(action.owner, set()).update(targets)
+            else:
+                blacklist.update(targets)
         else:  # pragma: no cover - the enum has no other member
             return ApplyOutcome(action, applied=False, error=f"unknown {action.kind}")
     except (ValueError, KeyError) as error:

@@ -111,6 +111,11 @@ class Simulation:
         #: Nodes no path may run *through* (see ``compute_routes``). A controller adds
         #: to this set by applying a ``blacklist_neighbor`` action; nothing else writes it.
         self.blacklist: set[str] = set()
+        #: Per-node blacklists for the decentralised arm (amendment A11):
+        #: ``{node: {neighbours it alone refuses to route through}}``. Empty for every
+        #: centralised arm, and while it is empty ``compute_routes`` behaves exactly as
+        #: before, so every committed result reproduces unchanged.
+        self.local_blacklist: dict[str, set[str]] = {}
 
     # --- public API -----------------------------------------------------------
 
@@ -213,6 +218,7 @@ class Simulation:
             gateway=self._gateway_id(),
             min_tq=self.config.min_tq,
             blacklist=self.blacklist,
+            local_blacklist=self.local_blacklist,
         )
 
     def _send_data_packet(self, source: str) -> None:
