@@ -207,10 +207,18 @@ foreach ($arm in $present) {
 # ---------------------------------------------------------------- 3. offline baseline
 
 if (-not $SkipOffline) {
-    foreach ($arm in $present) {
-        if ($PSCmdlet.ShouldProcess($arm.Model, 'offline eval on the frozen 300-row subset')) {
-            Write-Log "offline eval: $($arm.Model)"
-            & $py -u -m experiments.offline_eval --model $arm.Model 2>&1 |
+    # mesh-qwen05b:v1 is appended deliberately. The offline table's untuned reference has
+    # to be the SAME model A11.4 names as H7's untuned arm -- the one H6 actually ran --
+    # not the stock qwen2.5:0.5b that happens to share its weights. They should agree
+    # (temperature 0 is sent explicitly by the client, and at <=988 prompt tokens the
+    # Modelfile's num_ctx 8192 cannot bind), but "should agree" is worth 20 minutes to
+    # turn into "did agree", and the tuned-vs-untuned row pair then compares like with
+    # like. offline_eval is keyed on model and resumable, so this is a no-op once done.
+    $offlineModels = @($present | ForEach-Object { $_.Model }) + 'mesh-qwen05b:v1'
+    foreach ($model in $offlineModels) {
+        if ($PSCmdlet.ShouldProcess($model, 'offline eval on the frozen 300-row subset')) {
+            Write-Log "offline eval: $model"
+            & $py -u -m experiments.offline_eval --model $model 2>&1 |
                 Select-Object -Last 2 | ForEach-Object { Write-Log "  $_" }
         }
     }

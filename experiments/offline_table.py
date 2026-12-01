@@ -35,6 +35,9 @@ OUT_DIR = ROOT / "results" / "analysis"
 
 #: Printed in this order when present, so the table reads as a ladder then its controls.
 MODEL_ORDER = [
+    "qwen2.5:3b",
+    "qwen2.5:1.5b",
+    "qwen2.5:0.5b",
     "mesh-qwen3b:v1",
     "mesh-qwen15b:v1",
     "mesh-qwen05b:v1",
@@ -45,6 +48,9 @@ MODEL_ORDER = [
 ]
 
 LABELS = {
+    "qwen2.5:3b": "3B stock Ollama build",
+    "qwen2.5:1.5b": "1.5B stock Ollama build",
+    "qwen2.5:0.5b": "0.5B stock Ollama build",
     "mesh-qwen3b:v1": "3B untuned",
     "mesh-qwen15b:v1": "1.5B untuned",
     "mesh-qwen05b:v1": "0.5B untuned (Ollama build)",
