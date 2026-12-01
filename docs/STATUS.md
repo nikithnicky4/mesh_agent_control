@@ -1,6 +1,6 @@
 # STATUS — where the project is right now
 
-**Last updated: 2026-12-01 02:35.** Read `docs/FLAGS.md` next: it holds every problem,
+**Last updated: 2026-12-01 12:30.** Read `docs/FLAGS.md` next: it holds every problem,
 surprise and decision, newest first.
 
 **Deadline:** complete results by end of Wednesday **02.12**. Then the paper.
@@ -8,34 +8,133 @@ Lectures: 09.12 Results & Discussion writing, 16.12 figures due.
 
 ---
 
-## Right now
+## RECOVERY — where the last session stopped, and what I did about it
 
-**Running:** the real-model pilot — 3 runs of `agents_local` at `mesh-qwen3b:v1`
-(S4 blackhole, S5 grayhole, S6 overlap, seed 1, 300 s) into `results/raw/pilot-local/`.
-Started 02:18, ETA ~03:11 (~53 min at the measured 34.3 s/call).
+The previous session was cut off by a usage limit at roughly **03:00**. Nothing was broken
+and nothing was half-written. What follows is every question answered from the files, not
+from memory.
 
-**Doing while it runs:** only work that does not touch the CPU or Ollama, so the pilot's
-calls-per-run measurement stays valid. That means documentation and the GPU guide.
+### a) Did the pilot finish? Yes — all three runs, `status=ok`
 
-**Next, the moment the pilot lands:**
-1. Review it against the step-2 checklist (below) and write the findings here.
-2. If it shows a bug in *our* code → fix, add a test, rerun, flag. If it shows the model
-   diagnosing badly or never isolating the attacker → **that is a result**, recorded as
-   such, and nothing in the prompts, thresholds or metrics is touched.
-3. Launch **P1 (H5)**: `agents_local` at 3B, S1–S6 + N0 × seeds 1–10, into `results/raw/`.
+All three pilot runs completed and are committed (`eb77f64`). **No partial or half-written
+run file exists anywhere**; the manifest's three `ok` entries match the three CSVs exactly.
+
+| | **S4** blackhole | **S5** grayhole | **S6** interference+grayhole |
+|---|---|---|---|
+| LLM calls / run | **98** | **13** | **87** |
+| decision points | 12 | **3** | 12 |
+| nodes woken per round | 8.17 | 4.33 | 7.25 |
+| **schema-valid answers** | **98/98** | **13/13** | **87/87** |
+| validator refusals | **82** — `duplicate` 66, `keeps_route` 16, `target` **0** | **1** — `keeps_route` 1 | **72** — `duplicate` 44, `keeps_route` 28, `target` **0** |
+| **attacker n10 blacklisted?** | **yes**, 15.0 s (local def.), uncensored | **yes**, 25.0 s, uncensored | **yes**, 20.0 s, uncensored |
+| **false accusations** | **15** | **11** | **14** |
+| `false_accusation_blast` | **0.9375** | 0.6875 | 0.875 |
+| `mesh_partitioned` | **yes** | no | **yes** |
+| crashes / apply errors | **0** | **0** | **0** |
+| wall clock | 1 205 s | 177 s | 1 176 s |
+
+**The headline, now across all three runs rather than one.** I re-read every prompt log.
+The 3B answered
+
+> `{"cause": "blackhole", "action": {"kind": "blacklist_neighbor", "target": ...}}`
+
+on **198 of 198 calls**, in all three scenarios, without a single exception. Never
+`healthy`, never `no_action`, never any other cause or action kind. **This is a result, not
+a bug.** No prompt, threshold or metric has been touched, and none will be.
+
+**S4 settles the scoring question, and the metric is fine.** You were right that S4 is the
+real test. There `local_diagnosis_accuracy = 0.2857` — **28 of 98**, not zero. So the
+metric does score a correct answer when the oracle says `blackhole`, and the `0.0` in S5
+and S6 is arithmetic, not a bug: those scenarios' oracle never says `blackhole`, and
+`blackhole` is the only thing the model ever says. **I did not need to change the scoring,
+and I did not.**
+
+**The sentence that must always travel with the isolation result.** All three runs isolated
+the attacker, uncensored, where the centralised arm was censored at 200 s in every S4 and
+S5 run. **That is not a success.** It hit the attacker because it was blacklisting almost
+everybody: 11–15 false accusations per run, blast radius up to 0.94, and the mesh
+partitioned in two of three runs. Reporting the isolation time on its own would be the most
+misleading thing this project could publish.
+
+### b) Was A12 committed? No — so I wrote it, before any run
+
+**It was not committed.** The amendments stopped at A11. The previous session had written
+`experiments/model_digests.py` and captured the laptop's four digests, but both sat
+**untracked** — the amendment itself did not exist.
+
+**Written and committed just now: `3e42b08`, 2026-12-01 12:10.** Legitimate on exactly the
+terms your brief set, and verified at the moment of writing: `results/raw/all_runs.csv`
+holds 413 rows and **zero** are `agents_local`. The gate needs **both** halves — identical
+fixed-prompt answers **and** identical weight digests, all four models — and if either
+fails for any one model, everything stays on the laptop.
+
+### c) Did H5 start? No — it had not. It is running now
+
+**Zero `agents_local` rows existed in `results/raw/` outside `pilot-local/`.** The
+controllers present were `best_static` 70, `fixed` 70, `rules` 70, `single_agent` 70,
+`agents` 67, `agents_no_validator` 66 — 413 rows, all centralised, all from `ff6cb5e`.
+
+**H5 launched 12:28**, PID 10356, detached, resumable, 70 runs into `results/raw/runs/`.
+First row timestamp will be ~12:48. Progress: `logs/h5_batch.log`.
+
+### d) Guides and dataset
+
+| | state |
+|---|---|
+| **GPU-RUN-GUIDE** digest comparison | **Done now.** Step 4 split into 4a answers / 4b digests / 4c machine label. It also quoted a success string the tool never prints (`ALL FOUR IDENTICAL` vs the real `ALL FOUR MODELS BYTE-IDENTICAL`) — fixed, because a guide you follow at 02:00 must match the output exactly. |
+| **LORA-GUIDE** fixes | **Not done.** Next after this entry. |
+| **Dataset** | **Not generated.** `results/dataset/` does not exist. `experiments/build_dataset.py` exists (committed `b77b9b4`) but has never been run. |
+
+### e) Uncommitted work — all of it finished and committed, none reverted
+
+Everything the last session left behind was complete work that had simply not been
+committed. Nothing was discarded.
+
+| what | where it went |
+|---|---|
+| 3 pilot CSVs, 3 run logs, 3 prompt logs, manifest, combined CSV | `eb77f64` |
+| `experiments/model_digests.py` + laptop digests | `eb77f64` |
+| amendment A12, `env_machine_label` + 3 tests, GPU guide | `3e42b08` |
+| batch console transcripts leaking into the tree | `.gitignore`, commit after `3e42b08` |
+
+**One thing I caught by watching the first 12 seconds.** The batch's own stdout file sat
+untracked in `logs/`, so run.py's first line was *"the working tree has uncommitted changes
+… `env_git_dirty=True` in every row"*. I stopped the batch, gitignored the transcripts and
+relaunched from a clean tree. **Zero rows had been written**, so no data was affected — but
+all 70 H5 rows would otherwise have been unable to name the commit that produced them.
+
+**Tests: 405 passing** (402 before, +3 for the machine label). No existing test file edited.
 
 ---
+## Right now
 
-## One decision only you can make
+**Running: H5 — the priority batch.** 70 runs of `agents_local` at `mesh-qwen3b:v1`,
+S1–S6 + N0 × seeds 1–10, into `results/raw/runs/`. Started **12:28**, PID 10356, detached
+and resumable. Watch it with `Get-Content logs\h5_batch.log -Tail 5`.
 
-**[DECISION NEEDED] a GPU would cut the matrix from ~a day to ~an hour.** I verified in the
-code that simulated time does **not** advance while an LLM call is in flight, so the
-hardware cannot change any behavioural result — which makes moving to a GPU legitimate
-rather than a shortcut. See `docs/GPU-RUN-GUIDE.md` for step-by-step instructions and
-`docs/FLAGS.md` for the evidence.
+**Estimated finish: ~01:00 Wednesday**, from the pilot's measured per-scenario costs rather
+than from the plan's estimate:
 
-I am **not** waiting on this. Laptop runs start as soon as the pilot finishes. Whichever
-finishes first counts, and no single cell will ever be split across two machines.
+| | S4 | S6 | S2 | S5 | S1 | S3 | N0 | **total** |
+|---|---|---|---|---|---|---|---|---|
+| per run | 20 min | 20 min | ~20 min (est.) | 3 min | ~5 min (est.) | ~7 min (est.) | ~1 min | |
+| × 10 seeds | 3.3 h | 3.3 h | 3.3 h | 0.5 h | 0.8 h | 1.1 h | 0.2 h | **~12.5 h** |
+
+S1 and S3 are cheap because amendment A8 measured that they wake a controller in only 2 and
+3 of 10 runs; a run that never wakes an agent makes no calls. S2 is the one real unknown —
+if it behaves like S4 the estimate holds.
+
+**Then H6** (0.5B and 1.5B × S2/S4/S6 × seeds 1–5, 30 runs), roughly 4 h at the smaller
+models' speed. Sequentially, not concurrently: two models contending for the same 12 cores
+would not finish sooner and would make `decision_latency_s` meaningless.
+
+**Sleep is disabled** on AC power (`standby-timeout-ac 0`, `hibernate-timeout-ac 0`,
+verified). See the [WARNING] in `docs/FLAGS.md` about the lid.
+
+**Doing while it runs:** only work that does not fight the batch for CPU or Ollama — the
+LoRA guide, the results package, the cheat sheet. The dataset generation is simulator-only
+but still CPU-bound, so it waits for a gap or runs at low priority, and I will say in
+`docs/FLAGS.md` when I start it.
 
 ---
 
@@ -57,37 +156,39 @@ finishes first counts, and no single cell will ever be split across two machines
 
 ---
 
-## Pilot review — S6 done, S5 running, S4 queued
+## Pilot review — complete, all three runs
+
+**The per-run numbers are in the RECOVERY table at the top of this file.** What is here is
+the reading of them, which the paper needs and the table cannot carry.
 
 **The one-line version: the 3B local agent answered `blackhole` + `blacklist_neighbor` on
-all 87 calls of the S6 run, without exception.** That is a result, not a bug, and nothing
-in the prompts, thresholds or metrics has been touched. Full reasoning in `docs/FLAGS.md`.
+198 of 198 calls, across three scenarios, without a single exception.** A result, not a
+bug. Nothing in the prompts, thresholds or metrics has been touched.
 
-| question | answer (S6, seed 1) |
-|---|---|
-| Schema-valid answers? | **Yes, 87/87.** 0 malformed, 0 unparseable, and **0 illegal targets** — the 3B always named one legal node. The spot checks had made me doubt this. |
-| Calls per run vs ~31 | **87.** Far above estimate. 12 decision points × **7.25 nodes woken** (I had measured 4.5 for S6). Blacklisting breaks routes, which wakes more nodes — a feedback loop I had not modelled. |
-| Which validator checks fire | **72 of 87 actions refused.** `duplicate` 44, `keeps_route` 28, `target` **0**. Without the validator this run would have collapsed — the decentralised echo of H4. |
-| **Did any node blacklist the attacker n10?** | **Yes — 15 s, uncensored** (local definition 20 s), where the centralised arm was censored at 200 s in every S4 and S5 run. **But see the warning below.** |
-| `mesh_partitioned`? | **Yes (1).** Exactly the §4.5 weakening, now with a real model, not just the mock. |
-| Crashes | **None.** 0 apply errors. |
+**The scoring question is closed, and the metric was right.** S4 was the real test, because
+there the oracle *does* say `blackhole`. `local_diagnosis_accuracy = 0.2857` there — 28 of
+98 — so the metric scores a correct answer when one occurs, and the `0.0` in S5 and S6 is
+arithmetic. I suspected my own scoring, checked it, and it was fine.
 
-**The warning that must travel with the isolation result.** It isolated the attacker
-because it was blacklisting *nearly everyone*: **14 false accusations**,
-`false_accusation_blast` 0.875, mesh partitioned. Reporting "the decentralised arm isolates
-the attacker" without that sentence beside it would be the most misleading thing we could
-write.
+**What it means.** Making the information local did not make the inference happen. It
+changed the *failure mode*: the centralised 3B blamed the **endpoint** of the failing paths
+and blacklisted nine victims; the decentralised 3B blames **whichever neighbour it happens
+to be looking at**. Both are credit-assignment failures; the local one is merely cheaper to
+be wrong about. This is the strongest argument yet for H7 — the rule "high TQ to my next
+hop **and** my own probes through it fail" is short and learnable, and 198 calls now say no
+untuned 3B applies it.
 
-**What it means so far.** Making the information local did not make the inference happen.
-It changed the *failure mode*: the centralised 3B blamed the **endpoint** of the failing
-paths; the decentralised 3B blames **whichever neighbour it is looking at**. Both are
-credit-assignment failures. This is the single strongest argument yet for H7 — the rule
-"high TQ to my next hop **and** my own probes through it fail" is short and learnable, and
-six measured calls plus 87 more now say no untuned small model applies it.
+**Why S5 is a wake limit and not a reasoning limit — the single most important caveat.**
+S5 made **13 calls in 3 decision points**, against S4's 98 in 12. The agent was barely ever
+asked. A grayhole drops *some* packets, so a node's local anomaly trigger mostly does not
+fire, and a node that never wakes makes no call and can be neither right nor wrong. Any S5
+number is therefore a statement about **when the agent is woken**, not about how well it
+reasons. This sentence goes next to every S5 figure in the paper.
 
-**Still open:** S4 is the real test of the diagnosis metric, because there the oracle *does*
-say `blackhole`. If accuracy is still 0.0 in S4, I will suspect my scoring again rather
-than the model.
+**The cost finding that changed the schedule.** 87–98 calls per run against the plan's ~31,
+because blacklisting breaks routes and broken routes wake more nodes — a feedback loop the
+plan did not model. 7.25–8.17 nodes woken per round against the 4.5 measured on the mock.
+This is what amendment A12 exists to answer.
 
 ## Plan to the deadline
 
@@ -95,8 +196,8 @@ Priority order, and what gets cut first if time runs short.
 
 | P | item | state | compute |
 |---|---|---|---|
-| **P1** | **H5** — `agents_local` at 3B, S1–S6 + N0 × seeds 1–10 (70 runs) | next, after the pilot | ~21 h laptop / ~1 h GPU |
-| **P2** | **H6** — `agents_local` at 0.5B and 1.5B, S2/S4/S6 × seeds 1–5 (30 runs) | queued | ~3.4 h laptop |
+| **P1** | **H5** — `agents_local` at 3B, S1–S6 + N0 × seeds 1–10 (70 runs) | **RUNNING** from 12:28, PID 10356 | ~12.5 h laptop |
+| **P2** | **H6** — `agents_local` at 0.5B and 1.5B, S2/S4/S6 × seeds 1–5 (30 runs) | queued, starts when H5 ends | ~4 h laptop |
 | **P3** | **Dataset** — per-node ground truth, seeds 11–30, no LLM; dedup; **80/20 split frozen and hashed before any training** | queued | < 1 h |
 | **P4** | Offline accuracy of untuned 0.5B / 1.5B / 3B on the frozen test set | queued | CPU, hours |
 | **P5** | **LoRA** notebook + `docs/LORA-GUIDE.md`, then H7 runs when the tuned model comes back | queued | GPU (yours) |

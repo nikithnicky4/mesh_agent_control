@@ -5,6 +5,99 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-01 12:30 — keep the laptop plugged in and the lid OPEN for the next ~17 h
+
+**What I could do.** Idle sleep and idle hibernation are now **off on AC power**
+(`standby-timeout-ac 0`, `hibernate-timeout-ac 0`, both verified by re-querying). The
+machine is on AC right now (`BatteryStatus 2`). So the laptop will not fall asleep on its
+own while H5 and H6 run.
+
+**What I could not verify, and therefore cannot promise.** The **lid-close action**. I set
+it to "do nothing" on AC, but Windows 11 would not report the value back when I queried it,
+so I will not claim it took effect. Two things I cannot control at all: **unplugging** the
+machine (the on-battery settings are untouched, and on battery it *will* sleep) and a
+Windows Update forced restart.
+
+**What you need to do: leave it plugged in, leave the lid open, until I report H5 and H6
+complete.** Expected ~05:00 Wednesday for both.
+
+**If it does sleep, nothing is lost.** The batch is resumable by design: every finished run
+is its own CSV and a run whose file exists is skipped. Relaunch with exactly the same
+command and it continues from where it stopped — it does not redo finished runs and it
+never half-counts one. The command is in `docs/STATUS.md`.
+
+---
+
+## [INFO] 2026-12-01 12:25 — H5 nearly recorded all 70 rows as "dirty tree", caught in 12 seconds
+
+**What happened.** I launched H5 and its first log line was *"WARNING: the working tree has
+uncommitted changes, so these runs cannot be reproduced from the commit hash alone
+(`env_git_dirty=True` in every row)"*. The cause was mine and silly: the batch's own
+stdout, stderr and pid files sat **untracked in `logs/`**, which is exactly what a dirty
+tree is.
+
+**What I did.** Stopped the batch after 12 s, confirmed **zero rows had been written**,
+added the three transcript patterns to `.gitignore`, committed, and relaunched from a clean
+tree. The relaunch printed no warning.
+
+**Why it was worth stopping for.** `env_git_dirty=True` on all 70 H5 rows would mean the
+primary decentralised result could not name the exact code that produced it. That is the one
+property the environment record exists to provide, and three files of my own console output
+are not worth it. Nothing was lost but 12 seconds.
+
+---
+
+## [INFO] 2026-12-01 12:15 — "A12" now means two different things. Watch this in the exam.
+
+A presentation hazard, not a methodological one, and it is yours to be ready for because you
+are the one being asked questions out loud.
+
+| written | means |
+|---|---|
+| **amendment A12** | the new amendment about machines and the verification gate |
+| **A₁₂** | the Vargha–Delaney effect size, thresholds 0.56 / 0.64 / 0.71 |
+
+They will appear on the same page of the results tables. The convention, now written into
+the preregistration as A12.0: the effect size is always **A₁₂** with a subscript, or spelled
+out "Vargha–Delaney A₁₂" on first use in a table; the amendment is always "amendment A12".
+Nothing about either definition changed.
+
+**If you would rather avoid the clash entirely**, say so and I will rename the amendment to
+**A12-GPU** everywhere it appears — it is three files and no data. I did not do it unasked
+because the amendments are numbered sequentially and renumbering a frozen document is worse
+than a footnote.
+
+---
+
+## [INFO] 2026-12-01 12:10 — amendment A12 is committed, and it is NOT a request to open Kaggle
+
+**What it says.** Evaluation runs may use a Kaggle GPU **only** if a gate passes with
+**both** halves, for **all four** models: byte-identical answers to the fixed prompt, **and**
+identical weight digests. If either half fails for any one model, everything stays on the
+laptop, and the gate is not re-run under relaxed terms.
+
+**Why both halves.** A digest match proves the weights are the same bytes but says nothing
+about how the runtime decodes them. An answer match is evidence that the runtime behaves the
+same, but it is one sample of one output distribution. Each alone leaves a real way for two
+machines to differ.
+
+**Why it was legitimate to write it now.** Verified at the moment of writing:
+`results/raw/all_runs.csv` held 413 rows and **zero** were `agents_local`. The only
+`agents_local` rows anywhere were the three pilot runs, which are a pilot under §8 and judge
+no hypothesis. The rule was fixed before the data it governs existed, which is the only
+thing a preregistration can promise.
+
+**What triggered it.** The pilot measured **87–98 calls per run** against the plan's ~31,
+because blacklisting breaks routes and broken routes wake more nodes. That put the committed
+scope at ~28 h on the laptop against a Wednesday deadline.
+
+**You are not being asked to do anything.** The revised estimate from the pilot's real
+numbers is **~12.5 h for H5 plus ~4 h for H6**, finishing ~05:00 Wednesday on the laptop
+alone. A12 exists so that *if* the laptop falls behind, a second machine is a gate to pass
+rather than a rule to bend at 03:00. I will flag it explicitly if that moment comes.
+
+---
+
 ## [INFO] 2026-12-01 02:55 — FIRST REAL DECENTRALISED RUN: the 3B collapsed to one answer. This is a result, not a bug.
 
 **The run.** S6 (interference + grayhole), seed 1, `mesh-qwen3b:v1`, 87 calls, 12 decision
@@ -126,7 +219,12 @@ other. Both are true of different things.
 
 ---
 
-## [DECISION NEEDED] 2026-12-01 02:45 — using a GPU needs an amendment, and I will not write it myself
+## [RESOLVED 12:10 — see the A12 entry above] 2026-12-01 02:45 — using a GPU needs an amendment, and I will not write it myself
+
+**Settled.** Amendment A12 was written and committed at 12:10 on 2026-12-01, before any
+H5/H6/H7 row existed, which is the only window in which it could have been written
+honestly. Nikith's standing instruction authorised it on exactly these terms. The
+entry below is kept unedited as the record of what the question was. **No action.**
 
 **What happened.** While preparing the GPU runner I re-read what A11 actually froze.
 `docs/preregistration.md:539-541` says the models are
