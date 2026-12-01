@@ -1011,15 +1011,15 @@ fine-tuning lands between 09.12 and 16.12.
 |---|---|---|---|---|
 | **0** | ~~**Free up C:** move `OLLAMA_MODELS` to D:, verify Ollama still serves all four models~~ — **DONE 01.12**, C: 0.94 -> 5.43 GB | — | — | — |
 | **1** | ~~**Freeze A11** into `docs/preregistration.md` section 9 and commit~~ — **DONE 01.12**, before any decentralised run existed | review of A11 | — | — |
-| **2** | **Local observation builder** — node *i*'s view from node *i*'s state, section 4.2 fields only, with tests that assert nothing two hops away can leak in | 1 | 1/2 day | — |
-| **3** | **Local agent + prompt** — one call, cause + action, reusing `parse_json_object` from `llm_client.py` (section 7's fence note) | 2 | 1/2 day | — |
-| **4** | **Local validator** — the 6 checks of section 4.5 + the local twin replay | 2 | 1/2 day | — |
-| **5** | **Local blacklist routing semantics** — *the risky step, section 8.5.* Per-node filter at route selection only. The 346 tests pass **unchanged**; three committed centralised runs reproduce **byte-identically**. **This is where the deferred 28.11 decision gets made** | 4 | 1 day | — |
+| **2** | ~~**Local observation builder** — node *i*'s view from node *i*'s state, section 4.2 fields only, with tests that assert nothing two hops away can leak in~~ — **DONE 01.12**, locality rule asserted for every node of a 16-node snapshot | 1 | 1/2 day | — |
+| **3** | ~~**Local agent + prompt** — one call, cause + action, reusing `parse_json_object` from `llm_client.py` (section 7's fence note)~~ — **DONE 01.12**, prompt trimmed, parser reused | 2 | 1/2 day | — |
+| **4** | ~~**Local validator** — the 6 checks of section 4.5 + the local twin replay~~ — **DONE 01.12**, six checks, unit-tested | 2 | 1/2 day | — |
+| **5** | ~~**Local blacklist routing semantics** — *the risky step, section 8.5.* Per-node filter at route selection only. The 346 tests pass **unchanged**; three committed centralised runs reproduce **byte-identically**. **This is where the deferred 28.11 decision gets made**~~ — **DONE 01.12**, 346 tests unchanged, 3 committed runs byte-identical | 4 | 1 day | — |
 | **6** | **Runner arm + registry wiring**, then **mock pilot** 2 scen x 3 seeds; fix what it finds | 3, 5 | 1/2 day | minutes |
 | **7** | **Real-model pilot**, 3 runs at 3B. Also the first real check on the 34.1-calls-per-run estimate | 6 | 1/2 day | ~1 h |
 | **8** | **B1 — H5 primary**, 70 runs at 3B | 7 | — | **21.3 h** |
 | **9** | **B2 — H6**, 30 runs at 1.5B and 0.5B | 7 | — | **4.0 h** |
-| **10** | **Per-node oracle + its unit tests** — *prerequisite for H6d-f and H7, see A11.3.* Deterministic Python, tests before a single example is generated | 2 | 1/2 day | — |
+| **10** | ~~**Per-node oracle + its unit tests** — *prerequisite for H6d-f and H7, see A11.3.* Deterministic Python, tests before a single example is generated~~ — **DONE 01.12**, 16 tests, moved earlier as A11.3 requires | 2 | 1/2 day | — |
 | **11** | **Analysis + figures** for H5 and H6; read the verdicts | 8, 9, 10 | 1/2 day | — |
 | **12** | **B3 — dataset generation**, 140 runs, simulator only | 10 | 1/2 day | < 1 h |
 | **13** | Deduplicate, balance, **datasheet**; freeze dataset v1 | 12 | 1/2 day | — |
