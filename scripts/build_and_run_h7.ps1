@@ -98,6 +98,27 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- results logs/runs 2>&1
     }
 }
 
+function Get-WorkingTreeState {
+    <#
+        Everything git still considers uncommitted, as a list of porcelain lines.
+
+        Guarded against its own stderr for the reason Invoke-Native exists: `git status`
+        emits "LF will be replaced by CRLF" to stderr, and under 5.1 with
+        ErrorActionPreference = 'Stop' that is a terminating error. It is exactly what
+        broke the watchdog's pre-arm commit at 01:24 on 02.12 -- the commit was skipped
+        and logged as "pre-arm commit failed" over a line-ending notice.
+    #>
+    Push-Location $repo
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        return @(& git status --porcelain 2>$null | Where-Object { $_ })
+    } finally {
+        $ErrorActionPreference = $previous
+        Pop-Location
+    }
+}
+
 function Invoke-Native {
     <#
         Run an external command, log the tail of its output, and judge it ONLY by its
@@ -130,7 +151,13 @@ function Invoke-Native {
     $ErrorActionPreference = 'Continue'
     try {
         if ($OutFile) {
-            & $Exe @Arguments *> $OutFile
+            # `*> file` under 5.1 writes UTF-16LE, which makes the batch log unreadable
+            # with grep and in any plain-text viewer -- the first attempt's log came out
+            # as "1 5   r u n s". Piping through Out-File fixes the encoding AND keeps the
+            # log streaming: collecting into a variable first would hold 40 minutes of
+            # progress in memory and write nothing until the arm finished, so there would
+            # be no way to watch an arm advance.
+            & $Exe @Arguments *>&1 | Out-File -FilePath $OutFile -Encoding utf8
             $code = $LASTEXITCODE
             $output = @()
         } else {
@@ -290,6 +317,27 @@ foreach ($arm in $present) {
     if ($PSCmdlet.ShouldProcess($arm.Batch, 'run 15 simulation runs')) {
         # Before the runner starts, never after: git_state() is read once per process.
         Invoke-PreArmCommit $arm.Batch
+
+        # THE GATE. The pre-arm commit is scoped to results and logs/runs, deliberately,
+        # so it cannot sweep up work in progress -- which means it cannot clean a modified
+        # script or doc either. Anything still uncommitted here is therefore CODE, and
+        # code in flight during a confirmatory run is precisely what must not happen: the
+        # runner would stamp env_git_dirty=True on all 15 rows and they could not be tied
+        # to a commit hash. Every other arm in this matrix has clean provenance.
+        #
+        # So this refuses loudly instead of producing 15 unattributable runs. It costs
+        # nothing: the Scheduled Task retries every 10 minutes and proceeds by itself once
+        # the tree is clean. Two arms were already lost to this on 02.12 -- see
+        # results/raw/quarantine/ -- which is why it is a stop and not a warning.
+        $unclean = Get-WorkingTreeState
+        if ($unclean) {
+            Write-Log "REFUSING to run $($arm.Batch): the working tree is not clean, so every row would record env_git_dirty=True."
+            foreach ($line in $unclean | Select-Object -First 12) { Write-Log "    $line" }
+            Write-Log '    Commit or stash the above, then this arm starts on the next firing.'
+            Remove-Item $chainLock -ErrorAction SilentlyContinue
+            exit 1
+        }
+
         Write-Log "running $($arm.Batch) at $($arm.Model) into its own directory"
         $code = Invoke-Native -Exe $py -OutFile (Join-Path $repo "logs\$($arm.Batch)_batch.log") -Arguments @(
             '-u', '-m', 'experiments.run',

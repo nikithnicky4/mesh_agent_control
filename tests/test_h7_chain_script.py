@@ -191,3 +191,49 @@ def test_the_pre_arm_commit_is_scoped_and_non_fatal():
     body = text.split("function Invoke-PreArmCommit", 1)[1].split("function Invoke-Native", 1)[0]
     assert "-- results logs/runs" in body
     assert "WARNING: pre-arm commit failed" in body
+
+def test_the_chain_refuses_to_run_an_arm_on_an_unclean_tree():
+    """Two arms were lost to env_git_dirty=True on 2026-12-02 before this gate existed.
+
+    The pre-arm commit is scoped to results and logs/runs so it cannot sweep up work in
+    progress -- which also means it cannot clean a modified script. Anything left is
+    code, and code in flight during a confirmatory run makes all 15 rows unattributable.
+    """
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "function Get-WorkingTreeState" in text
+    blocks = text.split("foreach ($arm in $present) {")[1:]
+    body = next((block for block in blocks if "experiments.run" in block), "")
+    assert body
+    assert "Get-WorkingTreeState" in body
+    assert "REFUSING to run" in body
+    # The gate must sit between the commit and the runner, or it gates nothing.
+    before, _, after = body.partition("$unclean = Get-WorkingTreeState")
+    assert "Invoke-PreArmCommit" in before
+    assert "experiments.run" in after
+    # And it must release the lock, or the next firing refuses as "already running".
+    assert "Remove-Item $chainLock" in after.split("exit 1")[0]
+
+
+def test_git_status_is_read_with_stderr_guarded_in_both_scripts():
+    """`git status` writes the CRLF notice to stderr; under 5.1 + Stop that terminates.
+
+    It silently skipped the watchdog's pre-arm commit at 01:24 on 2026-12-02. A
+    protection that quietly does nothing is worse than none, because it is trusted.
+    """
+    for path in (SCRIPT, WATCHDOG):
+        text = path.read_text(encoding="utf-8")
+        for index, line in enumerate(text.splitlines()):
+            if "git status --porcelain" in line and not line.strip().startswith("#"):
+                window = chr(10).join(text.splitlines()[max(0, index - 10) : index + 1])
+                assert "$ErrorActionPreference = 'Continue'" in window, (
+                    f"{path.name}: `git status` is read without demoting stderr first"
+                )
+
+
+def test_the_batch_log_is_written_as_utf8_and_streamed():
+    """`*> file` under 5.1 writes UTF-16LE; the first attempt's log read "1 5   r u n s"."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "-Encoding utf8" in text
+    # Streamed, not collected: a variable would write nothing until the arm finished.
+    assert "*>&1 | Out-File" in text
+

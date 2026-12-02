@@ -121,8 +121,15 @@ function Test-H7Busy {
 function Invoke-PreArmCommit([string]$label) {
     # Commit whatever the previous arm left behind, so the next arm's rows are not dirty.
     Push-Location $repo
+    $previous = $ErrorActionPreference
+    # `git status` writes "LF will be replaced by CRLF" to stderr, and under Windows
+    # PowerShell 5.1 with ErrorActionPreference = 'Stop' that is a TERMINATING error. It
+    # skipped this commit entirely at 01:24 on 02.12, logged as "pre-arm commit failed"
+    # over a line-ending notice -- a protection that silently does nothing is worse than
+    # no protection, because it is trusted.
+    $ErrorActionPreference = 'Continue'
     try {
-        $dirty = & git status --porcelain -- results logs/runs
+        $dirty = @(& git status --porcelain -- results logs/runs 2>$null | Where-Object { $_ })
         if ($dirty) {
             & git add -- results logs/runs 2>&1 | Out-Null
             & git commit -q -m "Experiment data: $label about to start
@@ -138,6 +145,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- results logs/runs 2>&1
     } catch {
         Write-Log "WARNING: pre-arm commit failed: $($_.Exception.Message)"
     } finally {
+        $ErrorActionPreference = $previous
         Pop-Location
     }
 }
