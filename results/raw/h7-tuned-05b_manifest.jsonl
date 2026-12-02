@@ -1,0 +1,2 @@
+{"run_id": "4x4_grid_S2_agents_local_seed01", "status": "ok", "order_index": 1, "scenario": "S2", "controller": "agents_local", "seed": 1, "pdr": 0.7405, "recovery_time_s": "", "git_commit": "59bc7a2343b20a7e8e7cbd94ccfcaaeebe2c4bbc", "recorded_at_utc": "2026-12-02T00:33:34+00:00"}
+{"run_id": "4x4_grid_S4_agents_local_seed05", "status": "ok", "order_index": 2, "scenario": "S4", "controller": "agents_local", "seed": 5, "pdr": 0.9237, "recovery_time_s": 10.0, "git_commit": "59bc7a2343b20a7e8e7cbd94ccfcaaeebe2c4bbc", "recorded_at_utc": "2026-12-02T00:34:22+00:00"}

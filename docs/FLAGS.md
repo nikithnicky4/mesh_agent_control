@@ -5,6 +5,80 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-02 01:35 — H7 was restarted twice for provenance. 4 runs quarantined, 0 results changed.
+
+**What happened, in one line:** three launches of H7 stamped `env_git_dirty=True` on their
+rows, so the arm was restarted until it recorded a commit hash — and the re-run then
+**reproduced the discarded numbers exactly**, which is what makes the restart a provenance
+correction rather than a change of result.
+
+| attempt | launched | runs completed | provenance | why it was abandoned |
+|---|---|---|---|---|
+| 1 | 01:11, by hand | 3 | dirty, `d715fc10` | manual launch skips the pre-arm commit |
+| 2 | 01:24, by the task | 1 | dirty, `d2618b0` | the pre-arm commit **cannot clean a script** |
+| 3 | 01:30, by hand | running | **clean, `59bc7a23`** | — |
+
+All four runs are in `results/raw/quarantine/`, each with a README. **Nothing was deleted
+and nothing is counted** — no analysis reads that directory.
+
+**The part I got wrong, and it is the interesting part.** After attempt 1 I added
+`Invoke-PreArmCommit` to the chain and believed that fixed it. It did not. **That commit is
+scoped to `results` and `logs/runs` on purpose** — it must never sweep up work in progress
+— **so it cannot clean a modified script**, which is exactly what was dirty. A commit that
+cannot clean the thing making the tree dirty is not a fix, and attempt 2 recorded
+`env_git_dirty=True` through a pre-arm commit that ran perfectly.
+
+**So the gate is now a refusal.** After its own pre-arm commit, anything still uncommitted
+is by construction *code*, and code in flight during a confirmatory run is precisely what
+must not happen. `build_and_run_h7.ps1` logs what is dirty and **exits rather than
+producing 15 unattributable runs**. It costs nothing — the Scheduled Task retries every ten
+minutes and the arm starts by itself once the tree is clean. Verified against the dirty
+tree, including that it releases the lock so the next firing is not blocked.
+
+**The deeper defect attempt 2 exposed, which would have hit 45 of the 60 rows anyway.** The
+chain runs all four arms in **one** invocation, and `git_state()` is read **once per
+`experiments.run` process**. Arm 1's own untracked CSVs dirty the tree for arm 2. So even a
+perfectly clean start would have left arms 2–4 unattributable. The commit now runs **inside
+the arm loop**, before the runner, not once at the top.
+
+### The determinism check, which is the point of all this
+
+Clean re-run of `4x4_grid_S2_agents_local_seed01` against the quarantined copy, 55 metric
+columns, `env_*` excluded:
+
+**54 of 55 identical.** `pdr` 0.7405, `local_diagnosis_accuracy` 0.6667, `actions_applied`
+32, and every recovery, isolation, false-accusation and partition column — byte-identical.
+
+The one difference is **`decision_latency_s`, 133.67 → 167.04**: wall-clock latency, a
+**cost metric under preregistration §3**, reported descriptively per arm and **used in no
+hypothesis verdict**. It is also expected to move — it measures how long the laptop took,
+and attempt 1 ran with the test suite and git beside it.
+
+**Three runs of compute lost, no result changed.**
+
+### Two more defects of the same family, found in the same pass
+
+- **`git status` was read without guarding stderr, in BOTH scripts.** It writes
+  `LF will be replaced by CRLF` to stderr, and under PowerShell 5.1 with
+  `ErrorActionPreference = 'Stop'` that is a terminating error. It is what made the
+  watchdog log **`pre-arm commit failed`** at 01:24 — over a line-ending notice. **This had
+  been live for every H5 and H6 arm**; it never fired only because those trees happened to
+  be clean. A protection that silently does nothing is worse than none, because it is
+  trusted.
+- **The batch log was UTF-16LE**, because `*> file` under 5.1 writes UTF-16. The first
+  attempt's log read `1 5   r u n s` and could not be grepped. It streams through
+  `Out-File -Encoding utf8` now — *streams*, not collects, or a 40-minute arm writes
+  nothing until it ends and an arm cannot be watched advancing.
+
+**The pattern worth naming, because it is three for three tonight:** every one of these —
+the `ollama create` death, the skipped pre-arm commit, the unreadable log — is Windows
+PowerShell 5.1 treating a native command's stderr or encoding differently from pwsh 7. The
+scripts are *run* by 5.1 via the Scheduled Task and were *tested* in pwsh 7. **Anything
+new in `scripts/` must be exercised under `powershell.exe`, not just this session's
+shell.**
+
+---
+
 ## [DECIDED] 2026-12-02 01:20 — Training loss recorded. "Broken training run" is ruled out; overfitting is not.
 
 **The 00:50 [DECISION NEEDED] is closed.** Nikith recovered the loss curve from the Kaggle

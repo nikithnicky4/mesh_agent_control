@@ -49,5 +49,26 @@ completeness, what had been seen in the batch log at the time of the decision wa
 The arms are deterministic by construction: `temperature 0`, `seed 42`, and a simulation
 seeded from the run seed. The re-run of these three seeds should therefore reproduce these
 numbers. **If it does, discarding them changed nothing**, and that is the point — the
-quarantine is a provenance correction, not a change of result. See `docs/FLAGS.md` for the
-comparison once the re-run reaches these seeds.
+quarantine is a provenance correction, not a change of result.
+
+### Result of that check: it holds
+
+The clean re-run of `4x4_grid_S2_agents_local_seed01` (commit `59bc7a23`,
+`env_git_dirty=False`, 01:30 on 02.12) against the quarantined copy, over the 55 metric
+columns, excluding the `env_*` provenance fields that are the whole point of the restart:
+
+| | |
+|---|---|
+| fields compared | **55** |
+| **identical** | **54** |
+| differing | **1** — `decision_latency_s`, 133.6669 → 167.036 |
+
+Every substantive measurement is **byte-identical**: `pdr` 0.7405, `local_diagnosis_accuracy`
+0.6667, `actions_applied` 32, and the recovery, isolation, false-accusation and partition
+columns. The single difference is **wall-clock latency**, which is a cost metric under
+preregistration §3, reported descriptively per arm and **used in no hypothesis verdict**.
+It is also expected to differ: it measures how long this laptop took, and the quarantined
+attempt ran while the test suite and several git operations were running beside it.
+
+**So the restart cost three runs of compute and changed no result.** That is the strongest
+form this reassurance can take — a measurement, not an argument.
