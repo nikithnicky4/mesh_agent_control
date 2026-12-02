@@ -42,7 +42,13 @@ A12 = 0.00). 1 of 3 → not supported.
   (59/41) — so accuracy is how often one fixed label matches the per-node oracle in a
   fixed scenario mix (`results/analysis/cause_labels.csv`). S6 is mostly `interference`,
   so a model that learned nothing scores 0.61.
-- **H7 NOT EVALUATED** — the tuned 0.5B does not exist yet (LoRA on Kaggle).
+- **H7 running** (02.12, 4 arms × 15). LoRA on Qwen2.5-0.5B, Kaggle: `adapter_all` **2202
+  steps / 3 h 57 m, loss 0.608 → ~0.007**; 11 748 of 14 343 examples trained, **2 595 held
+  out** and the 300 offline rows come from those. So **"broken training run" is ruled out**
+  if H7 is negative — but ~0.007 is a near-perfect training fit, so **name overfitting**;
+  the held-out subset, not the loss, is what distinguishes it. Four arms because
+  `mesh-qwen05b-base:v1` (same weights, our quantiser) **answers differently** from
+  `mesh-qwen05b:v1` — without it a sceptic blames the quantiser, not the tuning.
 
 ## 3 ABLATION — H4 supported (clearest positive), with the exploratory number that lands it
 Validator on vs off, S1–S6 pooled, n = 57 vs 56: unsafe changes applied **median 0 vs 32**

@@ -5,6 +5,77 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [DECIDED] 2026-12-02 01:20 — Training loss recorded. "Broken training run" is ruled out; overfitting is not.
+
+**The 00:50 [DECISION NEEDED] is closed.** Nikith recovered the loss curve from the Kaggle
+Version #4 notebook (cell 3, `logging_steps=20`):
+
+| adapter | steps | loss, first logged → last |
+|---|---|---|
+| `adapter_200` | **36** | **0.257** at step 20 — the only logged point |
+| `adapter_1000` | **186** | **0.304** (step 20) → **0.043** (step 180) |
+| `adapter_all` | **2202**, 3 h 57 m | **0.608** (step 20) → 0.054 (100) → 0.0146 (500) → 0.0100 (900) → **~0.007** (2000–2200) |
+
+**What this settles.** Loss fell from the **first** logged step, so the completion-only
+collator did not mask everything and training was effective. The initial ~0.6 rather than
+the guide's "≥ 2" is expected: the loss covers only the ~21-token JSON answer, not the
+prompt. **If H7 comes out negative, "the training run was broken" is no longer available
+as an explanation.**
+
+**What it does NOT settle, and this now has to be said out loud in the paper.** A final
+training loss of **~0.007** is a near-perfect fit on the training split. That is as
+consistent with **memorisation** as with learning. Whether it generalises is answered by
+the frozen offline subset and the H7 runs — **not by the loss**. If H7 is negative,
+**overfitting must be named as a live explanation**, not waved at.
+
+**The thing that makes that caveat testable rather than rhetorical, checked rather than
+assumed.** The notebook reports `14343 examples, 11748 in the training split`;
+`offline_subset_v1.json` records `test_rows_total: 2595`. **11748 + 2595 = 14343 exactly**,
+so the 300 offline rows are drawn from rows the adapter never saw. The offline table is a
+real held-out test, and it is the instrument that can distinguish memorisation from
+learning.
+
+**The committed notebook does NOT contain the loss numbers, and that is worth knowing
+before a reviewer looks for them.** `results/raw/lora/notebook9354c75990__2_.ipynb`
+(sha256 `eea9f649d705c345…`, 497,197 B) is committed as the training record, but every
+training-progress output lived in **10 Jupyter widget outputs**, and Jupyter does not
+persist widget text into a saved `.ipynb`. Searching the file for `loss`, `epoch` or any
+step count returns **zero hits**. The numbers above are Nikith's reading of the live
+Kaggle UI, and that is their provenance.
+
+**They are corroborated, though, and not merely transcribed.** The notebook *does* preserve
+its own hyperparameters, and they re-derive all three step counts exactly:
+
+```
+per_device_train_batch_size=2  x  gradient_accumulation_steps=8  =  effective batch 16
+num_train_epochs=3   max_seq_length=1024   learning_rate=2e-4   logging_steps=20
+
+floor(11748/16) x 3 = 2202   <- adapter_all      matches
+floor( 1000/16) x 3 =  186   <- adapter_1000     matches
+floor(  200/16) x 3 =   36   <- adapter_200      matches
+```
+
+`logging_steps=20` against 36 total steps is also exactly why `adapter_200` has **one**
+logged point. Three independent arithmetic agreements with the file is strong evidence the
+figures come from this run.
+
+**What the notebook is still good for**, and why it is committed anyway: the full training
+recipe, the library versions it actually ran on (`trl 0.11.4 | transformers 4.46.3 |
+peft 0.13.2`, `dtype: torch.float16`), the `DataCollatorForCompletionOnlyLM` setup, the
+"signatures OK" preflight, and the complete GGUF export and quantisation log for all four
+merged models.
+
+**One small gap, recorded rather than papered over:** the notebook prints no dataset
+SHA-256, so the link from it to our exact `dataset_v1.jsonl`
+(`862179fd063bf18d…`) rests on the example counts agreeing (14343 / 11748), not on a hash.
+
+**For next time, not actionable now:** export `trainer_state.json` beside the adapters, or
+print the log history as plain text. Either would have made this verifiable from the file
+instead of from a person's reading of a browser. Re-running to get it would cost four GPU
+hours and change nothing about the result, so it is not worth doing.
+
+---
+
 ## [WARNING] 2026-12-02 01:15 — H7 died silently, twice, for a reason no reasonable check would have caught
 
 **This is the most serious thing found tonight, and it invalidates the confidence I
@@ -111,7 +182,9 @@ data and your call, so I left it alone.** Repo integrity re-checked after the ev
 
 ---
 
-## [DECISION NEEDED] 2026-12-02 00:50 — I could not check the training loss. Here is what I checked instead, and what it does not cover.
+## [ANSWERED 01:20] 2026-12-02 00:50 — I could not check the training loss. Here is what I checked instead, and what it does not cover.
+
+> **Closed by the 01:20 entry above:** Nikith supplied the curve. `adapter_all` fell 0.608 -> ~0.007 over 2202 steps, so failure mode 3 below ("loss fell on the wrong tokens") is ruled out. Overfitting is not.
 
 **You asked me to confirm in the Kaggle notebook output that the loss decreased for
 `adapter_all` before H7 runs. I cannot: the notebook output is not on this machine.**
