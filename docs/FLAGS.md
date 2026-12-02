@@ -100,18 +100,27 @@ the arm loop**, before the runner, not once at the top.
 
 ### The determinism check, which is the point of all this
 
-Clean re-run of `4x4_grid_S2_agents_local_seed01` against the quarantined copy, 55 metric
-columns, `env_*` excluded:
+All three quarantined seeds have now been re-run clean. Against their quarantined copies,
+55 metric columns each, `env_*` excluded:
 
-**54 of 55 identical.** `pdr` 0.7405, `local_diagnosis_accuracy` 0.6667, `actions_applied`
-32, and every recovery, isolation, false-accusation and partition column — byte-identical.
+| run | identical | differing |
+|---|---|---|
+| `4x4_grid_S2_agents_local_seed01` | 54/55 | `decision_latency_s` |
+| `4x4_grid_S2_agents_local_seed03` | 54/55 | `decision_latency_s` |
+| `4x4_grid_S4_agents_local_seed05` | 54/55 | `decision_latency_s` |
+| **total** | **162 of 165** | — |
 
-The one difference is **`decision_latency_s`, 133.67 → 167.04**: wall-clock latency, a
+`pdr` 0.7405 / 0.7745 / 0.9237, `local_diagnosis_accuracy` 0.6667 / 0.6667 / 0.4,
+`actions_applied` 32 / 34 / 2, and every recovery, isolation, false-accusation and
+partition column — **byte-identical in all three**.
+
+The only differing column, in each case, is **`decision_latency_s`**: wall-clock latency, a
 **cost metric under preregistration §3**, reported descriptively per arm and **used in no
 hypothesis verdict**. It is also expected to move — it measures how long the laptop took,
 and attempt 1 ran with the test suite and git beside it.
 
-**Three runs of compute lost, no result changed.**
+**Three runs of compute lost, and 162 of 165 measurements reproduced exactly. No result
+changed.**
 
 ### Two more defects of the same family, found in the same pass
 
