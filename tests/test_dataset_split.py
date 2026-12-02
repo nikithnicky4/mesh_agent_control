@@ -13,11 +13,30 @@ training notebook happened to have.
 
 from __future__ import annotations
 
+import json
 import random
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
+import pytest
+
 from experiments.build_dataset import TEST_SEEDS, TRAIN_SHUFFLE_SEED, Example
+
+DATASET = (
+    Path(__file__).resolve().parent.parent / "results" / "dataset" / "dataset_v1.jsonl"
+)
+
+
+def _rows() -> list[dict[str, Any]]:
+    """The committed dataset, which is what the models were trained and scored on.
+
+    Skipped rather than failed when absent: the file is generated, and a checkout without
+    it should not look like a broken split.
+    """
+    if not DATASET.is_file():
+        pytest.skip("results/dataset/dataset_v1.jsonl has not been generated")
+    return [json.loads(line) for line in DATASET.open(encoding="utf-8") if line.strip()]
 
 
 def _example(scenario: str, seed: int, node: str, t: float) -> Example:
@@ -101,3 +120,55 @@ def test_the_shuffle_never_moves_a_row_across_the_split() -> None:
 def test_test_rows_have_no_subset_rank_because_the_test_set_is_used_whole() -> None:
     _, test = _split(_sorted_corpus())
     assert all(r["subset_rank"] is None for r in test)
+
+def test_the_split_is_by_seed_so_no_run_straddles_it() -> None:
+    """The leakage question, pinned: a row split would put adjacent time samples from the
+    SAME run on both sides, and the offline score would be meaningless (plan 6.3 rule 5).
+
+    Asserted on the committed dataset, not on the generator, because what matters is the
+    file the models were actually trained and scored on.
+    """
+    rows = _rows()
+    train = [r for r in rows if r["split"] == "train"]
+    test = [r for r in rows if r["split"] == "test"]
+    assert train and test
+
+    train_seeds = {r["provenance"]["seed"] for r in train}
+    test_seeds = {r["provenance"]["seed"] for r in test}
+    assert not (train_seeds & test_seeds), f"seeds on both sides: {train_seeds & test_seeds}"
+
+    # Stronger: no (seed, scenario, node) is shared, so no node's trajectory straddles it.
+    def cell(row):
+        p = row["provenance"]
+        return (p["seed"], p["scenario"], p["node"])
+
+    shared = {cell(r) for r in test} & {cell(r) for r in train}
+    assert not shared, f"{len(shared)} (seed, scenario, node) cells on both sides"
+
+
+def test_generation_seeds_are_disjoint_from_every_evaluation_seed() -> None:
+    """The dataset must share no seed with H5/H6/H7, or the mesh runs leak into training."""
+    rows = _rows()
+    dataset_seeds = {r["provenance"]["seed"] for r in rows}
+    evaluation_seeds = set(range(1, 11))  # H5 uses 1-10, H6/H7 use 1-5
+    assert not (dataset_seeds & evaluation_seeds)
+
+
+def test_the_cheatsheet_does_not_claim_the_offline_score_rules_out_overfitting() -> None:
+    """A seed-disjoint split rules out memorising training ROWS. It does not rule out
+    overfitting to the DISTRIBUTION: same simulator, topology, scenarios and oracle, with
+    nearest-train token Jaccard ~0.91 for essentially every row. The cheat sheet is read
+    aloud in a seminar, so the distinction has to be on it.
+    """
+    sheet = (
+        Path(__file__).resolve().parent.parent
+        / "docs" / "results-discussion-cheatsheet.md"
+    ).read_text(encoding="utf-8")
+    assert "in-distribution accuracy on unseen runs" in sheet
+    flat = " ".join(sheet.split())
+    assert "overfitting to the distribution is NOT excluded" in flat
+    # The withdrawn phrasing may appear only as the thing NOT to say.
+    for line in sheet.splitlines():
+        if "rules out overfitting" in line:
+            assert "NOT" in line, f"unqualified claim back on the cheat sheet: {line!r}"
+

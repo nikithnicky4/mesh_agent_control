@@ -54,14 +54,28 @@ A12 = 0.00). 1 of 3 → not supported.
 A12 = 0.500 — the analyser itself prints **`degenerate (all values tied)`**; the untuned
 0.5B is at **ceiling** (769/769 vs 807/807). *Say:* a **preregistration limitation**, chosen
 when the 1.5B's 41 % invalid rate made validity look discriminating; nothing redefined.
-H7b: diagnosis **0.5591 vs 0.6056**, Holm p = 0.857, **A12 = 0.587** — note **median and
-rank disagree**: A12 favours *tuned*, the median does not, because the untuned arm is
-bimodal (0–0.8049, IQR 0.707: ~0.74 in S2/S6, **exactly 0.000 in S4**). Refuted by median
-direction — but **"tuning made diagnosis worse" is the wrong sentence.**
-- **Offline, 300 rows held OUT of training — exact (cause+kind+target):** base **0.053** →
-  200 **0.463** → 1 000 **0.597** → **all 0.927**. Monotone in training-set size, on unseen
-  rows. 3B stock **0.013**, 0.5B stock **0.000**. **This is the data-size curve** (the loss
-  gap is not), and it **rules out overfitting**: a memoriser does not score 0.927 unseen.
+H7b — **give all three, never one**: median **0.5591 tuned vs 0.6056 untuned**,
+**Holm p = 0.857**, **A12 = 0.587 (small, favouring TUNED)**. The preregistration §2 judges
+**direction by the MEDIAN** — "(a) the median is in the predicted direction… if (a) fails,
+**refuted**" — and A12 is condition **(c)**, an effect-size floor, *not* a direction test.
+So: refuted by (a). **And the choice does not matter: (b) fails on its own at p = 0.857**,
+so even reading direction from A12 gives at best "not supported". *Why they disagree:* the
+untuned arm is **bimodal** — ~0.74 in interference-heavy S2/S6, **exactly 0.000 in S4**
+(range 0–0.8049, IQR 0.707). **"Tuning made diagnosis worse" is the wrong sentence.**
+- **Offline, 300 rows from runs held OUT of training — exact (cause+kind+target):** base
+  **0.053** → 200 **0.463** → 1 000 **0.597** → **all 0.927**. 3B stock **0.013**, 0.5B
+  stock **0.000**. **This is the data-size curve** (the loss gap is not): all four are
+  scored on the same unseen rows, so the comparison holds whatever the absolute number
+  means.
+- **Say "in-distribution accuracy on unseen runs", NOT "rules out overfitting."** Split is
+  **by seed/run** (train 11–26, test 27–30), so **0 of 2 595** test rows share
+  (seed, scenario, node) with a train row — **memorisation of training rows is ruled out**.
+  But observations are near-identical by construction (same simulator, topology, scenarios,
+  oracle: nearest-train token Jaccard **0.913 for ~every row**), so **overfitting to the
+  distribution is NOT excluded**, and nothing here speaks to a new topology or fault type.
+  *If challenged on leakage:* **17/2 595** test rows (3 of the frozen 300) have a
+  byte-identical train observation — naturally recurring states — and **excluding them the
+  tuned score RISES to 0.9327** (it gets 1 of those 3). Leakage is not what produces 0.927.
 - **THE HEADLINE: offline skill did not transfer to control.** 0.927 exact on held-out rows,
   **no mesh improvement**. Not the same task — offline scores one complete observation;
   the mesh scores only nodes the **wake trigger** woke, under live observations, and then

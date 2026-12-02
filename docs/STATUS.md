@@ -120,15 +120,26 @@ by five offline evaluations. The deadline is met.
 | **H4** | **SUPPORTED** | unsafe changes 0 vs 32, A12 = 0.14 |
 | **H5** | **NOT SUPPORTED** | H5a supported (isolate S4 15 s vs 200 s) **and** H5c refuted (false accusations 9 vs 0) |
 | **H6** | **NOT SUPPORTED** | validity is **not monotonic**: 3B 1.00, 1.5B 0.41, 0.5B 1.00 |
-| **H7** | **REFUTED** | H7a undecidable (both 1.0, "degenerate"), H7b 0.5591 vs 0.6056 |
+| **H7** | **REFUTED** | H7a undecidable (both 1.0, "degenerate"); H7b median 0.5591 vs 0.6056, Holm p = 0.857, A12 = 0.587 |
 
 ### The finding to lead the paper with
 
 **The tuned 0.5B answers the diagnosis task at 0.927 exact on 300 rows held out of
 training -- against the untuned 0.5B's 0.000 and the 3B's 0.013 -- and on the mesh H7 is
 REFUTED.** Offline skill did not transfer to control. Exact match rises monotonically with
-training data on unseen rows (base 0.053 -> 200 0.463 -> 1 000 0.597 -> all 0.927), which
-also **rules out overfitting**: a memoriser does not score 0.927 on rows it never saw.
+training data on rows from unseen runs: base 0.053 -> 200 0.463 -> 1 000 0.597 -> all
+0.927.
+
+**Call that "in-distribution accuracy on unseen runs", not "proof against overfitting"** --
+the wording was corrected at 07:20 after Nikith asked how the split was made. The split is
+**by seed / whole run** (train 11-26, test 27-30): **0 of 2 595** test rows share
+(seed, scenario, node) with a training row, so **memorisation of training rows is ruled
+out**. But the observations are near-identical by construction -- same simulator, topology,
+scenarios and oracle -- so **overfitting to the distribution is not excluded**, and nothing
+here speaks to a new topology, mesh size or fault type. Leakage is not what produces the
+number either: 3 of the frozen 300 have a byte-identical training observation, and
+**excluding them the score rises to 0.9327** (the model gets 1 of those 3). The monotone
+curve is unaffected -- all four models are scored on the same unseen rows.
 
 Naming, acting and controlling are three different things, and this project measured all
 three on one model. That is the argument against quoting dataset accuracy as if it were

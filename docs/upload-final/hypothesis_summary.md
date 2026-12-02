@@ -1,6 +1,6 @@
 # Results — every preregistered hypothesis
 
-Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `0fdd3e9, 59bc7a2, 5c9885e, cd0f33d, d94875e, ee5305c, fd34813, ff6cb5e`. Analysis generated 2026-12-02T05:38:00+00:00.
+Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `0fdd3e9, 59bc7a2, 5c9885e, cd0f33d, d94875e, ee5305c, fd34813, ff6cb5e`. Analysis generated 2026-12-02T06:41:45+00:00.
 
 Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison counts as **supported** only if the median is in the predicted direction, the Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).
 

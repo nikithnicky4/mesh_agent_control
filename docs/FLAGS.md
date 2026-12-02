@@ -5,6 +5,106 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [CORRECTION] 2026-12-02 07:20 — "rules out overfitting" overclaims. The split is sound; the wording was not.
+
+**Nikith asked whether the 80/20 split was by row or by seed, because a row split would
+put adjacent time samples from the same run on both sides. The split is by SEED, by
+design — but "rules out overfitting" was still the wrong sentence, and it is withdrawn.**
+
+### What the checks found — the split is clean
+
+| check | result |
+|---|---|
+| split unit | **by seed / whole run**, plan §6.3 rule 5, not by row |
+| train seeds | 11–26 (16 seeds), **11 748** rows |
+| test seeds | **27–30** (4 seeds), **2 595** rows |
+| seed overlap | **none** |
+| test rows sharing `(seed, scenario, node)` with a train row | **0 of 2 595** |
+| test rows whose seed never appears in training | **2 595 of 2 595** |
+
+So there is **no row-level leakage and no adjacent-time-sample leakage**: a test row's run
+contributed nothing to training. The generation seeds (11–30) are also disjoint from every
+evaluation seed (1–10, 1–5), so the mesh runs share no seed with the dataset either.
+
+**This also answers Nikith's (b) directly: the "test rows whose seeds do not appear in
+training" are *all* of them, so 0.927 already is that number.** No separate figure exists
+to report.
+
+### Exact duplicates exist, and they make the result slightly *worse*, not better
+
+**17 of 2 595** test rows (0.65 %) have a byte-identical observation to some train row;
+**3 of the frozen 300** do (`S5_s28_t170_n31`, `S5_s28_t190_n21`, `S5_s29_t110_n30`).
+These are naturally recurring states, not a split error — the same node in the same
+scenario can observe the same thing in two different runs.
+
+They are not inflating anything. Excluding them:
+
+| model | exact, all 300 | exact, excluding the 3 | on the 3 dupes |
+|---|---|---|---|
+| tuned, all | 0.9267 | **0.9327** | **1 / 3** |
+| tuned, 1 000 | 0.5967 | 0.5993 | 1 / 3 |
+| tuned, 200 | 0.4633 | 0.4646 | 1 / 3 |
+| base control | 0.0533 | 0.0539 | 0 / 3 |
+
+**Every model does worse on the duplicated rows than on the rest.** Leakage of this kind
+cannot be what produces 0.927.
+
+### Why the claim is still withdrawn — and this is the real limitation
+
+Observations are **near-identical by construction**. Max token Jaccard from each frozen
+test row to the nearest train row with the **same (scenario, node)** is **0.913 for
+essentially every row** (median 0.913, p90 0.913, max 0.913; 295 of 300 ≥ 0.90). That
+number is dominated by the **shared JSON schema** — same field names, same 16-node
+topology, same scenario set, same generator — not by matching values. Token Jaccard is the
+wrong instrument for leakage here, and it is reported precisely because it shows how
+similar *everything* is.
+
+**So the correct description is: `0.927` is in-distribution accuracy on unseen runs.**
+
+- It **does** rule out **memorisation of training rows**: no test run contributed to
+  training, and the duplicated rows are answered worse than average.
+- It **does not** rule out **overfitting to the distribution**. Same simulator, same
+  topology family, same six scenarios, same oracle, four unseen seeds. It says nothing
+  about a different topology, a different mesh size, a fault type not in the set, or
+  hardware.
+
+**Wording, before → after:**
+
+> ~~"rules out overfitting: a memoriser does not score 0.927 on rows it never saw"~~
+> **"in-distribution accuracy on unseen runs (seed-disjoint split). It rules out
+> memorisation of training rows, not overfitting to the distribution."**
+
+Changed in `docs/results-discussion-cheatsheet.md`, `docs/STATUS.md` and the 06:40 entry
+below. **The monotone data-size curve (0.053 → 0.463 → 0.597 → 0.927) is unaffected** — all
+four models are scored on the same unseen rows, so the *comparison* between them stands
+whatever the absolute number means.
+
+### H7b: both numbers, and which one the rule uses
+
+Reported together from now on, so the disagreement is not resolved by preference:
+
+| | value | condition | met? |
+|---|---|---|---|
+| median | **0.5591 tuned vs 0.6056 untuned** | (a) median in the predicted direction | **NO** |
+| Holm p | **0.857** | (b) Holm-adjusted p < 0.05 | **NO** |
+| A₁₂ | **0.587**, small, favouring **tuned** | (c) A12 ≥ 0.56 or ≤ 0.44 | yes |
+
+**The preregistration (§2) judges direction by the MEDIAN:** "(a) the median is in the
+predicted direction… If (a) fails, the hypothesis is **refuted**." A₁₂ is condition (c), an
+**effect-size floor**, not a direction test. So H7b is refuted by (a).
+
+**And the verdict does not depend on that choice.** Condition (b) fails on its own, at
+**Holm p = 0.857** — nowhere near 0.05. Even if direction were read from A₁₂, H7b could at
+best be "not supported", never supported. **The median/A₁₂ disagreement is real and worth
+stating, and it changes nothing.**
+
+Why they disagree: the untuned arm is **bimodal** — its constant `interference` scores
+~0.74 in interference-heavy S2/S6 and **exactly 0.000 in S4** (range 0–0.8049, IQR 0.707).
+A rank statistic and a median read a two-humped distribution differently. *Do not* write
+"tuning made diagnosis worse".
+
+---
+
 ## [WARNING] 2026-12-02 06:55 — The upload package was being built WITHOUT H6 and H7. Three tools, one cause.
 
 **`experiments.final_package` re-runs the whole pipeline with no arguments**, and three of
@@ -86,9 +186,15 @@ sentence.
 | 0.5B tuned, **all** | 1.000 | **0.927** | **0.990** | **0.927** |
 
 **Exact match goes 0.053 → 0.463 → 0.597 → 0.927, monotone in training-set size, on rows
-held out of training.** This is the data-size curve, answered where it can be answered.
-**And it rules out overfitting as the explanation of the loss curve**: a memorising model
-does not score 0.927 on unseen rows. The tuned 0.5B beats the **3B** by 0.927 to 0.013 —
+from runs held out of training.** This is the data-size curve, answered where it can be
+answered: all four models are scored on the same unseen rows, so the comparison between
+them stands.
+
+**On what the 0.927 does and does not establish — see the 07:20 correction above.** The
+split is by **seed**, so no test run contributed to training and **memorisation of
+training rows is ruled out**. But the observations are near-identical by construction
+(same simulator, topology, scenarios and oracle), so this is **in-distribution accuracy on
+unseen runs** and *not* proof against overfitting to the distribution. The tuned 0.5B beats the **3B** by 0.927 to 0.013 —
 A11.4's "0.5B-tuned matches untuned 3B" is exploratory, and it does not merely match.
 
 ### The finding: offline skill did not transfer to mesh control
