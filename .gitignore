@@ -78,4 +78,9 @@ docs/mesh-agent-control-code.zip
 logs/watchdog.log
 logs/watchdog.lock
 logs/matrix_complete.marker
+# H7's own lock and markers. The lock carries a PID and is cleared when stale, so a
+# committed copy would be noise at best and a false "already running" at worst.
+logs/*_chain.lock
+logs/h7_complete.marker
+logs/h7_waiting_for_gguf.marker
 logs/*_batch.log.err
