@@ -5,6 +5,92 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [INFO] 2026-12-02 02:20 — H7 arm 1 is in. Preliminary, and the pooled number is the misleading one.
+
+**Not a verdict.** One arm against one arm, no Holm correction, no A₁₂, and **the
+pipeline-base control is still running** — we already know our quantiser changes behaviour
+(the pre-flight showed `mesh-qwen05b-base:v1` answering differently from
+`mesh-qwen05b:v1`), so part of any gap below may not be the tuning. The verdict comes from
+`experiments.analyze` once all four arms exist. Everything here is descriptive.
+
+Arm 1: `h7-tuned-05b`, 15/15, 0 failed, 41 min, **all 15 rows `env_git_dirty=False` at
+commit `59bc7a23`**.
+
+### The finding: fine-tuning broke the constant-function collapse
+
+| | untuned `mesh-qwen05b:v1` | tuned `mesh-qwen05b-tuned:v1` |
+|---|---|---|
+| answers | 769 | 807 |
+| **distinct causes** | **1** | **5** |
+| cause mix | `interference` **100 %** | `interference` 44 %, `healthy` 27 %, `blackhole` 16 %, `grayhole` 13 %, `mobility` 1 % |
+
+Every other model in this project collapses onto one label — the 3B said `blackhole`
+2365/2365, the untuned 0.5B `interference` 769/769. **The tuned 0.5B is the first model
+here that uses the whole label set**, and in roughly the oracle's proportions.
+
+### The stronger result, which is about actions rather than causes
+
+The untuned model's action **contradicted its own diagnosis on every single call**:
+
+| | untuned | tuned |
+|---|---|---|
+| `interference` → `set_channel` | **0** | **355 / 355** |
+| `interference` → `blacklist_neighbor` | **769 / 769** | 0 |
+| `healthy` → `no_action` | 0 | 214 |
+| total `blacklist_neighbor` | **769** | **19** |
+| **false accusations** | **62** (median 4/run) | **0 in all 15 runs** |
+
+It diagnosed a channel problem and then blacklisted a neighbour, 769 times out of 769.
+**The tuning taught cause→action coherence**, and that — not the accuracy column — is the
+clearest thing it bought. `interference → set_channel` is 355 for 355.
+
+### Why the pooled accuracy column says the opposite, and is wrong to
+
+Pooled `local_diagnosis_accuracy` is **lower** for the tuned model: median **0.5591 vs
+0.6056**. Per scenario:
+
+| | S2 | **S4** | S6 |
+|---|---|---|---|
+| untuned | 0.7442 | **0.0000** | 0.6056 |
+| tuned | 0.4237 | **1.0000** | 0.5591 |
+
+**This is the H6 base-rate artefact again, pointing the other way.** The untuned model's
+S2 and S6 scores are the prevalence of `interference` in interference-heavy scenarios, not
+diagnosis — it cannot score anything else, because it says nothing else. **S4 is the one
+cell where its fixed label is certainly wrong, and there it goes from 0.000 to 1.000.**
+Report S4 beside the pooled median or the pooled median alone will read as "tuning made
+diagnosis worse".
+
+### Two things that are NOT improvements, and must travel with the above
+
+- **The mesh partitioned in 10 of 15 tuned runs, against 0 of 15 untuned.** With only 19
+  blacklist actions and zero false accusations, these partitions are **not** caused by
+  blacklisting — they come from `set_channel`. Moving a node to another channel can cut it
+  from neighbours still on the old one. **That is a new failure mode**, distinct from the
+  3B's blacklist-everything, and it is the decentralised echo of H4 once more: the local
+  validator reported **0 unsafe changes applied** in those same runs, because it can only
+  ask whether *it* keeps a route.
+- **It names the blackhole and then does nothing about it.** `blackhole → no_action` in
+  **118 of 129** cases, `blackhole → blacklist_neighbor` in only 11. So S4 diagnosis is
+  perfect while the remedy is usually absent — **the opposite failure from the 3B, which
+  acted on everything.** Naming is not acting, which is exactly the H1/H3 gap restated at
+  0.5B scale.
+
+### A structural problem with H7 itself, worth knowing before the analysis runs
+
+**H7a cannot be supported.** Its metric is the schema-valid answer rate, and the untuned
+0.5B is already at **1.0000 (769/769)**; the tuned arm is **1.0000 (807/807)**. There is
+no direction to detect — the baseline is at ceiling. Under A11.4's rule ("supported only if
+both meet the three conditions"), **H7 cannot come out "supported" whatever H7b does**, and
+the most it can reach is "not supported" with H7b carrying the signal.
+
+**This is a preregistration limitation, not a result, and it must be reported as one.**
+The metric was chosen when the 1.5B's 41 % invalid rate made validity look like the
+discriminating axis; at 0.5B it is saturated. No metric is being changed after seeing data
+— H7a will be computed and reported exactly as written, and the ceiling named.
+
+---
+
 ## [CORRECTION] 2026-12-02 01:45 — I was wrong: the loss curve IS in the committed notebook
 
 **The 01:20 entry claimed the notebook did not contain the loss numbers and that their
