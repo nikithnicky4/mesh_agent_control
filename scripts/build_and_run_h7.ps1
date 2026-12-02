@@ -53,6 +53,51 @@ function Write-Log([string]$message) {
     Write-Host $line
 }
 
+function Invoke-PreArmCommit([string]$label) {
+    <#
+        Commit the previous arm's output before the next arm starts.
+
+        WHY EVERY ARM NEEDS THIS, not just the first. `git_state()` is read ONCE per
+        `experiments.run` process, so an arm that starts on a dirty tree stamps
+        env_git_dirty=True on all 15 of its rows and cannot name the code that produced
+        them. This script runs four arms in one invocation, and arm 1's own untracked
+        CSVs are what make the tree dirty for arm 2. Without a commit between arms, 45 of
+        the 60 H7 rows were going to be unattributable no matter how cleanly arm 1 began
+        -- which is what happened at 01:12 on 02.12, and why three runs sit in
+        results/raw/quarantine/h7-dirty-provenance-0112/.
+
+        Scoped to explicit result paths so it cannot sweep up work in progress, and
+        failure is logged rather than fatal: a push that cannot reach the network must
+        not cost us an arm.
+    #>
+    Push-Location $repo
+    try {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $dirty = & git status --porcelain -- results logs/runs 2>&1
+            if ($dirty) {
+                & git add -- results logs/runs 2>&1 | Out-Null
+                & git commit -q -m "Experiment data: $label about to start
+
+Committed by scripts/build_and_run_h7.ps1 before launching the next arm.
+git_state() is read once per experiments.run process, so an arm started on an
+untracked tree marks all 15 of its rows env_git_dirty=True.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- results logs/runs 2>&1 | Out-Null
+                & git push -q origin main 2>&1 | Out-Null
+                Write-Log "committed and pushed data before starting $label"
+            }
+        } finally {
+            $ErrorActionPreference = $previous
+        }
+    } catch {
+        Write-Log "WARNING: pre-arm commit failed: $($_.Exception.Message)"
+    } finally {
+        Pop-Location
+    }
+}
+
 function Invoke-Native {
     <#
         Run an external command, log the tail of its output, and judge it ONLY by its
@@ -243,6 +288,8 @@ foreach ($arm in $present) {
     $env:MESH_MACHINE = 'laptop'
     $env:LLM_MODEL = $arm.Model
     if ($PSCmdlet.ShouldProcess($arm.Batch, 'run 15 simulation runs')) {
+        # Before the runner starts, never after: git_state() is read once per process.
+        Invoke-PreArmCommit $arm.Batch
         Write-Log "running $($arm.Batch) at $($arm.Model) into its own directory"
         $code = Invoke-Native -Exe $py -OutFile (Join-Path $repo "logs\$($arm.Batch)_batch.log") -Arguments @(
             '-u', '-m', 'experiments.run',

@@ -162,3 +162,32 @@ def test_h7_gets_the_same_pre_arm_commit_every_other_arm_gets():
     text = WATCHDOG.read_text(encoding="utf-8")
     assert "function Invoke-PreArmCommit" in text
     assert "Invoke-PreArmCommit 'h7'" in text
+
+def test_the_chain_commits_before_every_arm_not_just_once():
+    """Four arms run in ONE invocation, so arm 1's untracked output dirties arm 2.
+
+    git_state() is read once per experiments.run process. Without a commit inside the
+    arm loop, 45 of the 60 H7 rows record env_git_dirty=True however cleanly arm 1
+    began -- which is what happened at 01:12 on 2026-12-02.
+    """
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "function Invoke-PreArmCommit" in text
+    # There are three `foreach ($arm in $present)` loops -- build, run, offline eval.
+    # Splitting on the loop header gives one block per loop, each ending where the next
+    # begins; the one that matters is whichever block contains the runner.
+    blocks = text.split("foreach ($arm in $present) {")[1:]
+    body = next((block for block in blocks if "experiments.run" in block), "")
+    assert body, "no arm loop contains experiments.run"
+    assert "Invoke-PreArmCommit $arm.Batch" in body, "the commit is not inside the arm loop"
+    # And it must precede the runner, not follow it.
+    before, _, after = body.partition("Invoke-PreArmCommit $arm.Batch")
+    assert "experiments.run" in after
+    assert "experiments.run" not in before
+
+
+def test_the_pre_arm_commit_is_scoped_and_non_fatal():
+    """It must not sweep up work in progress, nor cost an arm when the network is down."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    body = text.split("function Invoke-PreArmCommit", 1)[1].split("function Invoke-Native", 1)[0]
+    assert "-- results logs/runs" in body
+    assert "WARNING: pre-arm commit failed" in body
