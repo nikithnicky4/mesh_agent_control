@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import csv
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +118,19 @@ def main() -> int:
             entry[f"{key}_hi"] = round(high, 4)
         errors = sum(1 for r in records if (r.get("error") or ""))
         entry["call_errors"] = errors
+
+        # The H6 lesson, applied here before anyone can repeat the mistake. A model that
+        # answers with ONE constant cause scores that label's base rate on any fixed set
+        # of rows, and the score then measures the row mix, not the diagnosis. So the
+        # cause distribution is computed beside the accuracy rather than left to prose.
+        causes = Counter((r.get("cause_said") or "(none)") for r in records)
+        kinds = Counter((r.get("kind_said") or "(none)") for r in records)
+        top_cause, top_count = causes.most_common(1)[0]
+        entry["distinct_causes"] = len(causes)
+        entry["modal_cause"] = top_cause
+        entry["modal_cause_share"] = round(top_count / len(records), 4) if records else ""
+        entry["cause_distribution"] = "; ".join(f"{k}={v}" for k, v in causes.most_common())
+        entry["kind_distribution"] = "; ".join(f"{k}={v}" for k, v in kinds.most_common())
         rows.append(entry)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -160,6 +173,65 @@ def main() -> int:
             )
         lines.append("| " + " | ".join(cells) + " |")
     lines.append("")
+
+    # The cause distribution, and the oracle's own mix to read it against. Without these
+    # two blocks "cause correct 0.30" looks like a diagnosis score; with them it is
+    # visibly the prevalence of whichever single label the model always emits.
+    truth_causes: Counter[str] = Counter()
+    truth_kinds: Counter[str] = Counter()
+    for records in by_model.values():
+        for record in records:
+            truth_causes[record.get("cause_truth") or "(none)"] += 1
+            truth_kinds[record.get("kind_truth") or "(none)"] += 1
+        break  # every model is scored on the same rows, so one model's truth is the truth
+
+    total_truth = sum(truth_causes.values()) or 1
+    lines += [
+        "## What the models actually say",
+        "",
+        "**Read this before reading the accuracy columns.** A model that answers with one "
+        "constant cause scores exactly that label's prevalence in the frozen rows, and the "
+        "number then measures the row mix rather than the diagnosis. That is not a "
+        "hypothetical here:",
+        "",
+        "| model | distinct causes | modal cause | share | full distribution |",
+        "|---|---|---|---|---|",
+    ]
+    for entry in rows:
+        lines.append(
+            "| {} | **{}** | `{}` | {:.0%} | {} |".format(
+                entry["label"],
+                entry["distinct_causes"],
+                entry["modal_cause"],
+                entry["modal_cause_share"],
+                entry["cause_distribution"],
+            )
+        )
+    lines += [
+        "",
+        "The oracle's own mix over the same rows, which is what a constant answer is "
+        "scored against:",
+        "",
+        "| cause | n | share |",
+        "|---|---|---|",
+    ]
+    for cause, count in truth_causes.most_common():
+        lines.append(f"| `{cause}` | {count} | {count / total_truth:.1%} |")
+    lines += [
+        "",
+        "Action kinds the oracle asks for: "
+        + ", ".join(
+            f"`{kind}` {count} ({count / total_truth:.1%})"
+            for kind, count in truth_kinds.most_common()
+        )
+        + ".",
+        "",
+        "**No metric was redefined to say this** — the accuracy columns stand exactly as "
+        "scored. This only says what produced them. That small models collapse onto a "
+        "single label is itself a result, and it is the opposite of what a bare accuracy "
+        "column suggests.",
+        "",
+    ]
 
     incomplete = [e for e in rows if expected and not e["complete"]]
     if incomplete:

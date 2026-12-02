@@ -66,8 +66,16 @@ $doneMarker = Join-Path $repo 'logs\matrix_complete.marker'
 $h7Marker = Join-Path $repo 'logs\h7_complete.marker'
 $h7Waiting = Join-Path $repo 'logs\h7_waiting_for_gguf.marker'
 $h7Script = Join-Path $PSScriptRoot 'build_and_run_h7.ps1'
-$ggufDir = Join-Path $env:USERPROFILE 'Desktop'
 $taskName = 'MeshAgentControl-Matrix'
+
+# WHERE THE .gguf FILES LIVE, and why this is a list rather than the Desktop.
+# They were downloaded to the Desktop, which is on C:. On 2026-12-02 C: hit **zero bytes
+# free** with the four of them (1.6 GB) sitting there, which would have stopped H7 dead.
+# They were moved to D:, where there is 114 GB -- and `ollama create` was always going to
+# write to D: anyway, because OLLAMA_MODELS points at D:\ollama\models. Both locations are
+# searched so that this keeps working whichever drive the files are on, and so that
+# dropping a fresh export on the Desktop still does the right thing.
+$ggufCandidates = @('D:\mesh-gguf', (Join-Path $env:USERPROFILE 'Desktop'))
 
 function Write-Log([string]$message) {
     New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
@@ -178,6 +186,21 @@ $h7Spec = @(
     @{ File = 'mesh-qwen05b-1000-q4km.gguf'; Batch = 'h7-tuned-05b-1000'; Required = $false }
     @{ File = 'mesh-qwen05b-200-q4km.gguf';  Batch = 'h7-tuned-05b-200';  Required = $false }
 )
+
+function Resolve-GgufDir {
+    # The first candidate holding every REQUIRED file wins. Falling back to the first
+    # candidate that merely exists keeps the "waiting" message pointing somewhere real.
+    $required = @($h7Spec | Where-Object { $_.Required } | ForEach-Object { $_.File })
+    foreach ($dir in $ggufCandidates) {
+        if (-not (Test-Path $dir)) { continue }
+        $missing = @($required | Where-Object { -not (Test-Path (Join-Path $dir $_)) })
+        if ($missing.Count -eq 0) { return $dir }
+    }
+    foreach ($dir in $ggufCandidates) { if (Test-Path $dir) { return $dir } }
+    return $ggufCandidates[0]
+}
+
+$ggufDir = Resolve-GgufDir
 
 function Get-H7State {
     # 'waiting' (a required .gguf is absent), 'incomplete' (work to do) or 'done'.
