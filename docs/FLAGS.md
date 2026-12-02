@@ -42,9 +42,13 @@ question of two versions.
 - **It is not monotone.** Minimum **0.0043 at step 2000**, against 0.0067 at step 2200 —
   a noisy plateau, not a smooth descent. Worth saying plainly rather than writing "fell to
   0.007" as though it settled there.
-- **`adapter_1000` plateaus at 0.043, about 6× `adapter_all`'s 0.007.** That gap is what
-  the extra 10 748 examples bought — and it is a data-size signal available *before* H7
-  says anything about whether it helped on the mesh.
+- **`adapter_1000` plateaus at 0.043 against `adapter_all`'s 0.007 — and this is NOT
+  evidence that more data helps.** It is training fit, nothing more: `adapter_all` ran
+  **2202 optimiser steps against 186, roughly 12× as many**, over more data, so it fits
+  its own training split more tightly by construction. Comparing two training losses at
+  different step counts says nothing about generalisation. **The data-size curve is
+  answered only by held-out performance** — the frozen offline subset and the H7 runs.
+  (An earlier version of this entry called the gap a "data-size signal". It is not one.)
 
 **The conclusion does not change, and that is worth stating so the correction is not
 mistaken for a reversal:** loss fell from the first logged step, so the completion-only
@@ -191,11 +195,18 @@ It reads `results/raw/lora/notebook9354c75990__2_.ipynb` (sha256 `eea9f649d705c3
 is confirmed against it exactly, including `adapter_all` 0.6084 (step 20) → 0.0541 (100) →
 0.0146 (500) → 0.0100 (900) → 0.0067 (2200).
 
-**Two details the full curve adds, which the quoted anchors hide.** The fall is almost
-entirely in the **first 40 steps** (0.6084 → 0.0733, an 88 % drop), after which it is a
-long, noisy plateau — **not monotone**, minimum 0.0043 at step 2000 against 0.0067 at the
-end, mean 0.0068 over the last 20 points. And `adapter_1000` plateaus at **0.043**, roughly
-**6× higher** than `adapter_all`'s 0.007, which is what the extra 10 748 examples bought.
+**What the full curve adds, which the quoted anchors hide.** The fall is almost entirely in
+the **first 40 steps** (0.6084 → 0.0733, an 88 % drop), after which it is a long, noisy
+plateau — **not monotone**, minimum 0.0043 at step 2000 against 0.0067 at the end, mean
+0.0068 over the last 20 points.
+
+**What it does NOT add, and must not be read as adding.** `adapter_1000` plateaus at 0.043
+against `adapter_all`'s 0.007, and **that gap is training fit, not a data-size result.**
+`adapter_all` ran **2202 optimiser steps against 186 — about 12× as many** — over more
+data, so it fits its own training split more tightly by construction. Two training losses
+measured at different step counts cannot be compared as evidence about generalisation.
+**The data-size curve is answered only by held-out performance:** the frozen offline subset
+and the H7 runs, and nothing in this file.
 
 **The step counts are also derivable from the notebook's own hyperparameters**, which is a
 second, independent check on the mapping from table to adapter:

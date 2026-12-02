@@ -49,8 +49,10 @@ A12 = 0.00). 1 of 3 → not supported.
   descent. 11 748 of 14 343 examples trained, **2 595 held out**, and the 300 offline rows
   come from those. So if H7 is negative, **"broken training run" is ruled out** — but
   ~0.007 is a near-perfect training fit, so **name overfitting**; the held-out subset, not
-  the loss, is what distinguishes it. **Data-size signal already visible:** `adapter_1000`
-  plateaus at **0.043, ~6× higher** than `adapter_all`. Four arms because
+  the loss, is what distinguishes it. **Do not read the `adapter_1000` 0.043 vs
+  `adapter_all` 0.007 gap as "more data helps"** — it is training fit: 2202 steps vs 186,
+  ~12×, so the tighter fit is by construction. **The data-size curve is answered only by
+  held-out performance** (offline subset + H7 runs). Four arms because
   `mesh-qwen05b-base:v1` (same weights, our quantiser) **answers differently** from
   `mesh-qwen05b:v1` — without it a sceptic blames the quantiser, not the tuning.
 

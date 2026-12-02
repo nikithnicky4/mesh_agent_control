@@ -139,3 +139,30 @@ def test_the_curve_falls_from_the_first_logged_step():
     assert series[0] > series[1] * 8          # 0.6084 -> 0.0733
     assert series[-1] < series[0] / 50        # ends about two orders of magnitude down
     assert not all(b <= a for a, b in zip(series, series[1:]))  # noisy, not monotone
+
+CHEATSHEET = lora_loss.ROOT / "docs" / "results-discussion-cheatsheet.md"
+
+
+def test_the_two_training_losses_are_not_presented_as_a_data_size_result():
+    """A comparison of training losses at different step counts is not evidence.
+
+    adapter_all ran 2202 optimiser steps against adapter_1000's 186 -- about 12x as many
+    -- over more data, so its lower training loss follows by construction and says
+    nothing about generalisation. The cheat sheet is read aloud in a seminar, so the
+    caution has to be ON it, not only in FLAGS. The data-size curve is answered by the
+    held-out offline subset and the H7 runs.
+    """
+    sheet = CHEATSHEET.read_text(encoding="utf-8")
+    assert "0.043" in sheet and "2202 steps vs 186" in sheet
+    assert "training fit" in sheet
+    assert "held-out" in sheet
+    # The framing that was wrong, and must not come back.
+    assert "data-size signal" not in sheet
+    assert "examples bought" not in sheet
+
+
+def test_the_step_counts_make_the_losses_incomparable_as_stated():
+    """The 12x claim is arithmetic, not a slogan -- pin it to the recorded step counts."""
+    ratio = lora_loss.TOTAL_STEPS["adapter_all"] / lora_loss.TOTAL_STEPS["adapter_1000"]
+    assert 11.5 < ratio < 12.0, ratio
+
