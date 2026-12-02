@@ -5,6 +5,63 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [CORRECTION] 2026-12-02 01:45 — I was wrong: the loss curve IS in the committed notebook
+
+**The 01:20 entry claimed the notebook did not contain the loss numbers and that their
+provenance was Nikith's reading of the live Kaggle UI. Both halves of that were wrong.**
+The full curve was in the file the whole time. Nikith caught it.
+
+**Where it actually is.** The HuggingFace Trainer in a notebook renders its log history
+through IPython `display()`, so each table is stored as **HTML**, under
+`outputs[].data["text/html"]`. I searched the cell stream text and `data["text/plain"]`,
+found nothing, and concluded the data was absent — a search of the wrong field, reported
+as a property of the file. The giveaway I had already seen and misread: cell 2 holds
+**240 `<td>` cells**, which is exactly 120 rows × 2 columns.
+
+**Now extracted, and reproducible rather than transcribed:**
+
+```
+python -m experiments.lora_loss     ->  results/raw/lora/training_loss.csv
+```
+
+| adapter | points | steps | first | last | min |
+|---|---|---|---|---|---|
+| `adapter_200` | 1 | 36 | **0.2571** (20) | 0.2571 (20) | 0.2571 |
+| `adapter_1000` | 9 | 186 | **0.3037** (20) | **0.0433** (180) | 0.0416 |
+| `adapter_all` | 110 | 2202 | **0.6084** (20) | **0.0067** (2200) | 0.0043 |
+
+Every figure Nikith quoted is confirmed exactly: 0.6084 → 0.0541 (100) → 0.0146 (500) →
+0.0100 (900), and the last 20 points mean **0.00677** — his "~0.007". **The committed file
+is byte-identical to the one he sent** (sha256 `eea9f649d705c345…`), so there is no
+question of two versions.
+
+**What the full curve adds that the anchors hid.**
+
+- **The fall is almost entirely in the first 40 steps**: 0.6084 → 0.0733, an 88 % drop
+  inside the first two logged points. Everything after step 100 is refinement.
+- **It is not monotone.** Minimum **0.0043 at step 2000**, against 0.0067 at step 2200 —
+  a noisy plateau, not a smooth descent. Worth saying plainly rather than writing "fell to
+  0.007" as though it settled there.
+- **`adapter_1000` plateaus at 0.043, about 6× `adapter_all`'s 0.007.** That gap is what
+  the extra 10 748 examples bought — and it is a data-size signal available *before* H7
+  says anything about whether it helped on the mesh.
+
+**The conclusion does not change, and that is worth stating so the correction is not
+mistaken for a reversal:** loss fell from the first logged step, so the completion-only
+collator did not mask everything and **training was effective**; a final ~0.007 is a
+near-perfect training fit, so **overfitting must still be named** if H7 is negative. What
+changes is only that this now rests on a committed artefact anyone can re-derive, which is
+strictly better than resting on a person's recollection.
+
+**The lesson, and it is the same one as three times earlier tonight.** "I searched and
+found nothing" is a claim about *my search*, not about the file. In both cases — this and
+the pwsh-7-versus-5.1 stderr failures — the check was run in the wrong place and its
+silence was read as evidence. `experiments/lora_loss.py` therefore asserts the numbers are
+reachable from HTML output **and not from `text/plain`**, so the specific wrong search is
+now a failing test rather than a plausible conclusion. 8 tests.
+
+---
+
 ## [WARNING] 2026-12-02 01:35 — H7 was restarted twice for provenance. 4 runs quarantined, 0 results changed.
 
 **What happened, in one line:** three launches of H7 stamped `env_git_dirty=True` on their
@@ -109,16 +166,30 @@ so the 300 offline rows are drawn from rows the adapter never saw. The offline t
 real held-out test, and it is the instrument that can distinguish memorisation from
 learning.
 
-**The committed notebook does NOT contain the loss numbers, and that is worth knowing
-before a reviewer looks for them.** `results/raw/lora/notebook9354c75990__2_.ipynb`
-(sha256 `eea9f649d705c345…`, 497,197 B) is committed as the training record, but every
-training-progress output lived in **10 Jupyter widget outputs**, and Jupyter does not
-persist widget text into a saved `.ipynb`. Searching the file for `loss`, `epoch` or any
-step count returns **zero hits**. The numbers above are Nikith's reading of the live
-Kaggle UI, and that is their provenance.
+**CORRECTED 01:45 — the loss numbers ARE in the committed notebook, and the provenance is
+the file, not a reading of a browser.** The claim previously written here, that the
+notebook did not contain them, was **wrong**. See the correction entry at the top of this
+file. The full curve is extracted to
+**`results/raw/lora/training_loss.csv`** — 120 logged points over the three adapters —
+regenerable with:
 
-**They are corroborated, though, and not merely transcribed.** The notebook *does* preserve
-its own hyperparameters, and they re-derive all three step counts exactly:
+```
+python -m experiments.lora_loss
+```
+
+It reads `results/raw/lora/notebook9354c75990__2_.ipynb` (sha256 `eea9f649d705c345…`,
+497,197 B), which is **byte-identical** to the file Nikith sent. Every figure quoted above
+is confirmed against it exactly, including `adapter_all` 0.6084 (step 20) → 0.0541 (100) →
+0.0146 (500) → 0.0100 (900) → 0.0067 (2200).
+
+**Two details the full curve adds, which the quoted anchors hide.** The fall is almost
+entirely in the **first 40 steps** (0.6084 → 0.0733, an 88 % drop), after which it is a
+long, noisy plateau — **not monotone**, minimum 0.0043 at step 2000 against 0.0067 at the
+end, mean 0.0068 over the last 20 points. And `adapter_1000` plateaus at **0.043**, roughly
+**6× higher** than `adapter_all`'s 0.007, which is what the extra 10 748 examples bought.
+
+**The step counts are also derivable from the notebook's own hyperparameters**, which is a
+second, independent check on the mapping from table to adapter:
 
 ```
 per_device_train_batch_size=2  x  gradient_accumulation_steps=8  =  effective batch 16
@@ -130,8 +201,9 @@ floor(  200/16) x 3 =   36   <- adapter_200      matches
 ```
 
 `logging_steps=20` against 36 total steps is also exactly why `adapter_200` has **one**
-logged point. Three independent arithmetic agreements with the file is strong evidence the
-figures come from this run.
+logged point. `experiments/lora_loss.py` uses these counts to decide which HTML table
+belongs to which adapter — **by row count, never by position** — and refuses rather than
+guesses if a table matches none of them, so the mapping cannot silently shift.
 
 **What the notebook is still good for**, and why it is committed anyway: the full training
 recipe, the library versions it actually ran on (`trl 0.11.4 | transformers 4.46.3 |
