@@ -1,0 +1,1 @@
+{"run_id": "4x4_grid_S2_agents_local_seed01", "status": "ok", "order_index": 1, "scenario": "S2", "controller": "agents_local", "seed": 1, "pdr": 0.7405, "recovery_time_s": "", "git_commit": "d2618b01473ce8dacb4cd05813d617d35536dd97", "recorded_at_utc": "2026-12-02T00:26:58+00:00"}
