@@ -29,3 +29,5 @@ H6,"H6c schema-valid rate, 1.5B vs 0.5B",0.40625,1.0,15,15,0.0,6.866155546347841
 H6,"H6d diagnosis accuracy, 3B vs 0.5B",0.0,0.6056,15,15,60.0,0.021153672497332465,0.08461468998932986,"normal approximation, tie-corrected",0.26666666666666666,large,refuted
 H6,"H6e diagnosis accuracy, 3B vs 1.5B",0.0,0.0238,15,15,86.0,0.24906835913056313,0.3287884447833158,"normal approximation, tie-corrected",0.38222222222222224,small,refuted
 H6,"H6f diagnosis accuracy, 1.5B vs 0.5B",0.0238,0.6056,15,15,63.5,0.040397929844408154,0.12119378953322446,"normal approximation, tie-corrected",0.2822222222222222,large,refuted
+H7,"H7a schema-valid rate, tuned vs untuned",1.0,1.0,15,15,112.5,1.0,1.0,degenerate (all values tied),0.5,negligible,refuted
+H7,"H7b diagnosis accuracy, tuned vs untuned",0.5591,0.6056,15,15,132.0,0.4285861580052819,0.8571723160105638,"normal approximation, tie-corrected",0.5866666666666667,small,refuted

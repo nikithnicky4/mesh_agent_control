@@ -34,11 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DEFAULT = ROOT / "results" / "analysis" / "cause_labels.csv"
 
 #: Every directory of per-run prompt logs: the main batch, then each H6/H7 arm's own.
-DEFAULT_LOG_DIRS = (
-    ROOT / "logs" / "llm",
-    ROOT / "results" / "raw" / "logs" / "h6-05b" / "llm",
-    ROOT / "results" / "raw" / "logs" / "h6-15b" / "llm",
-)
+# Derived from experiments/arms.py rather than listed here: this tuple was written
+# before H7 existed and never learned about its four arms, so `cause_labels` quietly
+# described five of the seven models.
+from experiments.arms import default_log_dirs  # noqa: E402
+
+DEFAULT_LOG_DIRS = tuple(default_log_dirs())
 
 RUN_GLOB = "4x4_grid_*_agents_local_seed*.jsonl"
 

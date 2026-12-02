@@ -15,8 +15,15 @@ python -m experiments.final_package
 
 | arm | completed runs |
 |---|---|
+| `? @ ?` | 120 |
 | `agents @ mesh-qwen3b:v1` | 67 |
-| `agents_local @ mesh-qwen3b:v1` | 24 |
+| `agents_local @ mesh-qwen05b-1000:v1` | 15 |
+| `agents_local @ mesh-qwen05b-200:v1` | 15 |
+| `agents_local @ mesh-qwen05b-base:v1` | 15 |
+| `agents_local @ mesh-qwen05b-tuned:v1` | 19 |
+| `agents_local @ mesh-qwen05b:v1` | 15 |
+| `agents_local @ mesh-qwen15b:v1` | 15 |
+| `agents_local @ mesh-qwen3b:v1` | 70 |
 | `agents_no_validator @ mesh-qwen3b:v1` | 66 |
 | `best_static @ mesh-qwen3b:v1` | 70 |
 | `fixed @ mesh-qwen3b:v1` | 70 |
@@ -33,6 +40,10 @@ python -m experiments.final_package
 | [`hypothesis_summary.md`](hypothesis_summary.md) | every hypothesis H1-H7 with its verdict rule, notes and runs per cell |
 | [`analysis_results.md`](analysis_results.md) | the full analysis write-up, including censoring lines per metric |
 | [`analysis_summary.json`](analysis_summary.json) | the machine-readable summary the tables are rendered from |
+| [`offline_baseline.md`](offline_baseline.md) | every model on the frozen 300-row subset, with Wilson intervals (exploratory) |
+| [`cause_labels.csv`](cause_labels.csv) | the cause each model actually emits, per model -- a constant-label model scores that label's base rate, so the accuracy columns cannot be read without this |
+| [`training_loss.csv`](training_loss.csv) | the LoRA training loss, 120 logged points over the three adapters, extracted from the committed Kaggle notebook by experiments/lora_loss.py |
+| [`offline_baseline.csv`](offline_baseline.csv) | the same, machine-readable |
 | [`refusals_by_check.csv`](refusals_by_check.csv) | what each validator refused, by check, both architectures |
 | [`partition_evidence.csv`](partition_evidence.csv) | mesh_partitioned per run, derived from packet logs (exploratory) |
 | [`isolation_local.csv`](isolation_local.csv) | A11's local isolation definition for runs that predate it, from packet evidence |
@@ -42,15 +53,6 @@ python -m experiments.final_package
 | [`threats-to-validity.md`](threats-to-validity.md) | every threat, its mitigation and its status |
 | [`results-discussion-cheatsheet.md`](results-discussion-cheatsheet.md) | the one-page Results & Discussion sheet |
 | [`figures/`](figures/) | every figure as **PDF and PNG** |
-
-## Not in this package, and why
-
-Listed rather than quietly absent, so the folder cannot be mistaken for
-complete:
-
-- **`offline_baseline.md`** — every model on the frozen 300-row subset, with Wilson intervals (exploratory)
-- **`offline_baseline.csv`** — the same, machine-readable
-- **`figures/fig_model_size.pdf`** — figure not generated yet
 
 ## How to read the numbers
 

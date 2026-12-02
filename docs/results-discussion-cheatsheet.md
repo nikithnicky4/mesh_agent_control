@@ -22,8 +22,15 @@ re-run (so `agents` S4 = 9, S5 = 8). `mesh-qwen3b:v1` (Qwen2.5-3B, Q4_K_M, temp 
   0 (0–7)**, U = 2580.5, Holm p = 9.0 × 10⁻⁷, **A12 = 0.755 (large)**. 421 honest nodes
   blacklisted across 60 runs, against 90.
 - **It isolates the attacker by blacklisting most of the mesh.** Blast radius median
-  **0.562**, max **1.062**. **Mesh partitioned in 44 of 60 fault runs** (S2 10/10, S3 10/10,
-  S4 9/10, S6 10/10, S5 5/10, S1 0/10) against **0 of 57** centralised.
+  **0.562**, max **1.062**. **Mesh partitioned, like-for-like: 34 of 50 local vs 0 of 47
+  centralised** — both arms S1–S6, both excluding the 10 S3 cells that are structural in
+  every arm, N0 excluded from both. Per scenario (local): S2 10/10, S4 9/10, S6 10/10,
+  S5 5/10, S1 0/10. *Secondary, as committed earlier:* 44/60 vs 0/57 — but those two were
+  **corrected differently** (local kept S3, centralised kept N0), so quote the
+  like-for-like pair. **Measurement differs between the arms:** local `mesh_partitioned`
+  is recorded live per run; the centralised value is **derived after the fact from packet
+  logs** (`experiments/partition_evidence.py`), which observes a consequence and is
+  therefore a **lower bound** — the conservative direction for this claim.
 - **H5b refuted** (reported, not decisive): medians in the predicted direction 2 of 5;
   worst S2 **200 s censored vs 32.5 s**, A12 = 0.90 — the local arm never recovers S2.
 - **H5d supported** (cost, not quality): **41 vs 17 LLM calls** per run, p = 0.0100,
@@ -42,19 +49,38 @@ A12 = 0.00). 1 of 3 → not supported.
   (59/41) — so accuracy is how often one fixed label matches the per-node oracle in a
   fixed scenario mix (`results/analysis/cause_labels.csv`). S6 is mostly `interference`,
   so a model that learned nothing scores 0.61.
-- **H7 running** (02.12, 4 arms × 15). LoRA on Qwen2.5-0.5B: `adapter_all` **2202 steps /
-  3 h 57 m, loss 0.6084 → 0.0067**, 120 logged points in `results/raw/lora/training_loss.csv`
-  (from the committed notebook; `python -m experiments.lora_loss`). **88 % of the fall is in
-  the first 40 steps**, then a noisy plateau (min 0.0043 at step 2000) — not a smooth
-  descent. 11 748 of 14 343 examples trained, **2 595 held out**, and the 300 offline rows
-  come from those. So if H7 is negative, **"broken training run" is ruled out** — but
-  ~0.007 is a near-perfect training fit, so **name overfitting**; the held-out subset, not
-  the loss, is what distinguishes it. **Do not read the `adapter_1000` 0.043 vs
-  `adapter_all` 0.007 gap as "more data helps"** — it is training fit: 2202 steps vs 186,
-  ~12×, so the tighter fit is by construction. **The data-size curve is answered only by
-  held-out performance** (offline subset + H7 runs). Four arms because
-  `mesh-qwen05b-base:v1` (same weights, our quantiser) **answers differently** from
-  `mesh-qwen05b:v1` — without it a sceptic blames the quantiser, not the tuning.
+## 2b MAIN — H7: **REFUTED on the mesh, transformative offline.** The gap IS the finding
+**H7a undecidable, H7b refuted.** H7a: schema-valid **1.0 vs 1.0**, U = 112.5, Holm p = 1,
+A12 = 0.500 — the analyser itself prints **`degenerate (all values tied)`**; the untuned
+0.5B is at **ceiling** (769/769 vs 807/807). *Say:* a **preregistration limitation**, chosen
+when the 1.5B's 41 % invalid rate made validity look discriminating; nothing redefined.
+H7b: diagnosis **0.5591 vs 0.6056**, Holm p = 0.857, **A12 = 0.587** — note **median and
+rank disagree**: A12 favours *tuned*, the median does not, because the untuned arm is
+bimodal (0–0.8049, IQR 0.707: ~0.74 in S2/S6, **exactly 0.000 in S4**). Refuted by median
+direction — but **"tuning made diagnosis worse" is the wrong sentence.**
+- **Offline, 300 rows held OUT of training — exact (cause+kind+target):** base **0.053** →
+  200 **0.463** → 1 000 **0.597** → **all 0.927**. Monotone in training-set size, on unseen
+  rows. 3B stock **0.013**, 0.5B stock **0.000**. **This is the data-size curve** (the loss
+  gap is not), and it **rules out overfitting**: a memoriser does not score 0.927 unseen.
+- **THE HEADLINE: offline skill did not transfer to control.** 0.927 exact on held-out rows,
+  **no mesh improvement**. Not the same task — offline scores one complete observation;
+  the mesh scores only nodes the **wake trigger** woke, under live observations, and then
+  must *act*. A result about **benchmark vs control evaluation**, with both measured on one
+  model. Strongest argument against quoting dataset accuracy as control performance.
+- **What the base control overturned — quote this if asked about rigour.** `base` = same
+  weights, our quantiser, **no adapter**: it partitions **15/15** where stock partitions
+  **0/15**, and tuned-all partitions **10/15** — *less than its own control*. **So the
+  partitioning is the quantisation pipeline, not the tuning.** Without this arm we would
+  have blamed the fine-tuning. Collapse-breaking splits the same way: stock 1 distinct
+  cause → base 2 (pipeline) → **tuned 5, all of them** (adapter).
+- **What tuning unambiguously owns: false accusations 62 → 0** in all three tuned arms
+  (base control 21). The thing every other model here does badly, eliminated.
+- **Training:** `adapter_all` 2202 steps / 3 h 57 m, loss **0.6084 → 0.0067**, 120 points in
+  `results/raw/lora/training_loss.csv` (`python -m experiments.lora_loss`, from the
+  committed notebook). **88 % of the fall is in the first 40 steps**, then a noisy
+  non-monotone plateau (min 0.0043 @ 2000). **Do NOT read `adapter_1000` 0.043 vs `all`
+  0.007 as "more data helps"** — training fit, 2202 steps vs 186 (~12×). Held-out data
+  answers that, and does: 0.463 → 0.597 → 0.927.
 
 ## 3 ABLATION — H4 supported (clearest positive), with the exploratory number that lands it
 Validator on vs off, S1–S6 pooled, n = 57 vs 56: unsafe changes applied **median 0 vs 32**
@@ -69,10 +95,17 @@ observes a *consequence*, so it is a lower bound. This measures the validator, n
 ## 4 UNEXPECTED — H3 refuted, and it drives the whole second phase
 `agents` **never** blacklisted the real attacker: **0 of 9** S4, **0 of 8** S5, censored at
 200 s, against `rules` **10 s** (10/10), p = 2.2 × 10⁻⁴, A12 = 1.00. Negative control clean.
-*Why* (`logs/llm/4x4_grid_S4_agents_seed01.jsonl`): phenomenon right ("the gateway is
-dropping all data it is asked to relay… consistent with a blackhole"), **attribution
-wrong** — it blamed the *endpoint* of the failing paths and blacklisted nine victims.
-Credit assignment over a 16-node graph, not pattern recognition, is what a 3B fails at.
+*Why* (`logs/llm/4x4_grid_S4_agents_seed01.jsonl`, 32 calls: 12 monitor, 12 planner, 8
+retry): the **monitor** is right — "the gateway is dropping all data it is asked to
+relay… consistent with a blackhole", `affected_nodes` the nine starved nodes n11…n33. The
+**planner** then blames the *endpoint* of the failing paths, `blacklist_neighbor n00` —
+the gateway, not the attacker **n10**. The validator refuses (it would isolate the mesh),
+and the **retry proposes blacklisting the victims instead**: "Blacklisting it would
+isolate the mesh… instead we should blacklist the affected nodes n11, n12, … n33". Over
+all 17 S4/S5 `agents` runs, 1 589 planner targets are overwhelmingly **victims** (n23 210,
+n33 197, n13 161, n32 155 …) and never n10. False accusations in S4 **median 3 (0–6), 27
+in total**. **Credit assignment over a 16-node graph, not pattern recognition, is what a
+3B fails at** — and the refusal makes it worse, not safer.
 
 ## 5 UNEXPECTED — the 3B is a constant function, and the full batch proves it
 The local 3B answered `blackhole` on **2365 of 2365** calls — never `healthy`, never any
@@ -81,10 +114,13 @@ formed and wrong**. This explains the accuracy arithmetically: S4 **median 0.297
 (0.111–1.000)** is the base rate of nodes the oracle calls `blackhole`; S1, S2, S3, S5, S6
 are **0.000** because their oracle never says `blackhole`. Model behaviour is a **result**:
 no prompt, threshold or metric was changed after seeing it.
-- **The local validator says "safe" while the mesh splits.** It refused 143 actions and
-  recorded **0 unsafe changes applied** — in the same 44 runs where the mesh partitioned.
-  It cannot ask whether the mesh stays connected, only whether *it* keeps a route (plan
-  4.5). The decentralised echo of H4, and the argument for a connectivity check.
+- **The local validator says "safe" while the mesh splits.** Over the 60 confirmatory
+  local runs it refused **1 898 actions** — `duplicate` 1 359, `keeps_route` 535,
+  `target` 4 (`results/raw/refusals_by_check.csv`; one refusal can trip several checks) —
+  and recorded **0 unsafe changes applied**, in the very runs where the mesh partitioned
+  (**34 of 50** like-for-like). It cannot ask whether the mesh stays connected, only
+  whether *it* keeps a route (plan 4.5). The decentralised echo of H4, and the argument
+  for a connectivity check in a per-node validator.
 - **Where no fault exists, the arm is free and silent:** the wake trigger never fired in
   N0 (0/10 runs, 0 calls) and fired in only 2/10 S1 and 3/10 S3 runs — so diagnosis
   accuracy is *undefined* there, not zero, and S1/S3 partly measure the trigger (A8).
@@ -93,11 +129,20 @@ no prompt, threshold or metric was changed after seeing it.
 **Meaning.** The agents are good at *naming* a compound fault (H1) and bad at *acting* on
 it (H3); a deterministic validator measurably prevents the damage that gap causes (H4).
 **Moving them into the nodes did not fix the inference — it changed the failure mode.**
-The centralised 3B blamed the endpoint and blacklisted nine victims; the decentralised 3B
-blames whichever neighbour it is looking at, isolating the attacker fast *and* partitioning
-the mesh in 44 of 60 runs. Both are credit-assignment failures. **That is a result about
-the model, not the architecture** — the local view demonstrably contains what is needed —
-and it is the strongest argument for the fine-tuning work (H7).
+The centralised 3B blamed the gateway and, when refused, proposed blacklisting the victims;
+the decentralised 3B blames whichever neighbour it is looking at, isolating the attacker
+fast *and* partitioning the mesh in 34 of 50 runs (like-for-like). Both are
+credit-assignment failures. **That is a result about the model, not the architecture** —
+the local view demonstrably contains what is needed.
+**And fine-tuning is where that argument runs out, which is the paper's most useful
+sentence.** The tuned 0.5B answers the same diagnosis task at **0.927 exact on 300 rows
+held out of training** — against the untuned 0.5B's 0.000 and the 3B's 0.013 — and on the
+mesh **H7 is refuted**. So the inference gap *is* closable by training, and closing it
+**did not improve control**. Naming, acting and controlling are three different things, and
+we measured all three on one model. What tuning did own: **false accusations 62 → 0**. What
+it did not cause: the partitions — the **pipeline-base control partitions 15/15 with no
+adapter**, so that belongs to the quantiser, and without that arm we would have blamed the
+tuning.
 **H1 supported** (secondary): S6 diagnosis accuracy `agents` median 0.83 (0.67–1.00)
 against `rules` 0.00, U = 100, p = 8.5 × 10⁻⁵, A12 = 1.00; pooled 88/107 = 0.822
 [0.739, 0.883] against 1/42 = 0.024 [0.004, 0.123]. *Qualify:* naming ≠ acting — the same

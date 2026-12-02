@@ -14,6 +14,8 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from experiments.analyze import (
     CONFIRMATORY_SCENARIOS,
     incomplete_runs,
@@ -451,3 +453,85 @@ def test_an_arm_with_no_manifest_of_its_own_still_finds_the_batch_manifest(
     (raw / "manifest.jsonl").write_text("{}\n", encoding="utf-8")
     assert manifest_path(raw / "runs") == raw / "manifest.jsonl"
     assert manifest_path(raw / "nothing-here") == raw / "manifest.jsonl"
+
+def test_descriptives_include_the_local_arm():
+    """descriptives.csv described six of the seven arms; the local arm was missing."""
+    from experiments.analyze import CONTROLLERS
+
+    assert "agents_local" in CONTROLLERS
+    # Last, so the centralised rows keep the order they have always had.
+    assert CONTROLLERS[-1] == "agents_local"
+
+
+def test_the_per_controller_tables_do_not_pool_models():
+    """agents_local is shared by H6's and H7's arms, so a controller-only select pools
+    seven models into one row -- the defect that moved an H5b verdict, reappearing in
+    descriptives.csv the moment the H6/H7 directories are passed to --runs."""
+    from experiments.analyze import MODEL_3B, RunSet, cost_rows, descriptive_rows
+
+    rows = [
+        {"controller": "agents_local", "scenario": "S2", "seed": "1", "topology": "4x4_grid",
+         "env_llm_model": MODEL_3B, "pdr": "0.80", "run_id": "a"},
+        {"controller": "agents_local", "scenario": "S2", "seed": "2", "topology": "4x4_grid",
+         "env_llm_model": MODEL_3B, "pdr": "0.90", "run_id": "b"},
+        # Another model, same controller and cell. It must not enter the row.
+        {"controller": "agents_local", "scenario": "S2", "seed": "1", "topology": "4x4_grid",
+         "env_llm_model": "mesh-qwen05b-tuned:v1", "pdr": "0.10", "run_id": "c"},
+    ]
+    runs = RunSet(tuple(rows))
+
+    described = [
+        r for r in descriptive_rows(runs, "pdr", "4x4_grid", ("S2",))
+        if r["controller"] == "agents_local"
+    ]
+    assert len(described) == 1
+    assert described[0]["n"] == 2, described[0]
+    assert float(described[0]["median"]) == pytest.approx(0.85)
+
+    costed = [r for r in cost_rows(runs, "4x4_grid") if r["controller"] == "agents_local"]
+    assert costed and costed[0]["runs"] == 2
+
+def test_the_default_run_dirs_cover_every_arm_and_exclude_quarantine():
+    """A run filename does not name the model, so each arm has its own --out tree.
+
+    An arm left off --runs is silently absent and all_hypotheses prints "not evaluated"
+    instead of failing. final_package re-runs analyze and figures with NO arguments, so
+    on 2026-12-02 it overwrote a correct summary.json with one that said H6 and H7 were
+    not evaluated. The default has to carry the arms, not the command line.
+    """
+    from experiments.analyze import ARM_DIRS, ROOT, default_run_dirs
+
+    names = {p.name for p in ARM_DIRS}
+    assert names == {
+        "runs", "h6-05b", "h6-15b",
+        "h7-tuned-05b", "h7-base-05b", "h7-tuned-05b-1000", "h7-tuned-05b-200",
+    }, names
+
+    # Directories that hold agents_local runs but are deliberately NOT analysed. Listed
+    # here so that excluding them is a decision on the record rather than an oversight:
+    #   pilot-local -- the 3-run harness pilot, run before the frozen model and A12, and
+    #                  never part of the matrix.
+    not_analysed = {"pilot-local"}
+
+    # Every other arm directory that exists on disk must be in the list, so a new arm
+    # cannot be produced and then quietly left out of the analysis.
+    raw = ROOT / "results" / "raw"
+    if raw.is_dir():
+        on_disk = {
+            d.name for d in raw.iterdir()
+            if d.is_dir() and any(d.glob("*agents_local*.csv"))
+        } - not_analysed
+        assert on_disk <= names, f"arm directories not in ARM_DIRS: {on_disk - names}"
+
+    # Quarantined runs are set aside for bad provenance and must never be counted.
+    assert not any("quarantine" in str(p) for p in ARM_DIRS)
+    assert not any("quarantine" in str(p) for p in default_run_dirs())
+
+
+def test_figures_shares_the_same_default_as_analyze():
+    """Two defaults would drift, and the figures are what the paper prints."""
+    from experiments.analyze import default_run_dirs
+    from experiments import figures
+
+    assert figures.default_run_dirs is default_run_dirs
+

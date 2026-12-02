@@ -13,6 +13,11 @@ Every figure is a proportion with its **Wilson 95 % interval**. With n = 300 the
 | 3B stock Ollama build | 300 | **1.00** [0.99, 1.00] | **0.12** [0.09, 0.16] | **0.08** [0.05, 0.12] | **0.01** [0.01, 0.03] |
 | 1.5B stock Ollama build | 300 | **0.24** [0.20, 0.29] | **0.37** [0.32, 0.43] | **0.17** [0.13, 0.21] | **0.04** [0.02, 0.07] |
 | 0.5B stock Ollama build | 300 | **1.00** [0.99, 1.00] | **0.30** [0.25, 0.35] | **0.08** [0.05, 0.12] | **0.00** [0.00, 0.01] |
+| 0.5B untuned (Ollama build) | 300 | **1.00** [0.99, 1.00] | **0.30** [0.25, 0.35] | **0.08** [0.05, 0.12] | **0.00** [0.00, 0.01] |
+| 0.5B untuned (our pipeline) - quantiser control | 300 | **1.00** [0.99, 1.00] | **0.31** [0.26, 0.36] | **0.14** [0.11, 0.18] | **0.05** [0.03, 0.08] |
+| 0.5B tuned, 200 examples - exploratory | 300 | **1.00** [0.99, 1.00] | **0.46** [0.41, 0.52] | **0.64** [0.59, 0.70] | **0.46** [0.41, 0.52] |
+| 0.5B tuned, 1 000 examples - exploratory | 300 | **1.00** [0.99, 1.00] | **0.60** [0.54, 0.65] | **0.77** [0.72, 0.81] | **0.60** [0.54, 0.65] |
+| 0.5B tuned, all examples | 300 | **1.00** [0.99, 1.00] | **0.93** [0.89, 0.95] | **0.99** [0.97, 1.00] | **0.93** [0.89, 0.95] |
 
 ## What the models actually say
 
@@ -23,6 +28,11 @@ Every figure is a proportion with its **Wilson 95 % interval**. With n = 300 the
 | 3B stock Ollama build | **1** | `blackhole` | 100% | blackhole=300 |
 | 1.5B stock Ollama build | **2** | `healthy` | 76% | healthy=228; blackhole=72 |
 | 0.5B stock Ollama build | **1** | `interference` | 100% | interference=300 |
+| 0.5B untuned (Ollama build) | **1** | `interference` | 100% | interference=300 |
+| 0.5B untuned (our pipeline) - quantiser control | **2** | `interference` | 87% | interference=262; blackhole=38 |
+| 0.5B tuned, 200 examples - exploratory | **3** | `interference` | 59% | interference=176; healthy=72; grayhole=52 |
+| 0.5B tuned, 1 000 examples - exploratory | **3** | `healthy` | 49% | healthy=148; interference=123; grayhole=29 |
+| 0.5B tuned, all examples | **5** | `healthy` | 38% | healthy=114; interference=88; grayhole=65; blackhole=32; mobility=1 |
 
 The oracle's own mix over the same rows, which is what a constant answer is scored against:
 

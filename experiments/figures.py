@@ -52,6 +52,7 @@ from experiments.analyze import (
     RunSet,
     apply_isolation_local,
     apply_partition_evidence,
+    default_run_dirs,
     load_rows,
     numbers,
     _rates,
@@ -1159,7 +1160,14 @@ def draw_all(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--runs", nargs="+", default=[str(DEFAULT_RUNS)])
+    parser.add_argument(
+        "--runs",
+        nargs="+",
+        # Same default as experiments.analyze, from the same constant: final_package
+        # re-runs this with no arguments, and a missing arm silently drops a figure's
+        # panels rather than failing. See analyze.ARM_DIRS.
+        default=[str(p) for p in default_run_dirs()],
+    )
     parser.add_argument("--packets", default=str(DEFAULT_PACKETS))
     parser.add_argument("--out", default=str(DEFAULT_OUT))
     parser.add_argument("--topology", default=PRIMARY_TOPOLOGY)

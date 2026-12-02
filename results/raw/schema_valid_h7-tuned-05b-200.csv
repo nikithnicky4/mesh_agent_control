@@ -1,0 +1,16 @@
+run_id,env_llm_model,answers_produced,schema_valid_answers,schema_valid_rate,invalid_by_reason
+4x4_grid_S2_agents_local_seed01,mesh-qwen05b-200:v1,53,53,1.0,
+4x4_grid_S2_agents_local_seed02,mesh-qwen05b-200:v1,64,63,0.984375,illegal_kind=1
+4x4_grid_S2_agents_local_seed03,mesh-qwen05b-200:v1,68,68,1.0,
+4x4_grid_S2_agents_local_seed04,mesh-qwen05b-200:v1,72,70,0.972222,illegal_kind=2
+4x4_grid_S2_agents_local_seed05,mesh-qwen05b-200:v1,60,59,0.983333,illegal_kind=1
+4x4_grid_S4_agents_local_seed01,mesh-qwen05b-200:v1,121,117,0.966942,illegal_kind=4
+4x4_grid_S4_agents_local_seed02,mesh-qwen05b-200:v1,92,91,0.98913,illegal_kind=1
+4x4_grid_S4_agents_local_seed03,mesh-qwen05b-200:v1,124,123,0.991935,illegal_kind=1
+4x4_grid_S4_agents_local_seed04,mesh-qwen05b-200:v1,56,55,0.982143,illegal_kind=1
+4x4_grid_S4_agents_local_seed05,mesh-qwen05b-200:v1,93,93,1.0,
+4x4_grid_S6_agents_local_seed01,mesh-qwen05b-200:v1,84,84,1.0,
+4x4_grid_S6_agents_local_seed02,mesh-qwen05b-200:v1,79,79,1.0,
+4x4_grid_S6_agents_local_seed03,mesh-qwen05b-200:v1,96,95,0.989583,illegal_kind=1
+4x4_grid_S6_agents_local_seed04,mesh-qwen05b-200:v1,76,76,1.0,
+4x4_grid_S6_agents_local_seed05,mesh-qwen05b-200:v1,77,75,0.974026,illegal_kind=2

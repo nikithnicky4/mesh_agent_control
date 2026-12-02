@@ -37,6 +37,10 @@ ZIP = ROOT / "docs" / "mesh-agent-control-code.zip"
 #: Run in this order: each step reads what the previous one wrote.
 CHAIN: tuple[tuple[str, list[str]], ...] = (
     ("schema-valid rates", [sys.executable, "-m", "experiments.schema_valid"]),
+    # The cause distribution is what keeps the accuracy columns from being misread
+    # (a constant-label model scores that label's base rate), so it is cited in the
+    # cheat sheet and on fig_model_size. It has to be regenerated with the rest.
+    ("cause distribution", [sys.executable, "-m", "experiments.cause_labels"]),
     ("local isolation evidence", [sys.executable, "-m", "experiments.isolation_local"]),
     ("partition evidence", [sys.executable, "-m", "experiments.partition_evidence"]),
     ("validator refusals", [sys.executable, "-m", "experiments.refusals"]),
@@ -62,6 +66,12 @@ ARTEFACTS: tuple[tuple[str, str, str], ...] = (
      "the machine-readable summary the tables are rendered from"),
     ("results/analysis/offline_baseline.md", "offline_baseline.md",
      "every model on the frozen 300-row subset, with Wilson intervals (exploratory)"),
+    ("results/analysis/cause_labels.csv", "cause_labels.csv",
+     "the cause each model actually emits, per model -- a constant-label model scores "
+     "that label's base rate, so the accuracy columns cannot be read without this"),
+    ("results/raw/lora/training_loss.csv", "training_loss.csv",
+     "the LoRA training loss, 120 logged points over the three adapters, extracted from "
+     "the committed Kaggle notebook by experiments/lora_loss.py"),
     ("results/analysis/offline_baseline.csv", "offline_baseline.csv",
      "the same, machine-readable"),
     ("results/raw/refusals_by_check.csv", "refusals_by_check.csv",

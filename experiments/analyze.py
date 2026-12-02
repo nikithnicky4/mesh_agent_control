@@ -38,6 +38,10 @@ from experiments.stats import ALPHA, Comparison, compare, describe, holm
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RUNS = ROOT / "results" / "raw" / "runs"
+
+# The arms are named once, in experiments/arms.py, because every tool that kept its
+# own default got the list wrong at least once -- always silently. See that module.
+from experiments.arms import ARM_DIRS, default_run_dirs  # noqa: E402
 DEFAULT_OUT = ROOT / "results" / "analysis"
 
 #: The confirmatory topology (preregistration section 4). Everything else is generalisation.
@@ -56,6 +60,14 @@ CONTROLLERS: tuple[str, ...] = (
     "agents",
     "agents_no_validator",
     "single_agent",
+    # The local arm belongs in the descriptive and cost tables too: without it
+    # descriptives.csv described six of the seven arms and the decentralised result had no
+    # per-scenario medians to cite. It is LAST so the centralised rows keep their order.
+    #
+    # It is also the only controller shared by more than one model -- the H6 and H7 arms
+    # are all `agents_local` -- so the tables that iterate this tuple narrow to
+    # MODEL_3B. See `_table_runs`.
+    "agents_local",
 )
 #: Scenarios whose controllers are woken in only 2-3 runs out of 10 (amendment A8).
 WEAK_SCENARIOS: frozenset[str] = frozenset({"S1", "S3"})
@@ -1315,6 +1327,24 @@ COST_METRICS: tuple[str, ...] = (
 )
 
 
+def _table_runs(runs: RunSet) -> RunSet:
+    """The run set the per-controller tables describe: the frozen 3B matrix.
+
+    `agents_local` is the one controller that several models share -- H6's 0.5B and 1.5B
+    arms and all four H7 arms use it -- so a table that selects on controller alone would
+    pool seven models into one row. That is the defect that moved an H5b verdict
+    (`docs/FLAGS.md`, 2026-12-01 23:05), and it would reappear here the moment the H6/H7
+    directories are passed to `--runs`, which the final analysis requires.
+
+    Narrowing to `MODEL_3B` is exact rather than approximate: every row in
+    `results/raw/runs/` records `mesh-qwen3b:v1`, including the deterministic arms that
+    never call a model, so no centralised row is lost. A11.2 fixes the local arm's model
+    at 3B for the same reason. The other models are described by their own tables --
+    `schema_valid_*.csv`, `cause_labels.csv`, `offline_baseline.md`.
+    """
+    return RunSet(tuple(runs.select(model=MODEL_3B)))
+
+
 def descriptive_rows(
     runs: RunSet, metric: str, topology: str, scenarios: Sequence[str]
 ) -> list[dict[str, object]]:
@@ -1324,6 +1354,7 @@ def descriptive_rows(
     measured times; section 3 requires it next to the median. It is 0 for every metric
     that cannot be censored.
     """
+    runs = _table_runs(runs)
     out: list[dict[str, object]] = []
     for scenario in scenarios:
         for controller in CONTROLLERS:
@@ -1351,6 +1382,7 @@ def descriptive_rows(
 
 def cost_rows(runs: RunSet, topology: str) -> list[dict[str, object]]:
     """Per-arm LLM cost: what the runs actually spent, not what was predicted."""
+    runs = _table_runs(runs)
     out: list[dict[str, object]] = []
     for controller in CONTROLLERS:
         rows = runs.select(
@@ -1736,7 +1768,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--runs",
-        default=[str(DEFAULT_RUNS)],
+        default=[str(p) for p in default_run_dirs()],
         nargs="+",
         help=(
             "one or more CSV files or directories. Each model arm of H6/H7 lives in its "

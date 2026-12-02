@@ -40,6 +40,8 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parent.parent
 LOG_DIR = REPO / "logs" / "llm"
+
+from experiments.arms import default_log_dirs  # noqa: E402
 OUT_DEFAULT = REPO / "results" / "raw" / "schema_valid.csv"
 
 #: The six causes offered by `local_agent.v1.md`, verbatim. Naming anything else is an
@@ -198,7 +200,15 @@ def main(argv: list[str] | None = None) -> int:
     # Several directories, because each H6 arm wrote its prompt logs under its own
     # --out tree. One scorer over all of them is the point of A11.1: the same four
     # clauses applied to every arm, never a per-arm scorer that could drift.
-    parser.add_argument("--logs", nargs="+", default=[str(LOG_DIR)])
+    parser.add_argument(
+        "--logs",
+        nargs="+",
+        # Every arm, not just the main one. final_package re-runs this with no
+        # arguments, and on 2026-12-02 that replaced an all-arms 138-run rate file
+        # with 45 rows of 3B -- which silently removed H6a-c and H7a from the
+        # analysis, because their metric no longer existed. See experiments/arms.py.
+        default=[str(p) for p in default_log_dirs()],
+    )
     # Run-id shaped names only. The bare `S4_agents_local.jsonl` style belongs to the
     # mock pilot, which predates per-run logging and must not be scored (see score_log).
     parser.add_argument("--runs", default="4x4_grid_*_agents_local_seed*.jsonl")

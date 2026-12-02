@@ -1,6 +1,6 @@
 # Results — every preregistered hypothesis
 
-Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `5c9885e, ee5305c, fd34813, ff6cb5e`. Analysis generated 2026-12-01T21:59:08+00:00.
+Model `mesh-qwen3b:v1`, topology `4x4_grid`, seeds 1–10. Code commit `0fdd3e9, 59bc7a2, 5c9885e, cd0f33d, d94875e, ee5305c, fd34813, ff6cb5e`. Analysis generated 2026-12-02T05:38:00+00:00.
 
 Statistics as preregistered in §5: two-sided Mann–Whitney U, Vargha–Delaney A12, alpha = 0.05, Holm correction within each hypothesis family. A comparison counts as **supported** only if the median is in the predicted direction, the Holm-adjusted p < 0.05, and |A12| is at least small (≥ 0.56 or ≤ 0.44).
 
@@ -191,17 +191,20 @@ _No comparison could be computed yet: see the notes above for which cells are mi
 | H6e diagnosis accuracy, 3B vs 1.5B | 0 | 0.0238 | 15 | 15 | 86 | 0.2491 | 0.3288 | 0.3822 | small | refuted |
 | H6f diagnosis accuracy, 1.5B vs 0.5B | 0.0238 | 0.6056 | 15 | 15 | 63.5 | 0.0404 | 0.1212 | 0.2822 | large | refuted |
 
-### H7 — overall verdict: **not evaluated**
+### H7 — overall verdict: **refuted**
 
 *agents_local, 0.5B tuned vs 0.5B untuned, S2+S4+S6 x seeds 1-5 pooled: schema-valid answer rate and local diagnosis accuracy (tuned higher)*
 
 **Verdict rule.** family of 2 tests, Holm within the family. Supported only if both meet the three conditions; refuted if neither does; not supported if exactly one does
 
-- H7 H7a schema-valid rate, tuned vs untuned: not evaluated (0 vs 15 runs available)
-- H7 H7b diagnosis accuracy, tuned vs untuned: not evaluated (0 vs 15 runs available)
-- H7 not attempted yet: no runs for the tuned model. A11.4 requires it to be exported at Q4_K_M and served through the same Ollama path before it enters an arm.
+- '0.5B-tuned matches untuned 3B' is the interesting headline and A11.4 makes it EXPLORATORY, not confirmatory: it is an equivalence claim, and the three conditions are built for directional ones. It is reported descriptively, side by side, with no test.
 
-_No comparison could be computed yet: see the notes above for which cells are missing. Reported as incomplete rather than omitted._
+`median_a` and `median_b` are **per-run medians** — the median over runs of each run's own value. They are not pooled proportions.
+
+| comparison | median_a | median_b | n_a | n_b | u | p | p_holm | a12 | effect | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H7a schema-valid rate, tuned vs untuned | 1 | 1 | 15 | 15 | 112.5 | 1 | 1 | 0.5 | negligible | refuted |
+| H7b diagnosis accuracy, tuned vs untuned | 0.5591 | 0.6056 | 15 | 15 | 132 | 0.4286 | 0.8572 | 0.5867 | small | refuted |
 
 ## S6 diagnosis accuracy — the two different numbers, each labelled
 
@@ -227,11 +230,11 @@ A Wilson interval is defined for a proportion, so it is computed on the pooled p
 
 ## Censoring
 
-**Recovery time: 224 of 520 runs censored at 200 s.**
+**Recovery time: 276 of 580 runs censored at 200 s.**
 
-**Time to isolate: 177 of 520 runs censored at 200 s.**
+**Time to isolate: 200 of 580 runs censored at 200 s.**
 
-Both counts are out of the 513 runs that completed, of 520 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
+Both counts are out of the 573 runs that completed, of 580 attempted; a crashed run has no value to censor. A censored run is stored with an empty metric cell and its flag set to 1, and the `recovery_time_s_used` and `time_to_isolate_s_used` columns of the raw table carry the substituted 200 s, so the table shows the values the tests saw. Censored runs are all tied at the maximum, which is why the tests are rank-based.
 
 The per-run flags are in `raw_results_table.csv`.
 

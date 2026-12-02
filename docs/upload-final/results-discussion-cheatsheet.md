@@ -1,156 +1,175 @@
 # Results & Discussion — one page (lecture structure)
 
-Numbers are real or marked **[TODO]**. Nothing here is rounded in our favour.
+All numbers real, from the complete matrix (2026-12-01). Nothing rounded in our favour.
 Source: `results/analysis/comparisons.csv`, `docs/upload-2026-12-02/hypothesis_summary.md`.
+**Wording:** `may indicate` (one run) · `suggests` (direction + test) · `shows in our
+setting` (all three A11 conditions). Never "proves" or "better" without test **and** A12.
+**Every finding:** refer to the figure → median, range, U, Holm p, A12, n → what it does
+*not* license.
 
-## Wording scale — pick the weakest that fits
-`may indicate` (one run, a log excerpt, a spot check) · `suggests` (direction + test, small
-effect, or n small) · `shows in our setting` (all three A11 conditions met). **Never**
-"proves", "demonstrates", or "better" without test **and** effect size beside it.
+## 0 Recap (2 sentences)
+16-node simulated batman-adv-like mesh, 6 scenarios + N0 control, fault at t = 100 s of a
+300 s run, seeds 1–10. 413 of 420 centralised runs completed; 7 crashed, reported, not
+re-run (so `agents` S4 = 9, S5 = 8). `mesh-qwen3b:v1` (Qwen2.5-3B, Q4_K_M, temp 0, seed 42).
 
-## Three-sentence pattern, every finding
-**1 Refer** — "Figure 3 shows recovery time per scenario." **2 State** — median, range,
-test, effect size, n. **3 Qualify** — what it does *not* license.
+## 1 MAIN — H5: decentralised vs centralised (model held at 3B, A11.2)
+**H5 NOT SUPPORTED.** H5a supported, H5c refuted — and both together are the finding.
+- **H5a supported.** Time to isolate, *local* definition (no honest node still routes
+  through the attacker). **S4: 15 s (10–25) vs 200 s censored**, U = 0, Holm p = 2.1 × 10⁻⁴,
+  **A12 = 0.00 (large)**. **S5: 57.5 s (15–200) vs 200 s**, U = 4, p = 7.5 × 10⁻⁴, A12 = 0.05.
+  The centralised arm never isolated the attacker in any run.
+- **H5c REFUTED — this is the cost.** False accusations pooled S1–S6: **median 9 (0–17) vs
+  0 (0–7)**, U = 2580.5, Holm p = 9.0 × 10⁻⁷, **A12 = 0.755 (large)**. 421 honest nodes
+  blacklisted across 60 runs, against 90.
+- **It isolates the attacker by blacklisting most of the mesh.** Blast radius median
+  **0.562**, max **1.062**. **Mesh partitioned, like-for-like: 34 of 50 local vs 0 of 47
+  centralised** — both arms S1–S6, both excluding the 10 S3 cells that are structural in
+  every arm, N0 excluded from both. Per scenario (local): S2 10/10, S4 9/10, S6 10/10,
+  S5 5/10, S1 0/10. *Secondary, as committed earlier:* 44/60 vs 0/57 — but those two were
+  **corrected differently** (local kept S3, centralised kept N0), so quote the
+  like-for-like pair. **Measurement differs between the arms:** local `mesh_partitioned`
+  is recorded live per run; the centralised value is **derived after the fact from packet
+  logs** (`experiments/partition_evidence.py`), which observes a consequence and is
+  therefore a **lower bound** — the conservative direction for this claim.
+- **H5b refuted** (reported, not decisive): medians in the predicted direction 2 of 5;
+  worst S2 **200 s censored vs 32.5 s**, A12 = 0.90 — the local arm never recovers S2.
+- **H5d supported** (cost, not quality): **41 vs 17 LLM calls** per run, p = 0.0100,
+  A12 = 0.637 (small) — 2.4× the calls for a worse outcome.
 
----
+## 2 MAIN — H6: does capability fall with model size? **NOT SUPPORTED — it is not monotonic**
+Schema-valid answer rate, S2+S4+S6 × seeds 1–5, n = 15/arm: **3B 1.00 · 1.5B 0.41 ·
+0.5B 1.00**. Only **H6b** (3B > 1.5B, p = 6.3 × 10⁻⁶, A12 = 1.00) holds; H6a refuted
+(p = 0.33) and **H6c refuted in the opposite direction** (1.5B < 0.5B, p = 4.1 × 10⁻⁶,
+A12 = 0.00). 1 of 3 → not supported.
+- **The 1.5B's failure is specific:** `{"cause":"healthy","action":{}}` — parses, legal
+  cause, **no `kind` field at all**, in **454 of 770** answers. Not a parsing artefact.
+- **H6d–f (accuracy) all refuted**, none reaching Holm: 3B **0.00**, 1.5B **0.02**,
+  0.5B **0.61**. **Do not say the 0.5B diagnoses better.** Every arm emits a near-constant
+  cause — **3B `blackhole` 2365/2365, 0.5B `interference` 769/769**, 1.5B two labels
+  (59/41) — so accuracy is how often one fixed label matches the per-node oracle in a
+  fixed scenario mix (`results/analysis/cause_labels.csv`). S6 is mostly `interference`,
+  so a model that learned nothing scores 0.61.
+## 2b MAIN — H7: **REFUTED on the mesh, transformative offline.** The gap IS the finding
+**H7a undecidable, H7b refuted.** H7a: schema-valid **1.0 vs 1.0**, U = 112.5, Holm p = 1,
+A12 = 0.500 — the analyser itself prints **`degenerate (all values tied)`**; the untuned
+0.5B is at **ceiling** (769/769 vs 807/807). *Say:* a **preregistration limitation**, chosen
+when the 1.5B's 41 % invalid rate made validity look discriminating; nothing redefined.
+H7b: diagnosis **0.5591 vs 0.6056**, Holm p = 0.857, **A12 = 0.587** — note **median and
+rank disagree**: A12 favours *tuned*, the median does not, because the untuned arm is
+bimodal (0–0.8049, IQR 0.707: ~0.74 in S2/S6, **exactly 0.000 in S4**). Refuted by median
+direction — but **"tuning made diagnosis worse" is the wrong sentence.**
+- **Offline, 300 rows held OUT of training — exact (cause+kind+target):** base **0.053** →
+  200 **0.463** → 1 000 **0.597** → **all 0.927**. Monotone in training-set size, on unseen
+  rows. 3B stock **0.013**, 0.5B stock **0.000**. **This is the data-size curve** (the loss
+  gap is not), and it **rules out overfitting**: a memoriser does not score 0.927 unseen.
+- **THE HEADLINE: offline skill did not transfer to control.** 0.927 exact on held-out rows,
+  **no mesh improvement**. Not the same task — offline scores one complete observation;
+  the mesh scores only nodes the **wake trigger** woke, under live observations, and then
+  must *act*. A result about **benchmark vs control evaluation**, with both measured on one
+  model. Strongest argument against quoting dataset accuracy as control performance.
+- **What the base control overturned — quote this if asked about rigour.** `base` = same
+  weights, our quantiser, **no adapter**: it partitions **15/15** where stock partitions
+  **0/15**, and tuned-all partitions **10/15** — *less than its own control*. **So the
+  partitioning is the quantisation pipeline, not the tuning.** Without this arm we would
+  have blamed the fine-tuning. Collapse-breaking splits the same way: stock 1 distinct
+  cause → base 2 (pipeline) → **tuned 5, all of them** (adapter).
+- **What tuning unambiguously owns: false accusations 62 → 0** in all three tuned arms
+  (base control 21). The thing every other model here does badly, eliminated.
+- **Training:** `adapter_all` 2202 steps / 3 h 57 m, loss **0.6084 → 0.0067**, 120 points in
+  `results/raw/lora/training_loss.csv` (`python -m experiments.lora_loss`, from the
+  committed notebook). **88 % of the fall is in the first 40 steps**, then a noisy
+  non-monotone plateau (min 0.0043 @ 2000). **Do NOT read `adapter_1000` 0.043 vs `all`
+  0.007 as "more data helps"** — training fit, 2202 steps vs 186 (~12×). Held-out data
+  answers that, and does: 0.463 → 0.597 → 0.927.
 
-## RESULTS, in this order
-
-**0 Recap (2 sentences).** 16-node simulated batman-adv-like mesh, 6 scenarios, fault at
-t = 100 s of a 300 s run. 413 of 420 attempted centralised runs completed; 7 crashed and
-are reported, not re-run, which is why `agents` has S4 = 9 and S5 = 8.
-Model `mesh-qwen3b:v1` (Qwen2.5-3B, Q4_K_M, temp 0, seed 42), seeds 1–10.
-
-**1 MAIN — H5, H6, H7 (the decentralised contribution)**
-- **H5a** local vs centralised, time to isolate, S4 and S5: **[TODO]**. Judged on the
-  *local* definition (no honest node routes through the attacker), both arms scored under
-  both definitions.
-- **H5c** false accusations pooled: **[TODO]**. **H5b** recovery, **H5d** calls: reported,
-  not part of the verdict.
-- **H6a–c** schema-valid rate, 3B vs 1.5B vs 0.5B: **[TODO]**. **H6d–f** local diagnosis
-  accuracy vs the per-node oracle: **[TODO]**.
-- **H7a–b** tuned 0.5B vs the *same* model untuned: **[TODO]**.
-- Exploratory: data-size curve, D-gossip, partitioning, churn: **[TODO]**.
-
-**2 SECONDARY — H1, H2**
-- **H1 supported.** S6 compound cause, diagnosis accuracy: `agents` **median 0.83**
-  (range 0.67–1.00, n = 10) vs `rules` **median 0.00** (range 0.00–0.00, n = 10);
-  Mann–Whitney U = 100, Holm p = 8.5 × 10⁻⁵, **A12 = 1.00 (large)**. Pooled proportion
-  (a different quantity): agents 88/107 = 0.822, Wilson 95 % CI [0.739, 0.883]; rules
-  1/42 = 0.024, CI [0.004, 0.123]. *Qualify:* naming a compound cause is not acting on it
-  — the same runs produced 26 false accusations in S6.
-- **H2 refuted**, 8 of 10 comparisons. The one supported: S2 vs `fixed`, **32.5 s**
-  (agents) vs **200 s** censored (fixed), Holm p = 0.0075, A12 = 0.10 (large). Against
-  tuned `rules`, never faster; S4 **180 s vs 10 s**, Holm p = 0.012, A12 = 0.94. *Qualify:*
-  A8 measured that S1 and S3 wake a controller in only 2/10 and 3/10 runs, so 4 of the 10
-  comparisons were never going to show anything.
-
-**3 ABLATION — H4 supported** (the clearest positive result), **and one exploratory
-number that makes it concrete.**
-
-*Refer:* `results/raw/partition_evidence.csv`, recovered from the committed packet logs.
-*State:* **controller-induced mesh partitions — `agents` 0 of 57 runs (Wilson 95 % CI
-[0.000, 0.063]); `agents_no_validator` 34 of 56 = 0.607 (CI [0.476, 0.724])**; every
-non-agent baseline 0 of 60. **The intervals do not overlap.** A run counts only where the
-`fixed` control kept its route in the same cell — `fixed` applies no actions, so it cannot
-split anything, which is A11.1's "a route existed in the unfiltered graph" measured rather
-than assumed. S3's 10 cells are structural in *every* arm and are excluded on that basis.
-*Qualify:* **EXPLORATORY, not confirmatory** — `mesh_partitioned` is a reported measurement
-under A11.1, not a preregistered hypothesis, so no Holm correction and no verdict word. It
-also observes a *consequence* (a node could not reach the gateway when it tried to send),
-so it is a lower bound.
-
-**Why it matters in one sentence:** H4 says the validator prevents unsafe changes; this
-says what one class of unsafe change actually *does* — it disconnects honest nodes from the
-gateway.
+## 3 ABLATION — H4 supported (clearest positive), with the exploratory number that lands it
 Validator on vs off, S1–S6 pooled, n = 57 vs 56: unsafe changes applied **median 0 vs 32**
-(Holm p = 3.8 × 10⁻¹⁴, A12 = 0.14, large); PDR **0.883 vs 0.813** (Holm p = 0.0012,
-A12 = 0.68, medium). 255 plans blocked. *Qualify:* this measures the validator, not the
-agent — it says the deterministic layer prevents damage the agent would otherwise do.
+(Holm p = 3.8 × 10⁻¹⁴, A12 = 0.14), PDR **0.883 vs 0.813** (p = 0.0012, A12 = 0.68).
+255 plans blocked. **Controller-induced partitions: `agents` 0/57 (Wilson [0.000, 0.063])
+against `agents_no_validator` 34/56 = 0.607 ([0.476, 0.724]) — intervals disjoint.** A cell
+counts only where the `fixed` control kept its route, so "a route existed" is measured, not
+assumed; S3's 10 cells are structural in every arm and excluded. *Qualify:* **exploratory**
+— `mesh_partitioned` is a reported measurement under A11.1, no Holm, no verdict word; it
+observes a *consequence*, so it is a lower bound. This measures the validator, not the agent.
 
-**4 UNEXPECTED — H3 refuted, and it drives the whole second phase.**
-`agents` **never** blacklisted the real attacker: **0 of 9** S4 runs, **0 of 8** S5, so
-time-to-isolate is censored at 200 s in every run, vs `rules` **10 s** (S4, 10/10) —
-Holm p = 2.2 × 10⁻⁴, A12 = 1.00. Negative control clean (zero false accusations).
-*Why,* with log evidence (`logs/llm/4x4_grid_S4_agents_seed01.jsonl`): the model got the
-*phenomenon* right ("the gateway is dropping all data it is asked to relay… consistent
-with a blackhole") and the *attribution* wrong — it blamed the **endpoint** of the failing
-paths, then blacklisted nine **victims**. Credit assignment over a 16-node graph, not
-pattern recognition, is what a 3B model fails at. That is the gap H5 tests.
-**5 UNEXPECTED (second) — the 3B collapsed to a single answer when moved into the nodes.**
-*Refer:* the real-model pilot, 3 runs, `results/raw/pilot-local/`.
-*State:* the local agent answered `{"cause":"blackhole","action":{"kind":
-"blacklist_neighbor"}}` on **198 of 198 calls**, across three scenarios, without one
-exception — never `healthy`, never `no_action`, never any other cause or kind. Only the
-target varied. Schema-valid **198/198**, so this is not a parsing artefact: the answers
-were well formed and wrong. Stated reasons are confabulated — "no OGMs and dropping
-probes" about a neighbour whose TQ is high in the very same prompt.
-*Qualify:* this is **model behaviour and therefore a result**; no prompt, threshold or
-metric was touched after seeing it. It also explains the diagnosis numbers arithmetically:
-S4's `local_diagnosis_accuracy` is **0.2857** (28/98, the base rate of nodes the oracle
-calls `blackhole`), and S5's and S6's are 0.00 because their oracle never says `blackhole`
-at all. Full-batch numbers: **[TODO]**.
+## 4 UNEXPECTED — H3 refuted, and it drives the whole second phase
+`agents` **never** blacklisted the real attacker: **0 of 9** S4, **0 of 8** S5, censored at
+200 s, against `rules` **10 s** (10/10), p = 2.2 × 10⁻⁴, A12 = 1.00. Negative control clean.
+*Why* (`logs/llm/4x4_grid_S4_agents_seed01.jsonl`, 32 calls: 12 monitor, 12 planner, 8
+retry): the **monitor** is right — "the gateway is dropping all data it is asked to
+relay… consistent with a blackhole", `affected_nodes` the nine starved nodes n11…n33. The
+**planner** then blames the *endpoint* of the failing paths, `blacklist_neighbor n00` —
+the gateway, not the attacker **n10**. The validator refuses (it would isolate the mesh),
+and the **retry proposes blacklisting the victims instead**: "Blacklisting it would
+isolate the mesh… instead we should blacklist the affected nodes n11, n12, … n33". Over
+all 17 S4/S5 `agents` runs, 1 589 planner targets are overwhelmingly **victims** (n23 210,
+n33 197, n13 161, n32 155 …) and never n10. False accusations in S4 **median 3 (0–6), 27
+in total**. **Credit assignment over a 16-node graph, not pattern recognition, is what a
+3B fails at** — and the refusal makes it worse, not safer.
 
-**The sentence that must travel with every isolation result.** The pilot isolated the
-attacker in all three runs, uncensored, where the centralised arm is censored at 200 s in
-every single run. **That is not a success.** It hit the attacker because it was
-blacklisting nearly everybody: **11–15 false accusations per run**, blast radius up to
-**0.94**, mesh partitioned in **2 of 3**. Never show time-to-isolate without those three
-beside it — the figure `fig_decentralised.pdf` is built as four panels on one row for
-exactly this reason.
-
-- **Decentralised surprise:** **[TODO]** from the full batch (candidates already
-  confirmed in the pilot: mesh partitioning under local-only validation; the per-node
-  validator refusing **72–82 of 87–98** proposed actions, which is the decentralised echo
-  of H4).
-
----
+## 5 UNEXPECTED — the 3B is a constant function, and the full batch proves it
+The local 3B answered `blackhole` on **2365 of 2365** calls — never `healthy`, never any
+other cause; only the target varied. Schema-valid 2358/2365, so the answers were **well
+formed and wrong**. This explains the accuracy arithmetically: S4 **median 0.297
+(0.111–1.000)** is the base rate of nodes the oracle calls `blackhole`; S1, S2, S3, S5, S6
+are **0.000** because their oracle never says `blackhole`. Model behaviour is a **result**:
+no prompt, threshold or metric was changed after seeing it.
+- **The local validator says "safe" while the mesh splits.** Over the 60 confirmatory
+  local runs it refused **1 898 actions** — `duplicate` 1 359, `keeps_route` 535,
+  `target` 4 (`results/raw/refusals_by_check.csv`; one refusal can trip several checks) —
+  and recorded **0 unsafe changes applied**, in the very runs where the mesh partitioned
+  (**34 of 50** like-for-like). It cannot ask whether the mesh stays connected, only
+  whether *it* keeps a route (plan 4.5). The decentralised echo of H4, and the argument
+  for a connectivity check in a per-node validator.
+- **Where no fault exists, the arm is free and silent:** the wake trigger never fired in
+  N0 (0/10 runs, 0 calls) and fired in only 2/10 S1 and 3/10 S3 runs — so diagnosis
+  accuracy is *undefined* there, not zero, and S1/S3 partly measure the trigger (A8).
 
 ## DISCUSSION
+**Meaning.** The agents are good at *naming* a compound fault (H1) and bad at *acting* on
+it (H3); a deterministic validator measurably prevents the damage that gap causes (H4).
+**Moving them into the nodes did not fix the inference — it changed the failure mode.**
+The centralised 3B blamed the gateway and, when refused, proposed blacklisting the victims;
+the decentralised 3B blames whichever neighbour it is looking at, isolating the attacker
+fast *and* partitioning the mesh in 34 of 50 runs (like-for-like). Both are
+credit-assignment failures. **That is a result about the model, not the architecture** —
+the local view demonstrably contains what is needed.
+**And fine-tuning is where that argument runs out, which is the paper's most useful
+sentence.** The tuned 0.5B answers the same diagnosis task at **0.927 exact on 300 rows
+held out of training** — against the untuned 0.5B's 0.000 and the 3B's 0.013 — and on the
+mesh **H7 is refuted**. So the inference gap *is* closable by training, and closing it
+**did not improve control**. Naming, acting and controlling are three different things, and
+we measured all three on one model. What tuning did own: **false accusations 62 → 0**. What
+it did not cause: the partitions — the **pipeline-base control partitions 15/15 with no
+adapter**, so that belongs to the quantiser, and without that arm we would have blamed the
+tuning.
+**H1 supported** (secondary): S6 diagnosis accuracy `agents` median 0.83 (0.67–1.00)
+against `rules` 0.00, U = 100, p = 8.5 × 10⁻⁵, A12 = 1.00; pooled 88/107 = 0.822
+[0.739, 0.883] against 1/42 = 0.024 [0.004, 0.123]. *Qualify:* naming ≠ acting — the same
+runs made 26 false accusations. **H2 refuted**, 8 of 10; the one win S2 32.5 s against
+200 s (fixed), A12 = 0.10.
+**Related work.** LLMNet (offline, one-shot, no attacker), NetConfArena (wired), B5G
+multi-agent (syntax verifier) all assume a global view. **Watchdog/pathrater (Marti et al.,
+MobiCom 2000)** is the honest comparison — local per-node detection of a non-forwarding
+neighbour — and our `rules` baseline *is* essentially that idea, finding the attacker in
+10 s, 10/10. So the contribution is **not** "LLMs detect blackholes better"; it is a
+measured account of *where* an LLM helps (naming a compound cause) and where a
+deterministic layer must carry it. Say it first; a reviewer who knows Marti will otherwise.
+**Limit to keep explicit: S5 is a measurement limit, not a reasoning limit.** The wake
+threshold (0.5, calibrated on the no-fault control) leaves a 30–50 % grayhole victim at
+0.5–0.7 delivery, *above* threshold, so that node may never wake. A node never asked cannot
+reason badly.
 
-**Meaning.** Our agents are good at *naming* a compound fault and bad at *acting* on it;
-a deterministic validator measurably prevents the damage that gap causes.
-
-**Why** — not speculation, from the logs: the failing attribution is a global
-credit-assignment problem. Locally the same evidence is three lines (my next hop shows
-perfect TQ, nothing I send through it arrives).
-
-**Does the local arm resolve it? On the pilot, no — and the way it fails is the finding.**
-Making the information local did **not** make the inference happen. It changed the
-*failure mode*: the centralised 3B blamed the **endpoint** of the failing paths and
-blacklisted nine victims; the decentralised 3B blames **whichever neighbour it is looking
-at**. Both are credit-assignment failures; the local one is merely cheaper to be wrong
-about, because a local blacklist costs one node's routing rather than the whole mesh's.
-That is a result about **the model**, not about the architecture — the local view
-demonstrably *contains* what is needed — and it is the strongest argument available for
-the fine-tuning work (H7). Full-batch confirmation: **[TODO]**.
-
-**Related work.** LLMNet configures a mesh offline, one-shot, no attacker; NetConfArena
-closes the loop on wired routers; the B5G multi-agent work adds a syntax verifier. All
-assume a global view. **Watchdog/pathrater (Marti et al., MobiCom 2000)** is the closest
-classical analogue and the honest comparison: it already does local, per-node detection of
-a non-forwarding neighbour, and our `rules` baseline — which found the attacker in 10 s,
-10 of 10 — is essentially that idea. So the contribution is **not** "LLMs detect
-blackholes better"; it is a measured account of *where* an LLM controller helps (naming a
-compound cause, H1) and where a deterministic layer must carry it (H3, H4). Say this
-plainly; a reviewer who knows Marti will otherwise say it first.
-
-**Limits — and keep this one explicit:** **S5 is a measurement limit, not a reasoning
-limit.** The wake threshold (0.5, calibrated on the no-fault control, where 0.9 would have
-woken 20 of 75 healthy observations) leaves a 30–50 % grayhole victim at 0.5–0.7 delivery,
-*above* threshold, so that node may never wake. A node that is never asked cannot reason
-badly. Do not report S5 as a reasoning failure.
-
-| type | threat | what the result does **not** show | next experiment |
+| type | threat | what it does **not** show | next |
 |---|---|---|---|
-| External | simulated mesh, one topology family, one model | that this holds on hardware, or at 3B+ | real batman-adv testbed; a 7B arm |
-| Construct | H5a's two definitions are different measurements | that local "isolation" equals central | both reported side by side; keep the gap visible |
-| Construct | diagnosis accuracy vs a *scenario* label ≠ vs a *node* label | that per-node reasoning was scored before the oracle | oracle-based score (H6d–f) |
-| Construct | the centralised arm's **local**-definition isolation times are censored observations established from **packet evidence**, not from a metric computed during the run — those runs predate the metric | that the two arms were instrumented identically | agreed independently by `time_to_isolate_s`, empty in every centralised run ever produced; 14 `rules` runs were left **unscored** rather than assumed |
-| Construct | the **schema-valid rate** is scored after the fact from the prompt logs, not recorded per run | that it was measured live | one scorer over every arm's logs, which is *stronger* than A11.1's "same parser" requirement; reproduces the pilot's 198/198 independently |
+| External | simulated mesh, one topology family, one model family | that it holds on hardware or above 3B | batman-adv testbed; a 7B arm |
+| Construct | H5a's two isolation definitions are different measurements | that local "isolation" equals central | both reported side by side |
+| Construct | accuracy vs a *node* label, scored only on nodes the agent chose to diagnose | a per-node accuracy over the whole mesh | report the cause distribution beside it |
+| Construct | centralised local-definition times come from **packet evidence**, not a live metric | that both arms were instrumented identically | agreed by `time_to_isolate_s`, empty in every centralised run; 14 `rules` runs left unscored |
+| Construct | schema-valid rate scored after the fact from prompt logs | that it was measured live | one scorer over every arm's logs — stronger than A11.1's "same parser" |
 | Internal | 7 crashed runs, non-random (S4/S5 agent arms) | that cells are equal-sized | reported per cell, never imputed |
-| Internal | local validator cannot check connectivity | that decentralisation is safe mesh-wide | `mesh_partitioned`, reported both arms |
-| Conclusion | n = 10 (and 9, 8) per cell | small effects | rank tests + A12 only; no mean headline |
+| Internal | local validator cannot check connectivity | that decentralisation is safe mesh-wide | `mesh_partitioned`, both arms |
+| Conclusion | n = 10 (and 9, 8) per cell; H6/H7 n = 15 | small effects | rank tests + A12 only; no mean headline |
 
 **One sentence not to write:** "the agents performed well". They did one thing well and
-two things badly, and the paper is stronger for saying which.
+several things badly, and the paper is stronger for saying which.

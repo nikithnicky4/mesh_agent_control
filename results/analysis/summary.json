@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-01T21:59:08+00:00",
-  "runs_loaded": 513,
-  "runs_attempted": 520,
+  "generated_at_utc": "2026-12-02T05:38:00+00:00",
+  "runs_loaded": 573,
+  "runs_attempted": 580,
   "runs_incomplete": [
     {
       "run_id": "4x4_grid_S4_agents_seed06",
@@ -55,12 +55,20 @@
   ],
   "topology": "4x4_grid",
   "models": [
+    "mesh-qwen05b-1000:v1",
+    "mesh-qwen05b-200:v1",
+    "mesh-qwen05b-base:v1",
+    "mesh-qwen05b-tuned:v1",
     "mesh-qwen05b:v1",
     "mesh-qwen15b:v1",
     "mesh-qwen3b:v1"
   ],
   "git_commits": [
+    "0fdd3e9",
+    "59bc7a2",
     "5c9885e",
+    "cd0f33d",
+    "d94875e",
     "ee5305c",
     "fd34813",
     "ff6cb5e"
@@ -661,19 +669,46 @@
     },
     {
       "id": "H7",
-      "verdict": "not evaluated",
+      "verdict": "refuted",
       "question": "agents_local, 0.5B tuned vs 0.5B untuned, S2+S4+S6 x seeds 1-5 pooled: schema-valid answer rate and local diagnosis accuracy (tuned higher)",
       "rule": "family of 2 tests, Holm within the family. Supported only if both meet the three conditions; refuted if neither does; not supported if exactly one does",
       "counts": {
         "supported": 0,
         "not supported": 0,
-        "refuted": 0
+        "refuted": 2
       },
-      "comparisons": [],
+      "comparisons": [
+        {
+          "name": "H7a schema-valid rate, tuned vs untuned",
+          "median_a": 1.0,
+          "median_b": 1.0,
+          "n_a": 15,
+          "n_b": 15,
+          "u": 112.5,
+          "p": 1.0,
+          "p_adjusted": 1.0,
+          "method": "degenerate (all values tied)",
+          "a12": 0.5,
+          "effect": "negligible",
+          "verdict": "refuted"
+        },
+        {
+          "name": "H7b diagnosis accuracy, tuned vs untuned",
+          "median_a": 0.5591,
+          "median_b": 0.6056,
+          "n_a": 15,
+          "n_b": 15,
+          "u": 132.0,
+          "p": 0.4285861580052819,
+          "p_adjusted": 0.8571723160105638,
+          "method": "normal approximation, tie-corrected",
+          "a12": 0.5866666666666667,
+          "effect": "small",
+          "verdict": "refuted"
+        }
+      ],
       "notes": [
-        "H7 H7a schema-valid rate, tuned vs untuned: not evaluated (0 vs 15 runs available)",
-        "H7 H7b diagnosis accuracy, tuned vs untuned: not evaluated (0 vs 15 runs available)",
-        "H7 not attempted yet: no runs for the tuned model. A11.4 requires it to be exported at Q4_K_M and served through the same Ollama path before it enters an arm."
+        "'0.5B-tuned matches untuned 3B' is the interesting headline and A11.4 makes it EXPLORATORY, not confirmatory: it is an equivalence claim, and the three conditions are built for directional ones. It is reported descriptively, side by side, with no test."
       ]
     }
   ]

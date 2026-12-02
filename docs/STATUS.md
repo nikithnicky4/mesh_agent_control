@@ -1,6 +1,6 @@
 # STATUS — where the project is right now
 
-**Last updated: 2026-12-01 23:10.** Read `docs/FLAGS.md` next: it holds every problem,
+**Last updated: 2026-12-02 07:00. ALL RESULTS COMPLETE (H1-H7).** Read `docs/FLAGS.md` next: it holds every problem,
 surprise and decision, newest first.
 
 **Deadline:** complete results by end of Wednesday **02.12**. Then the paper.
@@ -108,18 +108,9 @@ all 70 H5 rows would otherwise have been unable to name the commit that produced
 ---
 ## Right now
 
-**The matrix is complete. Every preregistered hypothesis except H7 now has a verdict.**
-The Scheduled Task ran the whole chain while nobody was at the machine: H5 finished
-**20:18**, the 0.5B arm started **20:24** and finished **21:24**, the 1.5B arm finished
-**22:43**. Both H6 arms: **0 failed, empty stderr**.
-
-| | runs | when |
-|---|---|---|
-| **H5** `results/raw/runs/` | **70/70** | 12:04 → 20:18 |
-| **H6 0.5B** `results/raw/h6-05b/` | **15/15** | 20:24 → 21:24 |
-| **H6 1.5B** `results/raw/h6-15b/` | **15/15** | 21:24 → 22:43 |
-
-### The verdicts
+**EVERY RESULT IS IN. The matrix is complete: H1-H7, centralised and decentralised.**
+H7's four arms finished **06:23** on 02.12, all 15/15, all with clean provenance, followed
+by five offline evaluations. The deadline is met.
 
 | | verdict | the number that decides it |
 |---|---|---|
@@ -127,96 +118,75 @@ The Scheduled Task ran the whole chain while nobody was at the machine: H5 finis
 | **H2** | REFUTED | 8 of 10 comparisons |
 | **H3** | REFUTED | `agents` never blacklisted the attacker: 0/9 S4, 0/8 S5 |
 | **H4** | **SUPPORTED** | unsafe changes 0 vs 32, A12 = 0.14 |
-| **H5a** | **SUPPORTED** | isolate S4 **15 s vs 200 s censored**, A12 = 0.00 |
-| **H5b** | REFUTED | 2 of 5 medians in the predicted direction |
-| **H5c** | **REFUTED** | false accusations **9 vs 0**, p = 9.0 × 10⁻⁷, A12 = 0.755 |
-| **H5d** | SUPPORTED | 41 vs 17 LLM calls (a cost statement) |
-| **H5** | **NOT SUPPORTED** | H5a supported **and** H5c refuted |
+| **H5** | **NOT SUPPORTED** | H5a supported (isolate S4 15 s vs 200 s) **and** H5c refuted (false accusations 9 vs 0) |
 | **H6** | **NOT SUPPORTED** | validity is **not monotonic**: 3B 1.00, 1.5B 0.41, 0.5B 1.00 |
-| **H7** | not evaluated | needs the tuned 0.5B |
+| **H7** | **REFUTED** | H7a undecidable (both 1.0, "degenerate"), H7b 0.5591 vs 0.6056 |
 
-**H5 in one sentence.** Moving the agents into the nodes made isolation dramatically
-faster — the centralised arm never isolated the attacker at all — but it does it by
-blacklisting most of the mesh: **44 of 60 fault runs ended with the mesh partitioned**,
-against **0 of 57** centralised. That is the paper's central decentralised result and it
-is a negative one. Do not report the isolation time without it.
+### The finding to lead the paper with
 
-**H6 in one sentence.** Capability does **not** fall monotonically with size. The 1.5B is
-the worst of the three at emitting a legal answer (0.41), worse than the 0.5B (1.00),
-because it returns `{"cause":"healthy","action":{}}` — legal cause, **no `kind` field** —
-in 454 of 770 answers.
+**The tuned 0.5B answers the diagnosis task at 0.927 exact on 300 rows held out of
+training -- against the untuned 0.5B's 0.000 and the 3B's 0.013 -- and on the mesh H7 is
+REFUTED.** Offline skill did not transfer to control. Exact match rises monotonically with
+training data on unseen rows (base 0.053 -> 200 0.463 -> 1 000 0.597 -> all 0.927), which
+also **rules out overfitting**: a memoriser does not score 0.927 on rows it never saw.
 
-**The thing to be most careful about when you present this.** The H6 accuracy panel shows
-the **0.5B scoring highest** (0.61 vs the 3B's 0.00). It is an artefact and the figure now
-says so on its face. Every arm emits a near-constant cause: the **3B said `blackhole` on
-2 365 of 2 365 calls** and the **0.5B said `interference` on 769 of 769**. So that metric
-measures how often one fixed label happens to match the per-node oracle in a fixed
-scenario mix, not diagnosis. Evidence: `results/analysis/cause_labels.csv`.
+Naming, acting and controlling are three different things, and this project measured all
+three on one model. That is the argument against quoting dataset accuracy as if it were
+control performance, and it is worth more than any single verdict.
 
-### Two defects found and fixed before any of these numbers were trusted
+### What the pipeline-base control saved us from
 
-Both only became visible once all three arm directories were analysed in one pass, and
-both would have put a wrong number in the paper. Each is now pinned by a test that was
-checked to fail without the fix.
+`mesh-qwen05b-base:v1` is the same weights through our quantiser with **no adapter**. It
+partitions the mesh **15/15** where the stock 0.5B partitions **0/15**, and the tuned arm
+partitions **10/15 -- less than its own control**. So **the partitioning is the
+quantisation pipeline, not the fine-tuning.** Without that arm we would have blamed the
+tuning, and I nearly did (see the superseded 02:20 entry in FLAGS).
 
-1. **H5 was pooling all three models.** Its selections had no `model=` filter, so the
-   0.5B and 1.5B `agents_local` rows entered H5's own cells and one H5b comparison flipped
-   from "not supported" to "refuted". A11.2 fixes H5's model at 3B precisely so that
-   architecture is not confounded with model size. H5's verdicts are now identical whether
-   or not the other arms are loaded — and `fig_decentralised.png` is byte-identical too.
-2. **The manifest was counted three times.** An arm directory has no manifest inside it,
-   so each one fell back to the main `results/raw/manifest.jsonl`; its 7 incomplete runs
-   were reported as **21**. Back to 7.
+**What tuning unambiguously owns: false accusations 62 -> 0**, in all three tuned arms
+(base control 21). The thing every other model here does badly, eliminated.
 
-### Checked, because you asked for it first
+### Four corrections made from the writing session's list
 
-- **S4 diagnosis accuracy for the 3B is not 0.** Median **0.297**, range 0.111–1.000, over
-  the full 10 runs. The scoring is sound; the 0.00 elsewhere is arithmetic, because
-  `blackhole` is the only thing the 3B ever says.
-- **No data is missing.** There are 70 run CSVs but only 45 prompt logs, because the local
-  agents are event-triggered: the wake trigger never fired in N0 (0 of 10 runs, 0 calls)
-  and fired in only 2 of 10 S1 and 3 of 10 S3 runs. Diagnosis accuracy is *undefined*
-  there, not zero.
-- **The local validator reported 0 unsafe changes applied** in the same 44 runs where the
-  mesh partitioned. It cannot ask whether the mesh stays connected, only whether *it*
-  keeps its own route. That is the decentralised echo of H4 and belongs in the discussion.
+1. **Partition comparison is now like-for-like: 34 of 50 local vs 0 of 47 centralised**,
+   both arms S1-S6, both excluding the 10 structural S3 cells, N0 excluded from both. The
+   old pair (44/60 vs 0/57) corrected the two arms *differently* and is kept as secondary
+   with that stated. The arms are also *measured* differently -- local records
+   `mesh_partitioned` live, centralised derives it from packet logs, a **lower bound**.
+   New limitation **K12** in `docs/threats-to-validity.md`.
+2. **Refusal scorer re-run over all 70 H5 runs**: **1 898 actions refused** -- `duplicate`
+   1 359, `keeps_route` 535, `target` 4. The committed file had been generated when H5 was
+   only 20 runs in.
+3. **Two unsourced cheat-sheet numbers fixed.** "143 actions refused" was stale (now
+   1 898). **"nine victims" was wrong** -- `agents` S4 false accusations are median 3
+   (0-6), 27 in total. The real story is better and is now sourced: the monitor names the
+   nine starved nodes, the planner blames the **gateway n00** (not the attacker n10), the
+   validator refuses, and **the retry then proposes blacklisting the victims**. Across all
+   17 S4/S5 runs, 1 589 planner targets are overwhelmingly victims and never n10.
+4. **`descriptives.csv` now includes the local arm**: 350 rows, all seven controllers,
+   **n = 10 per cell** -- narrowed to the 3B so the H6/H7 arms cannot pool into it.
 
-### Running now, and what is waiting for you
+### One thing that needs your decision
 
-- **Offline baseline** — the three untuned models over the frozen 300-row subset
-  (`offline_subset_v1`, sha `9f521e88…`). Started once H6 finished so it never competed
-  for Ollama. Writes `results/analysis/offline_eval.csv`; resumable, keyed on model.
-- **Waiting on you: the four `.gguf` files.** Drop them on the **Desktop**
-  (`C:\Users\Nicky\Desktop\`) with these exact names, then run the script — nothing else
-  is needed:
+**The cheat sheet is 175 lines / ~15 kB and no longer fits one A4.** It was 118 when the
+"one page" constraint was set; H7's verdict, the offline table and the four corrections
+above are what grew it. I have not cut anything, because what to drop from a presentation
+aid is your call. My recommendation, in order: the **threats table** (10 lines, the only
+part duplicated -- `docs/threats-to-validity.md` is complete and is in the package), then
+**section 0 Recap**, then compress **H2/H5b** to one line each.
 
-  | file | becomes | required |
-  |---|---|---|
-  | `mesh-qwen05b-all-q4km.gguf` | `mesh-qwen05b-tuned:v1` | **yes** |
-  | `mesh-qwen05b-base-q4km.gguf` | `mesh-qwen05b-base:v1` | **yes** (the control) |
-  | `mesh-qwen05b-1000-q4km.gguf` | `mesh-qwen05b-1000:v1` | no (curve) |
-  | `mesh-qwen05b-200-q4km.gguf` | `mesh-qwen05b-200:v1` | no (curve) |
+### Running now, and what is left
 
-  ```
-  powershell -File scripts\build_and_run_h7.ps1
-  ```
-
-  It refuses to start without **both** required files — without the pipeline-base
-  control, any H7 result can be explained away as a quantiser difference. It also refuses
-  while an H5/H6 runner is alive, H7's run directories are per model so tuned and untuned
-  0.5B rows cannot collide, and when it finishes it **prints the exact final analysis
-  command with every arm directory named** (an arm left off the command line is silently
-  absent from the results rather than an error). Dry-run clean at 23:04; use
-  `-GgufDir <path>` if you put them somewhere else.
+**Nothing is running.** The machine is idle and every arm is complete.
 
 ```
-powershell -File scripts\mesh_watchdog.ps1 -Status     # the queue: should be all done
-python -m experiments.analyze --runs results\raw\runs results\raw\h6-05b results\raw\h6-15b
-start results\figures\fig_decentralised.png            # the four-panel H5 figure
-start results\figures\fig_model_size.png               # H6, with the caveat printed on it
+python -m experiments.final_package      # all 11 verdicts, 18 artefacts, from bare defaults
+git tag upload-final && git push origin upload-final
 ```
 
----
+The package is at `docs/upload-final/` (18 artefacts + figures, 1.74 MB) and the code zip
+at `docs/mesh-agent-control-code.zip` (1 429 files, 11.08 MB). **Tag it when you have read
+the numbers** -- I have not tagged, because `upload-final` is a statement that you are
+happy with them.
 
 ## Timeline to the final package
 

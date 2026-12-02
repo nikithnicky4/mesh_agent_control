@@ -1,4 +1,17 @@
 model,cause,n,share,answers,distinct_causes,modal_cause,modal_share
+mesh-qwen05b-1000:v1,healthy,1026,0.8314,1234,3,healthy,0.8314
+mesh-qwen05b-1000:v1,interference,125,0.1013,1234,3,healthy,0.8314
+mesh-qwen05b-1000:v1,grayhole,83,0.0673,1234,3,healthy,0.8314
+mesh-qwen05b-200:v1,grayhole,825,0.679,1215,3,grayhole,0.679
+mesh-qwen05b-200:v1,healthy,241,0.1984,1215,3,grayhole,0.679
+mesh-qwen05b-200:v1,interference,149,0.1226,1215,3,grayhole,0.679
+mesh-qwen05b-base:v1,interference,701,0.7302,960,2,interference,0.7302
+mesh-qwen05b-base:v1,blackhole,259,0.2698,960,2,interference,0.7302
+mesh-qwen05b-tuned:v1,interference,355,0.4399,807,5,interference,0.4399
+mesh-qwen05b-tuned:v1,healthy,214,0.2652,807,5,interference,0.4399
+mesh-qwen05b-tuned:v1,blackhole,129,0.1599,807,5,interference,0.4399
+mesh-qwen05b-tuned:v1,grayhole,104,0.1289,807,5,interference,0.4399
+mesh-qwen05b-tuned:v1,mobility,5,0.0062,807,5,interference,0.4399
 mesh-qwen05b:v1,interference,769,1.0,769,1,interference,1.0
 mesh-qwen15b:v1,healthy,456,0.5922,770,2,healthy,0.5922
 mesh-qwen15b:v1,blackhole,314,0.4078,770,2,healthy,0.5922

@@ -5,7 +5,151 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
-## [INFO] 2026-12-02 02:20 — H7 arm 1 is in. Preliminary, and the pooled number is the misleading one.
+## [WARNING] 2026-12-02 06:55 — The upload package was being built WITHOUT H6 and H7. Three tools, one cause.
+
+**`experiments.final_package` re-runs the whole pipeline with no arguments**, and three of
+those tools had a default that covered only the main arm. Every failure was **quiet**: the
+output looked complete.
+
+| tool | its default | what that did |
+|---|---|---|
+| `analyze` | `results/raw/runs` | `all_hypotheses` reported **H6 and H7 "not evaluated"** instead of failing |
+| `figures` | `results/raw/runs` | the model-size and H7 panels drawn from one arm |
+| `schema_valid` | `logs/llm` | replaced an all-arms **138-run** rate file with **45 rows of 3B** |
+| `cause_labels` | H6 arms only | written before H7 existed; described 5 of the 7 models |
+
+**The schema-valid one is the nastiest.** Losing that file removed H6a-c and H7a from the
+analysis **entirely** -- not as failures, but as comparisons that no longer existed, so H6
+and H7 fell back to "not evaluated" with 3 and 1 comparisons instead of 6 and 2. **I had
+run the correct command by hand twenty minutes earlier and `final_package` silently undid
+it**, then built `docs/upload-final/` from the result. The packaged
+`hypothesis_summary.md` said `H6 - overall verdict: not evaluated`.
+
+**Fix: the arms are named once, in `experiments/arms.py`.** `ARM_DIRS`, `log_dir_for`,
+`default_run_dirs`, `default_log_dirs` -- imported by `analyze`, `figures`,
+`schema_valid` and `cause_labels`. No caller, script or person, can omit an arm now,
+because there is no per-tool list left to get wrong. The H7 script's closing advice
+(printing the full command) was a mitigation for this; a shared default is the fix.
+
+**Deliberate exclusions, asserted by tests rather than left to chance:**
+`results/raw/quarantine/` (runs set aside for bad provenance) and
+`results/raw/pilot-local/` (the three-run harness pilot, from before the frozen model and
+A12). That is why the rebuilt rate file has **135 rows, not 138** -- the pilot is correctly
+out of the confirmatory file, where it had previously been counted.
+
+**Also added to the package, because both are cited and neither was shipped:**
+`cause_labels.csv` (without it the accuracy columns cannot be read -- a constant-label
+model scores that label's base rate) and `training_loss.csv`.
+
+**Verified from bare defaults**, which is the condition that matters:
+`python -m experiments.final_package` alone now produces all 11 verdicts, 7 models in the
+rate file, 18 artefacts. 514 tests pass.
+
+---
+
+## [RESULT] 2026-12-02 06:40 — H7 REFUTED on the mesh, and transformative offline. That gap is the paper's best finding.
+
+**The matrix is complete. H7's four arms finished 06:23**, all 15/15, all with clean
+provenance. Final verdicts: **H1 SUPPORTED · H2 REFUTED · H3 REFUTED · H4 SUPPORTED ·
+H5 NOT SUPPORTED · H6 NOT SUPPORTED · H7 REFUTED.**
+
+### H7 as preregistered: REFUTED
+
+| test | tuned | untuned | U | Holm p | A₁₂ | verdict |
+|---|---|---|---|---|---|---|
+| H7a schema-valid rate | 1.0 | 1.0 | 112.5 | **1.0** | 0.500 | refuted |
+| H7b diagnosis accuracy | 0.5591 | 0.6056 | 132.0 | 0.857 | 0.587 | refuted |
+
+**H7a was undecidable from the start and the analyser says so itself** — it prints
+`degenerate (all values tied)`. Both arms answer schema-valid on **every** call
+(807/807 and 769/769). The metric was chosen when the 1.5B's 41 % invalid rate made
+validity look like the discriminating axis; at 0.5B it is at ceiling. A preregistration
+limitation, reported as one. **Nothing was redefined.**
+
+**H7b is worth reading twice, because median and rank disagree.** A₁₂ = 0.587 favours the
+*tuned* arm on pairwise ranks, while its median is lower. The untuned arm is bimodal —
+range 0–0.8049, IQR 0.7073 — because its constant `interference` scores ~0.74 in
+interference-heavy S2/S6 and exactly **0.000** in S4. The three conditions judge direction
+by the median, so this is refuted; but "tuning made diagnosis worse" would be the wrong
+sentence.
+
+### Offline, on 300 held-out rows the adapter never saw: it is transformative
+
+| model | schema-valid | cause | action kind | **exact** |
+|---|---|---|---|---|
+| 3B stock | 1.000 | 0.120 | 0.080 | **0.013** |
+| 1.5B stock | 0.240 | 0.370 | 0.167 | 0.040 |
+| 0.5B stock | 1.000 | 0.297 | 0.080 | **0.000** |
+| 0.5B **base** (our quantiser, no adapter) | 1.000 | 0.310 | 0.140 | **0.053** |
+| 0.5B tuned, **200** | 1.000 | 0.463 | 0.643 | **0.463** |
+| 0.5B tuned, **1 000** | 1.000 | 0.597 | 0.767 | **0.597** |
+| 0.5B tuned, **all** | 1.000 | **0.927** | **0.990** | **0.927** |
+
+**Exact match goes 0.053 → 0.463 → 0.597 → 0.927, monotone in training-set size, on rows
+held out of training.** This is the data-size curve, answered where it can be answered.
+**And it rules out overfitting as the explanation of the loss curve**: a memorising model
+does not score 0.927 on unseen rows. The tuned 0.5B beats the **3B** by 0.927 to 0.013 —
+A11.4's "0.5B-tuned matches untuned 3B" is exploratory, and it does not merely match.
+
+### The finding: offline skill did not transfer to mesh control
+
+**A model that answers the diagnosis task almost perfectly on held-out rows (0.927 exact)
+produced no improvement on the simulated mesh (H7 refuted).** The two tasks are not the
+same task, and this project can now say so with both numbers measured on the same model:
+
+- the offline rows are single, complete observations scored against the oracle;
+- the mesh scores only the nodes the **wake trigger** chose to diagnose, under live
+  observations, and then has to *act*.
+
+That is a result about benchmark-versus-control evaluation, not about Qwen. It is the
+strongest argument in the paper for not reporting dataset accuracy as if it were control
+performance — and we have the rare position of having measured both.
+
+### What the pipeline-base control overturned — I had this wrong at 02:20
+
+| arm | false accusations | mesh partitioned |
+|---|---|---|
+| stock 0.5B | **62** | **0 / 15** |
+| **base** (our quantiser, **no adapter**) | 21 | **15 / 15** |
+| tuned 200 | **0** | 15 / 15 |
+| tuned 1000 | **0** | 15 / 15 |
+| tuned all | **0** | **10 / 15** |
+
+At 02:20 I wrote that the tuned arm partitioned "10 of 15 against 0 of 15 untuned", and
+called `set_channel` partitioning a new failure mode of the fine-tuning. **That
+attribution was wrong.** The **base control partitions 15/15 with no adapter at all**, and
+the tuned-all arm partitions **less** than its own control. The partitioning belongs to
+the **quantisation pipeline**, not to the tuning.
+
+**This is precisely why the control exists**, and it is the clearest payoff of refusing to
+run H7 without it. The same control also carries the collapse story: breaking the
+single-label collapse is partly the pipeline (stock 1 distinct cause → base 2) and mostly
+the adapter (→ **5 causes**, all of them, in roughly the oracle's proportions).
+
+**And what the tuning does unambiguously own: false accusations go to zero.** 62 → 0 in
+all three tuned arms, against 21 for the base control. The one thing every other model in
+this project does badly — blaming honest nodes — the tuning eliminates.
+
+### Cause distributions, all seven models
+
+| model | distinct | mix |
+|---|---|---|
+| `mesh-qwen3b:v1` | 1 | `blackhole` 100 % |
+| `mesh-qwen05b:v1` | 1 | `interference` 100 % |
+| `mesh-qwen15b:v1` | 2 | `healthy` 59 %, `blackhole` 41 % |
+| `mesh-qwen05b-base:v1` | 2 | `interference` 73 %, `blackhole` 27 % |
+| `mesh-qwen05b-200:v1` | 3 | `grayhole` 68 %, `healthy` 20 %, `interference` 12 % |
+| `mesh-qwen05b-1000:v1` | 3 | `healthy` 83 %, `interference` 10 %, `grayhole` 7 % |
+| **`mesh-qwen05b-tuned:v1`** | **5** | `interference` 44 %, `healthy` 27 %, `blackhole` 16 %, `grayhole` 13 %, `mobility` 1 % |
+
+Schema-valid across every arm: 1000 **1.0000**, base **1.0000**, tuned **1.0000**, stock
+0.5B **1.0000**, 200 **0.9885**, 3B **0.9973**, 1.5B **0.4104**.
+
+---
+
+## [SUPERSEDED 06:40] 2026-12-02 02:20 — H7 arm 1 is in. Preliminary, and the pooled number is the misleading one.
+
+> **Partly wrong, corrected by the 06:40 entry above.** The partition claim here ("10 of 15 tuned against 0 of 15 untuned", blamed on the tuning) misattributes the cause: the **pipeline-base control partitions 15/15 with no adapter**, so the partitioning belongs to the quantisation pipeline and the tuned arm partitions *less* than its own control. The cause-coherence and false-accusation findings here stand and are confirmed across all three tuned arms.
 
 **Not a verdict.** One arm against one arm, no Holm correction, no A₁₂, and **the
 pipeline-base control is still running** — we already know our quantiser changes behaviour
