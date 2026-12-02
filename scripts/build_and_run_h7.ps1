@@ -53,6 +53,57 @@ function Write-Log([string]$message) {
     Write-Host $line
 }
 
+function Invoke-Native {
+    <#
+        Run an external command, log the tail of its output, and judge it ONLY by its
+        exit code.
+
+        THIS IS NOT A TIDINESS WRAPPER. It is the difference between this script running
+        and this script dying silently. Under Windows PowerShell 5.1 -- which is what
+        `powershell.exe` is, and what the Scheduled Task launches -- a native command's
+        stderr becomes error records, and with $ErrorActionPreference = 'Stop' the FIRST
+        such line is a TERMINATING error. `ollama create` writes its progress to stderr.
+        So `& ollama create ... 2>&1 | ...` killed the script mid-build, before Write-Log
+        could record anything: the 01:00 and 01:04 attempts on 02.12 both vanished after
+        "building mesh-qwen05b-tuned:v1" with no error and no model created.
+
+        It is not reproducible in PowerShell 7, which does not convert native stderr, so
+        a check run in a pwsh session says the script is fine. It is also invisible to
+        -WhatIf, because -WhatIf never runs `ollama create` at all. That combination is
+        why this went unnoticed until the chain actually ran unattended.
+
+        Every external call in this script goes through here. A non-zero exit is logged
+        and returned, never thrown: one failed arm must not take the other three with it.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [int]$Tail = 2,
+        [string]$OutFile
+    )
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($OutFile) {
+            & $Exe @Arguments *> $OutFile
+            $code = $LASTEXITCODE
+            $output = @()
+        } else {
+            $output = & $Exe @Arguments 2>&1
+            $code = $LASTEXITCODE
+        }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    if ($output) {
+        $output | Select-Object -Last $Tail | ForEach-Object { Write-Log "  $_" }
+    }
+    if ($code -ne 0) {
+        Write-Log "  NON-ZERO EXIT ($code) from: $Exe $($Arguments -join ' ')"
+    }
+    return $code
+}
+
 # The arms. "base" is the quantiser control; 200 and 1000 are the exploratory data-size
 # curve and are the first thing to drop if time is short.
 $arms = @(
@@ -133,7 +184,9 @@ foreach ($arm in $arms) {
 # ---------------------------------------------------------------- 1. build into Ollama
 
 foreach ($arm in $present) {
-    $existing = (& ollama list) -join "`n"
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $existing = (& ollama list 2>&1) -join "`n" } finally { $ErrorActionPreference = $previous }
     if ($existing -match [regex]::Escape($arm.Model)) {
         Write-Log "$($arm.Model) already built, skipping"
         continue
@@ -157,13 +210,15 @@ PARAMETER seed 42
 
     if ($PSCmdlet.ShouldProcess($arm.Model, 'ollama create')) {
         Write-Log "building $($arm.Model) from $($arm.File)"
-        & ollama create $arm.Model -f $modelfile 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
+        Invoke-Native -Exe 'ollama' -Arguments @('create', $arm.Model, '-f', $modelfile) -Tail 1 | Out-Null
     }
 }
 
 if ($PSCmdlet.ShouldProcess('model digests', 'capture')) {
-    & $py -m experiments.model_digests capture (Join-Path $repo 'results\raw\model_digests_laptop_h7.json') 2>&1 |
-        Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
+    Invoke-Native -Exe $py -Tail 1 -Arguments @(
+        '-m', 'experiments.model_digests', 'capture',
+        (Join-Path $repo 'results\raw\model_digests_laptop_h7.json')
+    ) | Out-Null
 }
 
 # The pre-flight. The intended check was the training loss in the Kaggle notebook output,
@@ -173,8 +228,9 @@ if ($PSCmdlet.ShouldProcess('model digests', 'capture')) {
 # preregistered arm is never abandoned on the strength of a one-prompt diagnostic.
 if ($PSCmdlet.ShouldProcess('tuning smoke check', 'run')) {
     Write-Log 'pre-flight: did the tuning reach the output?'
-    & $py -m experiments.tuning_smoke --gguf-dir $GgufDir 2>&1 |
-        ForEach-Object { Write-Log "  $_" }
+    Invoke-Native -Exe $py -Tail 60 -Arguments @(
+        '-m', 'experiments.tuning_smoke', '--gguf-dir', $GgufDir
+    ) | Out-Null
 }
 
 # ---------------------------------------------------------------- 2. simulation arms
@@ -188,16 +244,19 @@ foreach ($arm in $present) {
     $env:LLM_MODEL = $arm.Model
     if ($PSCmdlet.ShouldProcess($arm.Batch, 'run 15 simulation runs')) {
         Write-Log "running $($arm.Batch) at $($arm.Model) into its own directory"
-        & $py -u -m experiments.run `
-            --scenarios S2,S4,S6 --controllers agents_local --seeds 1-5 `
-            --out $outDir *> (Join-Path $repo "logs\$($arm.Batch)_batch.log")
-        Write-Log "$($arm.Batch) finished, exit $LASTEXITCODE"
+        $code = Invoke-Native -Exe $py -OutFile (Join-Path $repo "logs\$($arm.Batch)_batch.log") -Arguments @(
+            '-u', '-m', 'experiments.run',
+            '--scenarios', 'S2,S4,S6', '--controllers', 'agents_local', '--seeds', '1-5',
+            '--out', $outDir
+        )
+        Write-Log "$($arm.Batch) finished, exit $code"
 
         $armLogs = Join-Path $repo "results\raw\logs\$($arm.Batch)\llm"
         if (Test-Path $armLogs) {
-            & $py -m experiments.schema_valid --logs $armLogs `
-                --out (Join-Path $repo "results\raw\schema_valid_$($arm.Batch).csv") 2>&1 |
-                Select-Object -Last 2 | ForEach-Object { Write-Log "  $_" }
+            Invoke-Native -Exe $py -Arguments @(
+                '-m', 'experiments.schema_valid', '--logs', $armLogs,
+                '--out', (Join-Path $repo "results\raw\schema_valid_$($arm.Batch).csv")
+            ) | Out-Null
         } else {
             Write-Log "WARNING: no prompt logs for $($arm.Batch); schema-valid not scored"
         }
@@ -218,8 +277,9 @@ if (-not $SkipOffline) {
     foreach ($model in $offlineModels) {
         if ($PSCmdlet.ShouldProcess($model, 'offline eval on the frozen 300-row subset')) {
             Write-Log "offline eval: $model"
-            & $py -u -m experiments.offline_eval --model $model 2>&1 |
-                Select-Object -Last 2 | ForEach-Object { Write-Log "  $_" }
+            Invoke-Native -Exe $py -Arguments @(
+                '-u', '-m', 'experiments.offline_eval', '--model', $model
+            ) | Out-Null
         }
     }
 }

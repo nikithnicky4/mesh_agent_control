@@ -5,6 +5,112 @@ Newest first. Tags: **[BLOCKER]** stops work · **[DECISION NEEDED]** needs Niki
 
 ---
 
+## [WARNING] 2026-12-02 01:15 — H7 died silently, twice, for a reason no reasonable check would have caught
+
+**This is the most serious thing found tonight, and it invalidates the confidence I
+expressed an hour earlier that H7 was "chained and ready".** It was chained. It was not
+runnable.
+
+**What happened.** H7 launched at **01:00**, logged `building mesh-qwen05b-tuned:v1`, and
+**vanished** — no error, no model created, no further log line. The Scheduled Task fired
+at 01:04, correctly found a stale lock, correctly cleared it, relaunched, and **died at
+the identical point**. Two for two.
+
+**Why.** `powershell.exe` is **Windows PowerShell 5.1**, and 5.1 converts a native
+command's stderr into *error records*. With `$ErrorActionPreference = 'Stop'` at the top
+of the script, the **first** such line is a **terminating** error. `ollama create` writes
+its progress to stderr. So this line killed the script:
+
+```powershell
+& ollama create $arm.Model -f $modelfile 2>&1 | Select-Object -Last 1
+```
+
+Proven, not guessed:
+
+```
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { & cmd /c 'echo x 1>&2' 2>&1 | Out-Null; 'no error' } catch { 'TERMINATING: ' + $_.FullyQualifiedErrorId }"
+  -> TERMINATING: NativeCommandError
+```
+
+**The part worth remembering: both obvious checks say the script is fine.**
+
+| check | verdict | why it is blind |
+|---|---|---|
+| run it in this session's shell | **passes** | that shell is **pwsh 7**, which does not convert native stderr |
+| `-WhatIf` dry run | **passes** | `-WhatIf` never executes `ollama create` at all |
+| `ollama create` by hand | **passes** | run with `ErrorActionPreference = 'Continue'` |
+
+I had done the second and third of those and reported H7 ready on the strength of them.
+**Neither can detect this.** Only running the real script under 5.1 can.
+
+**Every external call in the script had the same defect** — `model_digests`,
+`tuning_smoke`, `schema_valid`, `offline_eval`, all of them — so the chain would have died
+at whichever one it reached first. It was never going to complete unattended.
+
+**The fix.** One `Invoke-Native` wrapper that every external call goes through. It demotes
+stderr to ordinary output **for the duration of the call only**, restores the preference in
+a `finally` (otherwise one native call silently disarms every later cmdlet), judges failure
+**by exit code alone**, and **logs rather than throws** — one failed arm must not take the
+other three with it. Verified by running the real script under 5.1: all four models built,
+digests captured, pre-flight ran, first arm running.
+
+**Pinned by 11 tests**, including one that feeds the detector the exact offending line and
+requires it to fail. They are text assertions, deliberately: the behaviour needs 5.1,
+Ollama and four 379 MB files, so a text invariant is the only thing that can run in CI.
+
+---
+
+## [INFO] 2026-12-02 01:12 — The pre-flight answer: tuning DID reach the output. And the base control earned its place.
+
+All five models answer the frozen A12 prompt **differently**:
+
+| model | answer |
+|---|---|
+| `mesh-qwen05b:v1` (stock Ollama build) | `Network congestion` |
+| `mesh-qwen05b-base:v1` (our pipeline, no adapter) | `Network connectivity issue` |
+| `mesh-qwen05b-200:v1` | `Network connectivity error` |
+| `mesh-qwen05b-1000:v1` | `No connectivity.` |
+| `mesh-qwen05b-tuned:v1` (all examples) | `Inadequate connectivity or signal interference.` |
+
+**The tuned model differs from the pipeline-base control, so the tuning reached the
+output.** That is the strongest statement available without the loss curve, and it still
+does not cover a loss that fell on the wrong tokens — see the 00:50 entry.
+
+**The unplanned finding, and it justifies a control I might have been tempted to cut.**
+`mesh-qwen05b:v1` and `mesh-qwen05b-base:v1` are **the same weights** — the stock Ollama
+0.5B, and the same base carried through our merge-and-requantise pipeline with **no
+adapter**. They answer **differently**. So our quantisation pipeline is *not*
+byte-equivalent to Ollama's, and a sceptic really could have attributed an H7 difference
+to the quantiser rather than the tuning. **The pipeline-base arm is not bureaucracy; it is
+load-bearing.** This is also why `build_and_run_h7.ps1` refuses to start without it.
+
+---
+
+## [BLOCKER-RESOLVED] 2026-12-02 00:55 — C: hit ZERO bytes free. Nothing was deleted.
+
+Mid-session every command started failing: **C: had 0 MB free** of 175 GB. It stopped a
+`grep` outright and could have corrupted a result file being written.
+
+**Nothing was deleted, and nothing of yours was touched.** The fix was a *move*:
+
+- **D: has 114 GB free and E: has 147 GB.** `OLLAMA_MODELS` is already `D:\ollama\models`,
+  so `ollama create`'s 1.6 GB of model imports were never going to land on C: anyway.
+- The four `.gguf` files (**1.6 GB**) were on the Desktop, which *is* C:. They moved to
+  **`D:\mesh-gguf\`**. All four md5s verified identical after the move.
+- C: went from **0 MB** to **1.5 GB** free, and later to 6.7 GB as Windows reclaimed more.
+
+`mesh_watchdog.ps1` now **searches** for the files (`Resolve-GgufDir`) instead of assuming
+the Desktop, so the Scheduled Task finds them on D: and a fresh export dropped on the
+Desktop still works. `-Status` confirms: `H7 -- needs the .gguf files in D:\mesh-gguf`.
+
+**For you, not for me to act on:** the biggest consumer on C: is
+`AppData\Local\Docker` at **11.6 GB**, with `AppData\Local\Programs` at 6.1 GB. If you
+want headroom back, `docker system prune` is the obvious candidate — **but that is your
+data and your call, so I left it alone.** Repo integrity re-checked after the event:
+`git fsck` clean, offline CSV still 900 rows, no half-written result file.
+
+---
+
 ## [DECISION NEEDED] 2026-12-02 00:50 — I could not check the training loss. Here is what I checked instead, and what it does not cover.
 
 **You asked me to confirm in the Kaggle notebook output that the loss decreased for

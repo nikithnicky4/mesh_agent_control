@@ -1,0 +1,45 @@
+[
+  {
+    "model": "mesh-qwen05b:v1",
+    "label": "untuned 0.5B, H6's arm",
+    "file": null,
+    "answer": "Network congestion",
+    "completion_tokens": 3
+  },
+  {
+    "model": "mesh-qwen05b-base:v1",
+    "label": "pipeline-base control",
+    "file": "mesh-qwen05b-base-q4km.gguf",
+    "sha256": "075ee6c70778e98b31322dd8b0a83d31d395c730b25f41bb610622a9aec87bfd",
+    "bytes": 397807744,
+    "answer": "Network connectivity issue",
+    "completion_tokens": 4
+  },
+  {
+    "model": "mesh-qwen05b-200:v1",
+    "label": "tuned, 200 examples",
+    "file": "mesh-qwen05b-200-q4km.gguf",
+    "sha256": "32fd8678aa25722266dd0f0e6756503e23b88570e83a5fd0562c0b4e1b9dcae0",
+    "bytes": 397807744,
+    "answer": "Network connectivity error",
+    "completion_tokens": 4
+  },
+  {
+    "model": "mesh-qwen05b-1000:v1",
+    "label": "tuned, 1000 examples",
+    "file": "mesh-qwen05b-1000-q4km.gguf",
+    "sha256": "e8ccc421c8a4b221587b1d546f783a054f0756d716260f17df1ab6083a316224",
+    "bytes": 397807744,
+    "answer": "No connectivity.",
+    "completion_tokens": 4
+  },
+  {
+    "model": "mesh-qwen05b-tuned:v1",
+    "label": "tuned, all examples",
+    "file": "mesh-qwen05b-all-q4km.gguf",
+    "sha256": "a1c4fec004588bbf7a399d0cebdfdf967b0dbf57718ea57d471a67a364ff0679",
+    "bytes": 397807744,
+    "answer": "Inadequate connectivity or signal interference.",
+    "completion_tokens": 9
+  }
+]
