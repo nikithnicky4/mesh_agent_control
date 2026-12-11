@@ -15,12 +15,11 @@ python -m experiments.final_package
 
 | arm | completed runs |
 |---|---|
-| `? @ ?` | 120 |
 | `agents @ mesh-qwen3b:v1` | 67 |
 | `agents_local @ mesh-qwen05b-1000:v1` | 15 |
 | `agents_local @ mesh-qwen05b-200:v1` | 15 |
 | `agents_local @ mesh-qwen05b-base:v1` | 15 |
-| `agents_local @ mesh-qwen05b-tuned:v1` | 19 |
+| `agents_local @ mesh-qwen05b-tuned:v1` | 15 |
 | `agents_local @ mesh-qwen05b:v1` | 15 |
 | `agents_local @ mesh-qwen15b:v1` | 15 |
 | `agents_local @ mesh-qwen3b:v1` | 70 |

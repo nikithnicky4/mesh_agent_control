@@ -10,10 +10,15 @@ parsed.
 
 | | files | size | tracked | why |
 |---|---|---|---|---|
-| `4x4_grid_<scenario>_<controller>_seed<NN>.jsonl` | **135** | 35.3 MB | **yes** | the real-model confirmatory runs — the auditable record |
+| `4x4_grid_<scenario>_<controller>_seed<NN>.jsonl` | **135** | 27.9 MB | **yes** | the real-model confirmatory runs — the auditable record |
 | `controls-2026-11-21/`, `smoke-2026-11-21/` | 2 | 1.4 MB | yes | control runs and the real-model smoke test |
 | `S4_agents.jsonl`, `S4_agents_no_validator.jsonl` | 2 | 5.7 MB | **no** | `backend: mock`, `model: mock` — development artefacts |
 | `archive-mock-2026-11-17/` | — | 57 MB | **no** | archived mock logs, regenerable |
+
+**Tracked in total: 137 files, 2 851 rows, 29.3 MB** — the 135 main-batch files
+(2 650 rows) plus the two subdirectory files (201 rows: 177 controls, 24 smoke). The
+integrity checks below are scoped to the 135 main-batch files: those are the
+confirmatory record.
 
 The policy is the one stated in `.gitignore`: mock-backend logs are large, regenerable
 development artefacts and stay out of git; the logs of the final runs with the frozen real
@@ -31,9 +36,19 @@ All 135 committed files were verified to be the frozen model and nothing else:
 
 | | calls |
 |---|---|
-| sum of `llm_calls` over the 413 completed runs in `results/raw/all_runs.csv` | 2 557 |
+| sum of `llm_calls` over the 128 rows of `results/raw/all_runs.csv` that have a main-batch log | 2 557 |
 | calls logged by the **7 runs that crashed** and have no row in `all_runs.csv` | 93 |
 | **total rows in the 135 committed log files** | **2 650** |
+
+Re-verified 2026-12-11: the file count, the row count and the reconciliation above are
+unchanged and still exact. Two descriptions around them were corrected on that date.
+The sizes were overstated (27.9 MB, not 35.3 MB; largest file 1.1 MB, not 4.3 MB). And
+`all_runs.csv` no longer holds 413 rows but 483, because the decentralised H6/H7 arms
+were appended to it after 2026-12-01; those arms write their prompt logs under
+`results/raw/logs/<arm>/llm/`, not here, and the non-LLM controllers (`fixed`, `rules`,
+`best_static`) make no calls at all. The 2 557 figure is therefore the sum over the 128
+rows that have a log in this directory — which is what it always was. The row count it
+was described against is what moved.
 
 ### The 7 crashed runs are here, and only here
 
@@ -57,7 +72,7 @@ S5 = 8, and `agents_no_validator` has S4 = 7 and S6 = 9.
 
 ## Why plain git and not LFS or a zipped archive
 
-35.3 MB across 135 files, largest single file 4.3 MB — far below GitHub's 100 MB per-file
+27.9 MB across 135 files, largest single file 1.1 MB — far below GitHub's 100 MB per-file
 limit and its 50 MB warning threshold, and the text compresses well in the pack because
 the system prompts repeat across rows. Git LFS would add a dependency to the reproduction
 path, and a zipped archive with a SHA-256 would make the record unsearchable and

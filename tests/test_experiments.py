@@ -192,3 +192,26 @@ def test_a_dry_run_changes_nothing(tmp_path) -> None:
     out = tmp_path / "runs"
     assert main(["--dry-run", "--controllers", "fixed", "--out", str(out)]) == 0
     assert not out.exists()
+
+
+def test_run_counts_reports_runs_only_and_never_a_placeholder_arm() -> None:
+    """The package's run table must not invent an arm, and must not count quarantined runs.
+
+    Both failures were live in the submitted package. `results/raw/lora/training_loss.csv`
+    is one row per logged optimiser step and carries neither `controller` nor
+    `env_llm_model`, so its 120 rows were bucketed under a single `? @ ?` key and printed
+    as if 120 runs existed. And `results/raw/quarantine/` was scanned like any other arm,
+    which made `mesh-qwen05b-tuned:v1` read 19 runs when the arm has 15 -- the three
+    quarantined runs cannot be tied to a commit hash, which is the whole reason they were
+    set aside. `experiments.arms` already excludes both; this asserts the package agrees.
+    """
+    from experiments.final_package import run_counts
+
+    counts = run_counts()
+    assert counts, "no arms counted at all"
+    assert "? @ ?" not in counts
+    for key in counts:
+        controller, _, model = key.partition(" @ ")
+        assert controller and controller != "?", key
+        assert model and model != "?", key
+    assert counts.get("agents_local @ mesh-qwen05b-tuned:v1") == 15

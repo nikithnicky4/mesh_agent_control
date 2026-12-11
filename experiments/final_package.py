@@ -88,7 +88,11 @@ ARTEFACTS: tuple[tuple[str, str, str], ...] = (
      "the preregistration and all twelve amendments"),
     ("docs/threats-to-validity.md", "threats-to-validity.md",
      "every threat, its mitigation and its status"),
-    ("docs/results-discussion-cheatsheet.md", "results-discussion-cheatsheet.md",
+    # Already in the package and not copied from anywhere: the working copy is
+    # presentation material and is kept outside the repository, so the package's own
+    # copy is the one that is part of the record.
+    ("docs/upload-final/results-discussion-cheatsheet.md",
+     "results-discussion-cheatsheet.md",
      "the one-page Results & Discussion sheet"),
 )
 
@@ -268,14 +272,33 @@ def run_counts() -> dict[str, int]:
     # they are pilots under preregistration section 8 and judge no hypothesis. Counting
     # them here would overstate the decentralised arm -- it made the table read 27
     # `agents_local` runs when 24 were evaluation runs and 3 were the pilot.
-    skip = {"packets", "logs", "pilot", "pilot-local", "smoke", "offline", "dataset"}
+    #
+    # `quarantine` is excluded for the same reason it exists: the three H7 runs in it
+    # recorded `env_git_dirty=True` and cannot be tied to a commit, so no table may
+    # count them. Until 2026-12-11 this function did count them, which made the
+    # `mesh-qwen05b-tuned:v1` row read 19 runs when the arm has 15.
+    #
+    # `lora` holds `training_loss.csv`, which is one row per logged optimiser step, not
+    # one row per run. It has no `controller` and no `env_llm_model`, so its 120 rows
+    # were bucketed into a single `? @ ?` arm and printed as if they were runs.
+    skip = {
+        "packets", "logs", "pilot", "pilot-local", "smoke", "offline", "dataset",
+        "quarantine", "lora",
+    }
     counts: dict[str, int] = {}
     for directory in sorted((ROOT / "results" / "raw").glob("*")):
         if not directory.is_dir() or directory.name in skip:
             continue
         for path in directory.rglob("*.csv"):
             with path.open(encoding="utf-8", newline="") as handle:
-                for row in csv.DictReader(handle):
+                reader = csv.DictReader(handle)
+                # A CSV that carries neither column is not a table of runs. Counting its
+                # rows under a placeholder key states a run count that does not exist,
+                # so such a file is skipped and never silently bucketed.
+                field_names = reader.fieldnames or []
+                if "controller" not in field_names and "env_llm_model" not in field_names:
+                    continue
+                for row in reader:
                     key = f"{row.get('controller', '?')} @ {row.get('env_llm_model', '?')}"
                     counts[key] = counts.get(key, 0) + 1
     return counts

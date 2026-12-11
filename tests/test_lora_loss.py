@@ -140,7 +140,11 @@ def test_the_curve_falls_from_the_first_logged_step():
     assert series[-1] < series[0] / 50        # ends about two orders of magnitude down
     assert not all(b <= a for a, b in zip(series, series[1:]))  # noisy, not monotone
 
-CHEATSHEET = lora_loss.ROOT / "docs" / "results-discussion-cheatsheet.md"
+# The frozen submitted package, not the working copy: the working copy lives outside
+# the repository and this assertion guards the sheet that is part of the record.
+CHEATSHEET = (
+    lora_loss.ROOT / "docs" / "upload-final" / "results-discussion-cheatsheet.md"
+)
 
 
 def test_the_two_training_losses_are_not_presented_as_a_data_size_result():

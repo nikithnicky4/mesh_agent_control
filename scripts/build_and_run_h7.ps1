@@ -1,5 +1,5 @@
 <#
-    Build Nikith's .gguf files into Ollama and run everything H7 needs.
+    Build the downloaded .gguf files into Ollama and run everything H7 needs.
 
         powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_and_run_h7.ps1
         ... -GgufDir "$env:USERPROFILE\Desktop"    # where the downloaded files are
@@ -294,7 +294,8 @@ if ($PSCmdlet.ShouldProcess('model digests', 'capture')) {
 }
 
 # The pre-flight. The intended check was the training loss in the Kaggle notebook output,
-# which is not on this machine and needs Nikith's login; this is the local substitute, and
+# which is not on this machine and is behind the training account's login; this is the
+# local substitute, and
 # it runs here -- after the models exist, before 60 simulation runs -- so that a tune which
 # changed nothing is known in 30 seconds instead of in three hours. It GATES NOTHING: a
 # preregistered arm is never abandoned on the strength of a one-prompt diagnostic.

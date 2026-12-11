@@ -2,7 +2,8 @@
 
 WHY THIS EXISTS. The intended check was to read the training loss in the Kaggle notebook
 output. That output was not downloaded -- only the four .gguf files were -- and the
-notebook needs Nikith's login, so it is not something this machine can reach. This is the
+notebook is behind the training account's login, so it is not something this machine can
+reach. This is the
 strongest substitute available locally, and it is run BEFORE the H7 arms so that a tune
 that did nothing is known in 30 seconds rather than after 60 simulation runs.
 

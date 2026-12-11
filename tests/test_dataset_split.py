@@ -159,10 +159,13 @@ def test_the_cheatsheet_does_not_claim_the_offline_score_rules_out_overfitting()
     overfitting to the DISTRIBUTION: same simulator, topology, scenarios and oracle, with
     nearest-train token Jaccard ~0.91 for essentially every row. The cheat sheet is read
     aloud in a seminar, so the distinction has to be on it.
+
+    Read from `docs/upload-final/`, the frozen submitted package, which is the copy of
+    the sheet that is part of the record. The working copy lives outside the repository.
     """
     sheet = (
         Path(__file__).resolve().parent.parent
-        / "docs" / "results-discussion-cheatsheet.md"
+        / "docs" / "upload-final" / "results-discussion-cheatsheet.md"
     ).read_text(encoding="utf-8")
     assert "in-distribution accuracy on unseen runs" in sheet
     flat = " ".join(sheet.split())

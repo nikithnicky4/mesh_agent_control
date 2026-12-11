@@ -50,7 +50,10 @@ COPY src/ ./src/
 COPY experiments/ ./experiments/
 COPY tests/ ./tests/
 COPY docs/ ./docs/
-COPY README.md BASE.md ./
+# BASE.md is deliberately untracked preparation material (see .gitignore), so it is
+# not in a clone and must not be a build input -- naming it here made the image
+# unbuildable for anyone but the author.
+COPY README.md ./
 
 RUN pip install --no-cache-dir -e . \
     && mkdir -p results/raw results/figures results/analysis logs/llm

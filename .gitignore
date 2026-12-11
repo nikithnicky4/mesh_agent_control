@@ -49,6 +49,20 @@ BASE.md
 docs/learning-log.md
 docs/session-handoff.md
 
+# Moved to ../prep_local/ on 2026-12-11 (repository cleanup: experiment-only
+# contents). Preparation and presentation material addressed to the author: the
+# seminar cheat sheets, the exam script, the study guide and the plain-English
+# results walkthrough. They have no evidential role -- every number they quote is
+# derived from results/raw/ by the committed pipeline. The one-page Results &
+# Discussion sheet is still in git as part of the frozen submitted package,
+# docs/upload-final/results-discussion-cheatsheet.md, which is what the tests and
+# experiments/final_package.py read.
+docs/exam-cheatsheet.md
+docs/exam-methodology-script.md
+docs/study-guide.md
+docs/results-plain.md
+docs/results-discussion-cheatsheet.md
+
 # --- Batch console transcripts ---
 # The detached experiment batches write their stdout/stderr/pid here so a crash can be
 # diagnosed after the fact. They are console transcripts of work whose real evidence is
